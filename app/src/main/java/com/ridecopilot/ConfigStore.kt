@@ -165,6 +165,30 @@ class ConfigStore(context: Context) {
         }
         set(value) = prefs.edit().putFloat(KEY_FUEL_PER_KM, value.toFloat().coerceAtLeast(0f)).apply()
 
+    var vehicleMileage: Double
+        get() = if (prefs.contains(KEY_VEHICLE_MILEAGE)) prefs.getFloat(KEY_VEHICLE_MILEAGE, 0f).toDouble() else 0.0
+        set(value) = prefs.edit().putFloat(KEY_VEHICLE_MILEAGE, value.toFloat().coerceAtLeast(0f)).apply()
+
+    var fuelUnitPrice: Double
+        get() = if (prefs.contains(KEY_FUEL_UNIT_PRICE)) prefs.getFloat(KEY_FUEL_UNIT_PRICE, 0f).toDouble() else 0.0
+        set(value) = prefs.edit().putFloat(KEY_FUEL_UNIT_PRICE, value.toFloat().coerceAtLeast(0f)).apply()
+
+    var vehicleOwnership: String
+        get() = prefs.getString(KEY_VEHICLE_OWNERSHIP, "OWNED") ?: "OWNED"
+        set(value) = prefs.edit().putString(KEY_VEHICLE_OWNERSHIP, value.uppercase()).apply()
+
+    var vehicleRentalPeriod: String
+        get() = prefs.getString(KEY_VEHICLE_RENTAL_PERIOD, "WEEKLY") ?: "WEEKLY"
+        set(value) = prefs.edit().putString(KEY_VEHICLE_RENTAL_PERIOD, value.uppercase()).apply()
+
+    var vehicleRentalCost: Double
+        get() = if (prefs.contains(KEY_VEHICLE_RENTAL_COST)) prefs.getFloat(KEY_VEHICLE_RENTAL_COST, 0f).toDouble() else 0.0
+        set(value) = prefs.edit().putFloat(KEY_VEHICLE_RENTAL_COST, value.toFloat().coerceAtLeast(0f)).apply()
+
+    var vehiclePurchasePrice: Double
+        get() = if (prefs.contains(KEY_VEHICLE_PURCHASE_PRICE)) prefs.getFloat(KEY_VEHICLE_PURCHASE_PRICE, 0f).toDouble() else 0.0
+        set(value) = prefs.edit().putFloat(KEY_VEHICLE_PURCHASE_PRICE, value.toFloat().coerceAtLeast(0f)).apply()
+
     var commissionPercent: Double
         get() = if (prefs.contains(KEY_COMMISSION_PCT)) {
             prefs.getFloat(KEY_COMMISSION_PCT, 20f).toDouble()
@@ -547,6 +571,12 @@ class ConfigStore(context: Context) {
         private const val KEY_VEHICLE_FUEL = "vehicle_fuel"
         private const val KEY_VEHICLE_MODEL_ID = "vehicle_model_id"
         private const val KEY_VEHICLE_MODEL_NAME = "vehicle_model_name"
+        private const val KEY_VEHICLE_MILEAGE = "vehicle_mileage"
+        private const val KEY_FUEL_UNIT_PRICE = "fuel_unit_price"
+        private const val KEY_VEHICLE_OWNERSHIP = "vehicle_ownership"
+        private const val KEY_VEHICLE_RENTAL_PERIOD = "vehicle_rental_period"
+        private const val KEY_VEHICLE_RENTAL_COST = "vehicle_rental_cost"
+        private const val KEY_VEHICLE_PURCHASE_PRICE = "vehicle_purchase_price"
         private const val KEY_LAST_ACTIVE_SCREEN = "last_active_screen"
         private const val KEY_LOG_EVENT_SEQ = "log_event_seq"
         private const val KEY_TOTAL_LOGS_SENT = "total_logs_sent"

@@ -7,6 +7,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.view.accessibility.AccessibilityManager
 import android.widget.AdapterView
@@ -42,8 +44,9 @@ class OnboardingActivity : AppCompatActivity() {
 
     private lateinit var step1Container: LinearLayout
     private lateinit var step2Container: LinearLayout
-    private lateinit var step3Container: LinearLayout
-    private lateinit var step4Container: LinearLayout
+    private lateinit var step3RulesContainer: LinearLayout
+    private lateinit var step4PermissionsContainer: LinearLayout
+    private lateinit var step5GuideContainer: LinearLayout
 
     private lateinit var etPhone: EditText
     private lateinit var etFirstName: EditText
@@ -59,12 +62,28 @@ class OnboardingActivity : AppCompatActivity() {
     private lateinit var spinnerModel: Spinner
     private lateinit var etCustomModel: EditText
     private lateinit var tvPresetPreviewTitle: TextView
-    private lateinit var tvPresetFuelLabel: TextView
     private lateinit var tvPresetFuelVal: TextView
-    private lateinit var tvPresetCommVal: TextView
+    private lateinit var tvFuelCalcFormula: TextView
+    private lateinit var tvPresetMileageLabel: TextView
+    private lateinit var tvPresetFuelPriceLabel: TextView
+    private lateinit var etOnbMileage: EditText
+    private lateinit var etOnbFuelPrice: EditText
+    private lateinit var btnOwnVehicle: Button
+    private lateinit var btnRentVehicle: Button
+    private lateinit var layoutOwnedCost: LinearLayout
+    private lateinit var layoutRentedCost: LinearLayout
+    private lateinit var tvPurchasePriceLabel: TextView
+    private lateinit var etOnbPurchasePrice: EditText
+    private lateinit var btnRentWeekly: Button
+    private lateinit var btnRentMonthly: Button
+    private lateinit var tvRentalCostLabel: TextView
+    private lateinit var etOnbRentalCost: EditText
+    private lateinit var tvRentalDailySummary: TextView
     private lateinit var tvPresetNetKmVal: TextView
     private lateinit var tvPresetNetHrVal: TextView
-    private lateinit var tvPresetPreview: TextView
+    private lateinit var tvPresetDetourVal: TextView
+    private lateinit var tvPresetMaxTripVal: TextView
+    private lateinit var tvRulesFooterNote: TextView
 
     private lateinit var tvPermProgressSummary: TextView
     private lateinit var tvPermNotifBadge: TextView
@@ -85,6 +104,9 @@ class OnboardingActivity : AppCompatActivity() {
     private var selectedFuel: FuelType = FuelType.PETROL
     private var currentModels: List<VehicleModelPreset> = emptyList()
     private var selectedPreset: VehicleModelPreset = VehicleCatalog.allModels.first()
+    private var selectedOwnership: String = "OWNED"
+    private var selectedRentalPeriod: String = "WEEKLY"
+    private var isUpdatingCostFields = false
     private var isEditMode = false
     private var onboardingStartMs: Long = 0L
     private var lastPermNotif = false
@@ -104,7 +126,7 @@ class OnboardingActivity : AppCompatActivity() {
 
         config = ConfigStore(applicationContext)
         isEditMode = intent.getBooleanExtra(EXTRA_EDIT_MODE, false)
-        currentStep = intent.getIntExtra(EXTRA_START_STEP, 1).coerceIn(1, 4)
+        currentStep = intent.getIntExtra(EXTRA_START_STEP, 1).coerceIn(1, 5)
         onboardingStartMs = System.currentTimeMillis()
         RemoteLogUploader.sendOnboardingEvent(
             applicationContext,
@@ -126,8 +148,9 @@ class OnboardingActivity : AppCompatActivity() {
 
         step1Container = findViewById(R.id.step1Account)
         step2Container = findViewById(R.id.step2Vehicle)
-        step3Container = findViewById(R.id.step3Permissions)
-        step4Container = findViewById(R.id.step4Guide)
+        step3RulesContainer = findViewById(R.id.step3Rules)
+        step4PermissionsContainer = findViewById(R.id.step4Permissions)
+        step5GuideContainer = findViewById(R.id.step5Guide)
 
         etPhone = findViewById(R.id.etOnboardPhone)
         etFirstName = findViewById(R.id.etOnboardFirstName)
@@ -143,12 +166,28 @@ class OnboardingActivity : AppCompatActivity() {
         spinnerModel = findViewById(R.id.spinnerVehicleModel)
         etCustomModel = findViewById(R.id.etCustomVehicleModel)
         tvPresetPreviewTitle = findViewById(R.id.tvPresetPreviewTitle)
-        tvPresetFuelLabel = findViewById(R.id.tvPresetFuelLabel)
         tvPresetFuelVal = findViewById(R.id.tvPresetFuelVal)
-        tvPresetCommVal = findViewById(R.id.tvPresetCommVal)
+        tvFuelCalcFormula = findViewById(R.id.tvFuelCalcFormula)
+        tvPresetMileageLabel = findViewById(R.id.tvPresetMileageLabel)
+        tvPresetFuelPriceLabel = findViewById(R.id.tvPresetFuelPriceLabel)
+        etOnbMileage = findViewById(R.id.etOnbMileage)
+        etOnbFuelPrice = findViewById(R.id.etOnbFuelPrice)
+        btnOwnVehicle = findViewById(R.id.btnOwnVehicle)
+        btnRentVehicle = findViewById(R.id.btnRentVehicle)
+        layoutOwnedCost = findViewById(R.id.layoutOwnedCost)
+        layoutRentedCost = findViewById(R.id.layoutRentedCost)
+        tvPurchasePriceLabel = findViewById(R.id.tvPurchasePriceLabel)
+        etOnbPurchasePrice = findViewById(R.id.etOnbPurchasePrice)
+        btnRentWeekly = findViewById(R.id.btnRentWeekly)
+        btnRentMonthly = findViewById(R.id.btnRentMonthly)
+        tvRentalCostLabel = findViewById(R.id.tvRentalCostLabel)
+        etOnbRentalCost = findViewById(R.id.etOnbRentalCost)
+        tvRentalDailySummary = findViewById(R.id.tvRentalDailySummary)
         tvPresetNetKmVal = findViewById(R.id.tvPresetNetKmVal)
         tvPresetNetHrVal = findViewById(R.id.tvPresetNetHrVal)
-        tvPresetPreview = findViewById(R.id.tvPresetPreview)
+        tvPresetDetourVal = findViewById(R.id.tvPresetDetourVal)
+        tvPresetMaxTripVal = findViewById(R.id.tvPresetMaxTripVal)
+        tvRulesFooterNote = findViewById(R.id.tvRulesFooterNote)
 
         tvPermProgressSummary = findViewById(R.id.tvPermProgressSummary)
         tvPermNotifBadge = findViewById(R.id.tvPermNotifBadge)
@@ -178,6 +217,8 @@ class OnboardingActivity : AppCompatActivity() {
         val validFuels = VehicleCatalog.fuelOptionsFor(selectedCategory)
         val savedFuel = FuelType.fromName(config.vehicleFuelType)
         selectedFuel = if (savedFuel in validFuels) savedFuel else validFuels.first()
+        selectedOwnership = config.vehicleOwnership.takeIf { it == "OWNED" || it == "RENTED" } ?: "OWNED"
+        selectedRentalPeriod = config.vehicleRentalPeriod.takeIf { it == "WEEKLY" || it == "MONTHLY" } ?: "WEEKLY"
 
         btnCatBike.setOnClickListener { selectCategory(VehicleCategory.BIKE_SCOOTER) }
         btnCatCar.setOnClickListener { selectCategory(VehicleCategory.CAR) }
@@ -188,11 +229,49 @@ class OnboardingActivity : AppCompatActivity() {
         btnFuelElectric.setOnClickListener { selectFuel(FuelType.ELECTRIC) }
         btnFuelDiesel.setOnClickListener { selectFuel(FuelType.DIESEL) }
 
+        btnOwnVehicle.setOnClickListener {
+            selectedOwnership = "OWNED"
+            refreshOwnershipUi(resetDefaultCost = false)
+        }
+        btnRentVehicle.setOnClickListener {
+            selectedOwnership = "RENTED"
+            refreshOwnershipUi(resetDefaultCost = etOnbRentalCost.text.isNullOrBlank())
+        }
+        btnRentWeekly.setOnClickListener {
+            if (selectedRentalPeriod != "WEEKLY") {
+                selectedRentalPeriod = "WEEKLY"
+                refreshOwnershipUi(resetDefaultCost = true)
+            }
+        }
+        btnRentMonthly.setOnClickListener {
+            if (selectedRentalPeriod != "MONTHLY") {
+                selectedRentalPeriod = "MONTHLY"
+                refreshOwnershipUi(resetDefaultCost = true)
+            }
+        }
+
+        val liveCalcWatcher = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                if (!isUpdatingCostFields) {
+                    updateLiveFuelCalculation()
+                    updateRentalDailySummary()
+                }
+            }
+        }
+        etOnbMileage.addTextChangedListener(liveCalcWatcher)
+        etOnbFuelPrice.addTextChangedListener(liveCalcWatcher)
+        etOnbRentalCost.addTextChangedListener(liveCalcWatcher)
+
         spinnerModel.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 if (position in currentModels.indices) {
+                    val prevId = selectedPreset.id
                     selectedPreset = currentModels[position]
                     etCustomModel.visibility = if (selectedPreset.isCustom) View.VISIBLE else View.GONE
+                    val modelChanged = prevId != selectedPreset.id
+                    populateVehicleCostFields(preserveSaved = !modelChanged && config.vehicleModelId == selectedPreset.id)
                     updatePreview()
                 }
             }
@@ -246,8 +325,9 @@ class OnboardingActivity : AppCompatActivity() {
             val durationMin = 15
             val totalKm = pickupKm + tripKm
             val commFactor = (1.0 - selectedPreset.commissionPercent / 100.0).coerceAtLeast(0.25)
+            val liveFuelPerKm = currentComputedFuelCostPerKm()
             val targetNet = max(totalKm * selectedPreset.minNetPerKm * 1.28, selectedPreset.minNetPerHour * (durationMin / 60.0) * 1.25)
-            val demoFare = ((targetNet + totalKm * selectedPreset.fuelCostPerKm) / commFactor).roundToInt().toDouble()
+            val demoFare = ((targetNet + totalKm * liveFuelPerKm) / commFactor).roundToInt().toDouble()
 
             val demoOffer = ParsedRideOffer(
                 platform = "Uber",
@@ -263,7 +343,7 @@ class OnboardingActivity : AppCompatActivity() {
             val pickupPt = LatLngPoint(targetPt.lat + (pickupKm / 111.0), targetPt.lng)
             val settings = CopilotSettings(
                 currencySymbol = config.currencySymbol,
-                fuelCostPerKm = selectedPreset.fuelCostPerKm,
+                fuelCostPerKm = liveFuelPerKm,
                 commissionPercent = selectedPreset.commissionPercent,
                 minNetPerKm = selectedPreset.minNetPerKm,
                 maxDetourKm = config.maxDetourKm,
@@ -354,7 +434,7 @@ class OnboardingActivity : AppCompatActivity() {
             activity = this,
             eval = eval,
             currencySymbol = config.currencySymbol,
-            noteText = "Preview mode — enable 'Floating Banner Over Apps' in Step 3 to show this live over Google Maps.",
+            noteText = "Preview mode — enable 'Floating Banner Over Apps' in Step 4 to show this live over Google Maps.",
             onLogClick = {
                 Toast.makeText(this, "Preview only — tap Log ✓ on live rides!", Toast.LENGTH_SHORT).show()
             }
@@ -396,10 +476,20 @@ class OnboardingActivity : AppCompatActivity() {
                 renderStep()
             }
             2 -> {
+                val editedMileage = etOnbMileage.text.toString().trim().toDoubleOrNull()
+                val editedFuelPrice = etOnbFuelPrice.text.toString().trim().toDoubleOrNull()
+                val editedRentalCost = etOnbRentalCost.text.toString().trim().toDoubleOrNull()
+                val editedPurchasePrice = etOnbPurchasePrice.text.toString().trim().toDoubleOrNull()
                 VehicleCatalog.applyPresetToConfig(
                     preset = selectedPreset,
                     config = config,
-                    customModelName = etCustomModel.text.toString()
+                    customModelName = etCustomModel.text.toString(),
+                    mileageOverride = editedMileage,
+                    fuelPriceOverride = editedFuelPrice,
+                    ownership = selectedOwnership,
+                    rentalPeriod = selectedRentalPeriod,
+                    rentalCost = editedRentalCost,
+                    purchasePrice = editedPurchasePrice
                 )
                 RemoteLogUploader.sendDriverProfileEvent(
                     applicationContext,
@@ -420,13 +510,18 @@ class OnboardingActivity : AppCompatActivity() {
                 renderStep()
             }
             3 -> {
+                RemoteLogUploader.sendOnboardingEvent(applicationContext, "StepCompleted", 3)
+                currentStep = 4
+                renderStep()
+            }
+            4 -> {
                 val notifOk = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
                 val a11yOk = isAccessibilityEnabled()
                 val overlayOk = Settings.canDrawOverlays(this)
                 RemoteLogUploader.sendOnboardingEvent(
                     applicationContext,
                     "StepCompleted",
-                    3,
+                    4,
                     mapOf(
                         "perm_notif" to notifOk,
                         "perm_a11y" to a11yOk,
@@ -438,16 +533,16 @@ class OnboardingActivity : AppCompatActivity() {
                     finish()
                     return
                 }
-                currentStep = 4
+                currentStep = 5
                 renderStep()
             }
-            4 -> {
+            5 -> {
                 config.onboardingCompleted = true
                 val elapsedSec = ((System.currentTimeMillis() - onboardingStartMs) / 1000L).coerceAtLeast(0L)
                 RemoteLogUploader.sendOnboardingEvent(
                     applicationContext,
                     "OnboardingCompleted",
-                    4,
+                    5,
                     mapOf("duration_sec" to elapsedSec)
                 )
                 Toast.makeText(
@@ -462,15 +557,16 @@ class OnboardingActivity : AppCompatActivity() {
     }
 
     private fun renderStep() {
-        val totalSteps = if (isEditMode && currentStep <= 2) 2 else 4
+        val totalSteps = if (isEditMode && currentStep <= 2) 2 else 5
         progressSteps.max = totalSteps
         progressSteps.progress = currentStep.coerceAtMost(totalSteps)
         tvStepCounter.text = "Step $currentStep of $totalSteps"
 
         step1Container.visibility = if (currentStep == 1) View.VISIBLE else View.GONE
         step2Container.visibility = if (currentStep == 2) View.VISIBLE else View.GONE
-        step3Container.visibility = if (currentStep == 3) View.VISIBLE else View.GONE
-        step4Container.visibility = if (currentStep == 4) View.VISIBLE else View.GONE
+        step3RulesContainer.visibility = if (currentStep == 3) View.VISIBLE else View.GONE
+        step4PermissionsContainer.visibility = if (currentStep == 4) View.VISIBLE else View.GONE
+        step5GuideContainer.visibility = if (currentStep == 5) View.VISIBLE else View.GONE
 
         btnBack.visibility = if (currentStep > 1 || isEditMode) View.VISIBLE else View.GONE
         val lang = config.appLanguage
@@ -478,7 +574,7 @@ class OnboardingActivity : AppCompatActivity() {
         tvOnboardTitle.text = AppStrings.onbTitle(lang, currentStep)
         tvOnboardSubtitle.text = AppStrings.onbSubtitle(lang, currentStep)
         btnNext.text = AppStrings.onbNextBtn(lang, currentStep, isEditMode)
-        if (currentStep == 3) refreshPermissionCards()
+        if (currentStep == 4) refreshPermissionCards()
     }
 
     private fun refreshPermissionCards() {
@@ -600,20 +696,121 @@ class OnboardingActivity : AppCompatActivity() {
         if (selectedPreset.isCustom && preserveSavedModel) {
             etCustomModel.setText(config.vehicleModelName)
         }
+        populateVehicleCostFields(preserveSaved = preserveSavedModel && config.vehicleModelId == selectedPreset.id)
+        refreshOwnershipUi(resetDefaultCost = !preserveSavedModel || config.vehicleRentalCost <= 0.0)
         updatePreview()
+    }
+
+    private fun formatCleanNumber(v: Double): String {
+        return if (v % 1.0 == 0.0) v.toInt().toString() else String.format(Locale.US, "%.1f", v)
+    }
+
+    private fun populateVehicleCostFields(preserveSaved: Boolean) {
+        isUpdatingCostFields = true
+        val p = selectedPreset
+        val cur = config.currencySymbol
+        val mileageVal = if (preserveSaved && config.vehicleMileage > 0.0) config.vehicleMileage else p.defaultMileage
+        val fuelPriceVal = if (preserveSaved && config.fuelUnitPrice > 0.0) config.fuelUnitPrice else p.defaultFuelPrice
+        val purchaseVal = if (preserveSaved && config.vehiclePurchasePrice > 0.0) config.vehiclePurchasePrice else p.defaultPurchasePrice
+
+        tvPresetMileageLabel.text = when (p.fuelType) {
+            FuelType.CNG -> "Mileage (km/kg)"
+            FuelType.ELECTRIC -> "Range (km/charge)"
+            else -> "Mileage (km/L)"
+        }
+        tvPresetFuelPriceLabel.text = when (p.fuelType) {
+            FuelType.CNG -> "CNG price ($cur/kg)"
+            FuelType.DIESEL -> "Diesel price ($cur/L)"
+            FuelType.ELECTRIC -> "Full charge ($cur)"
+            FuelType.PETROL -> "Petrol price ($cur/L)"
+        }
+        tvPurchasePriceLabel.text = "Vehicle purchase price ($cur)"
+
+        etOnbMileage.setText(formatCleanNumber(mileageVal))
+        etOnbFuelPrice.setText(formatCleanNumber(fuelPriceVal))
+        etOnbPurchasePrice.setText(purchaseVal.roundToInt().toString())
+        isUpdatingCostFields = false
+        updateLiveFuelCalculation()
+    }
+
+    private fun refreshOwnershipUi(resetDefaultCost: Boolean) {
+        val isOwned = selectedOwnership == "OWNED"
+        styleChip(btnOwnVehicle, isOwned)
+        styleChip(btnRentVehicle, !isOwned)
+        layoutOwnedCost.visibility = if (isOwned) View.VISIBLE else View.GONE
+        layoutRentedCost.visibility = if (isOwned) View.GONE else View.VISIBLE
+
+        val isWeekly = selectedRentalPeriod == "WEEKLY"
+        styleChip(btnRentWeekly, isWeekly)
+        styleChip(btnRentMonthly, !isWeekly)
+
+        val cur = config.currencySymbol
+        tvRentalCostLabel.text = if (isWeekly) "Weekly rental cost ($cur)" else "Monthly rental cost ($cur)"
+
+        if (resetDefaultCost) {
+            isUpdatingCostFields = true
+            val defaultRent = if (isWeekly) {
+                VehicleCatalog.defaultRentalWeekly(selectedCategory)
+            } else {
+                VehicleCatalog.defaultRentalMonthly(selectedCategory)
+            }
+            val savedRent = if (config.vehicleRentalPeriod == selectedRentalPeriod && config.vehicleRentalCost > 0.0 && config.vehicleCategory == selectedCategory.name) {
+                config.vehicleRentalCost
+            } else {
+                defaultRent
+            }
+            etOnbRentalCost.setText(savedRent.roundToInt().toString())
+            isUpdatingCostFields = false
+        }
+        updateRentalDailySummary()
+    }
+
+    private fun currentComputedFuelCostPerKm(): Double {
+        val mileage = etOnbMileage.text.toString().trim().toDoubleOrNull() ?: selectedPreset.defaultMileage
+        val price = etOnbFuelPrice.text.toString().trim().toDoubleOrNull() ?: selectedPreset.defaultFuelPrice
+        return VehicleCatalog.computeFuelCostPerKm(mileage, price, selectedPreset.fuelCostPerKm)
+    }
+
+    private fun updateLiveFuelCalculation() {
+        val cur = config.currencySymbol
+        val mileage = etOnbMileage.text.toString().trim().toDoubleOrNull()
+        val price = etOnbFuelPrice.text.toString().trim().toDoubleOrNull()
+        val perKm = currentComputedFuelCostPerKm()
+        tvPresetFuelVal.text = String.format(Locale.US, "%s%.2f / km", cur, perKm)
+        if (mileage != null && mileage > 0.0 && price != null && price >= 0.0) {
+            val unit = when (selectedPreset.fuelType) {
+                FuelType.CNG -> "km/kg"
+                FuelType.ELECTRIC -> "km/chg"
+                else -> "km/L"
+            }
+            tvFuelCalcFormula.text = "Auto-calculated: $cur${formatCleanNumber(price)} ÷ ${formatCleanNumber(mileage)} $unit"
+        } else {
+            tvFuelCalcFormula.text = "Enter mileage & fuel price to auto-calculate"
+        }
+    }
+
+    private fun updateRentalDailySummary() {
+        val cur = config.currencySymbol
+        val rent = etOnbRentalCost.text.toString().trim().toDoubleOrNull()
+        if (rent != null && rent > 0.0) {
+            val days = if (selectedRentalPeriod == "WEEKLY") 7.0 else 30.0
+            val perDay = (rent / days).roundToInt()
+            tvRentalDailySummary.text = "≈ $cur$perDay / day fixed rental cost"
+        } else {
+            tvRentalDailySummary.text = "Enter your rental amount to track daily fixed cost"
+        }
     }
 
     private fun updatePreview() {
         val cur = config.currencySymbol
         val p = selectedPreset
-        val energyLabel = if (p.fuelType == FuelType.ELECTRIC) "Charging / km" else "Fuel / km"
-        tvPresetPreviewTitle.text = "Auto-tuned for ${p.name} (${p.fuelType.label})"
-        tvPresetFuelLabel.text = energyLabel
-        tvPresetFuelVal.text = "$cur${p.fuelCostPerKm}"
-        tvPresetCommVal.text = "${p.commissionPercent.toInt()}%"
+        tvPresetPreviewTitle.text = "${p.name} (${p.fuelType.label})"
+        updateLiveFuelCalculation()
         tvPresetNetKmVal.text = "≥ $cur${p.minNetPerKm}"
         tvPresetNetHrVal.text = "≥ $cur${p.minNetPerHour.toInt()}/h"
-        tvPresetPreview.text = "Pickup near Maps dest: ≤ ${config.maxDetourKm} km & ≤ ${config.maxExtraTargetMin} min · Max trip ${p.maxTripKm.toInt()} km"
+        tvPresetDetourVal.text = "≤ ${config.maxDetourKm} km\n≤ ${config.maxExtraTargetMin} min"
+        tvPresetMaxTripVal.text = "≤ ${p.maxTripKm.toInt()} km"
+        tvRulesFooterNote.text = "Pre-filled for ${p.name}. You can adjust every rule anytime in Settings."
     }
 
     companion object {

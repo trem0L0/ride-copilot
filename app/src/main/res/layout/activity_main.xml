@@ -46,28 +46,17 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/btnHeroToggle"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/switchHeroToggle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
-            android:background="@drawable/bg_badge_green"
-            android:fontFamily="sans-serif-medium"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minWidth="0dp"
+            android:contentDescription="Toggle Tafer"
+            android:minWidth="48dp"
             android:minHeight="48dp"
-            android:paddingStart="18dp"
-            android:paddingTop="8dp"
-            android:paddingEnd="18dp"
-            android:paddingBottom="8dp"
-            android:text="Online"
-            android:textAllCaps="false"
-            android:textColor="@color/verdict_green_text"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            app:backgroundTint="@null" />
+            app:thumbTint="@color/switch_hero_thumb"
+            app:trackTint="@color/switch_hero_track"
+            app:useMaterialThemeColors="false" />
     </LinearLayout>
 
     <View

@@ -38,6 +38,77 @@ data class VehicleModelPreset(
     val isCustom: Boolean = false
 ) {
     fun displayLabel(): String = if (isCustom) name else "$name ($mileageLabel)"
+
+    val defaultMileage: Double
+        get() {
+            val num = Regex("""(\d+(?:\.\d+)?)""").find(mileageLabel)?.groupValues?.getOrNull(1)?.toDoubleOrNull()
+            if (num != null && num > 0.0) return num
+            return when (category) {
+                VehicleCategory.BIKE_SCOOTER -> if (fuelType == FuelType.ELECTRIC) 105.0 else 55.0
+                VehicleCategory.AUTO -> if (fuelType == FuelType.ELECTRIC) 125.0 else 34.0
+                VehicleCategory.CAR -> when (fuelType) {
+                    FuelType.ELECTRIC -> 220.0
+                    FuelType.CNG -> 28.0
+                    FuelType.DIESEL -> 18.0
+                    FuelType.PETROL -> 20.0
+                }
+            }
+        }
+
+    val defaultFuelPrice: Double
+        get() = when (fuelType) {
+            FuelType.PETROL -> 105.0
+            FuelType.DIESEL -> 95.0
+            FuelType.CNG -> 90.0
+            FuelType.ELECTRIC -> when (category) {
+                VehicleCategory.BIKE_SCOOTER -> 40.0
+                VehicleCategory.AUTO -> 70.0
+                VehicleCategory.CAR -> 270.0
+            }
+        }
+
+    val defaultPurchasePrice: Double
+        get() = when (id) {
+            "activa_6g" -> 95_000.0
+            "splendor_plus" -> 90_000.0
+            "honda_shine" -> 98_000.0
+            "tvs_jupiter" -> 92_000.0
+            "bajaj_platina" -> 82_000.0
+            "suzuki_access" -> 102_000.0
+            "hero_hf_deluxe" -> 75_000.0
+            "tvs_raider" -> 115_000.0
+            "ola_s1" -> 135_000.0
+            "ather_450x" -> 145_000.0
+            "tvs_iqube" -> 130_000.0
+            "bajaj_chetak_ev" -> 135_000.0
+            "vida_v1" -> 125_000.0
+            "yulu_bounce_ev" -> 75_000.0
+            "wagonr_cng" -> 750_000.0
+            "dzire_cng" -> 880_000.0
+            "aura_cng" -> 860_000.0
+            "ertiga_cng" -> 1_250_000.0
+            "tigor_cng" -> 850_000.0
+            "dzire_petrol" -> 800_000.0
+            "wagonr_petrol" -> 680_000.0
+            "swift_baleno" -> 820_000.0
+            "innova_crysta" -> 2_400_000.0
+            "dzire_diesel" -> 950_000.0
+            "tata_xprest_ev" -> 1_350_000.0
+            "tata_tigor_ev" -> 1_300_000.0
+            "tata_nexon_ev" -> 1_550_000.0
+            "byd_e6_mg_zs" -> 2_200_000.0
+            "citroen_ec3" -> 1_250_000.0
+            "bajaj_re_cng" -> 260_000.0
+            "piaggio_ape_cng" -> 275_000.0
+            "mahindra_treo_ev" -> 340_000.0
+            "bajaj_etec_ev" -> 360_000.0
+            "piaggio_ecity_ev" -> 330_000.0
+            else -> when (category) {
+                VehicleCategory.BIKE_SCOOTER -> if (fuelType == FuelType.ELECTRIC) 125_000.0 else 95_000.0
+                VehicleCategory.AUTO -> if (fuelType == FuelType.ELECTRIC) 340_000.0 else 265_000.0
+                VehicleCategory.CAR -> if (fuelType == FuelType.ELECTRIC) 1_350_000.0 else 850_000.0
+            }
+        }
 }
 
 object VehicleCatalog {
@@ -125,11 +196,38 @@ object VehicleCatalog {
 
     fun findById(id: String): VehicleModelPreset? = allModels.firstOrNull { it.id == id }
 
+    fun defaultRentalWeekly(category: VehicleCategory): Double = when (category) {
+        VehicleCategory.BIKE_SCOOTER -> 1_800.0
+        VehicleCategory.AUTO -> 3_000.0
+        VehicleCategory.CAR -> 3_500.0
+    }
+
+    fun defaultRentalMonthly(category: VehicleCategory): Double = when (category) {
+        VehicleCategory.BIKE_SCOOTER -> 6_500.0
+        VehicleCategory.AUTO -> 12_000.0
+        VehicleCategory.CAR -> 14_000.0
+    }
+
+    fun computeFuelCostPerKm(mileage: Double, fuelPrice: Double, fallback: Double): Double {
+        if (mileage <= 0.0 || fuelPrice < 0.0) return fallback
+        return Math.round((fuelPrice / mileage) * 100.0) / 100.0
+    }
+
     fun applyPresetToConfig(
         preset: VehicleModelPreset,
         config: ConfigStore,
-        customModelName: String = ""
+        customModelName: String = "",
+        mileageOverride: Double? = null,
+        fuelPriceOverride: Double? = null,
+        ownership: String? = null,
+        rentalPeriod: String? = null,
+        rentalCost: Double? = null,
+        purchasePrice: Double? = null
     ) {
+        val effMileage = mileageOverride?.takeIf { it > 0.0 } ?: preset.defaultMileage
+        val effFuelPrice = fuelPriceOverride?.takeIf { it >= 0.0 } ?: preset.defaultFuelPrice
+        val computedFuelPerKm = computeFuelCostPerKm(effMileage, effFuelPrice, preset.fuelCostPerKm)
+
         config.vehicleCategory = preset.category.name
         config.vehicleFuelType = preset.fuelType.name
         config.vehicleModelId = preset.id
@@ -138,11 +236,17 @@ object VehicleCatalog {
         } else {
             preset.name
         }
-        config.fuelCostPerKm = preset.fuelCostPerKm
+        config.vehicleMileage = effMileage
+        config.fuelUnitPrice = effFuelPrice
+        config.fuelCostPerKm = computedFuelPerKm
         config.commissionPercent = preset.commissionPercent
         config.minNetPerKm = preset.minNetPerKm
         config.minNetPerHour = preset.minNetPerHour
         config.maxPickupKm = preset.maxPickupKm
         config.maxTripKm = preset.maxTripKm
+        if (ownership != null) config.vehicleOwnership = ownership
+        if (rentalPeriod != null) config.vehicleRentalPeriod = rentalPeriod
+        if (rentalCost != null && rentalCost >= 0.0) config.vehicleRentalCost = rentalCost
+        if (purchasePrice != null && purchasePrice >= 0.0) config.vehiclePurchasePrice = purchasePrice
     }
 }

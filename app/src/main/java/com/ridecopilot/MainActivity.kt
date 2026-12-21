@@ -48,7 +48,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var historyStore: RideHistoryStore
     private lateinit var feedbackStore: FeedbackStore
 
-    private lateinit var btnHeroToggle: Button
+    private lateinit var switchHeroToggle: SwitchMaterial
     private lateinit var btnTabDashboard: Button
     private lateinit var btnTabSettings: Button
     private lateinit var btnTabFeedback: Button
@@ -207,7 +207,7 @@ class MainActivity : AppCompatActivity() {
 
         historyStore = RideHistoryStore(applicationContext)
         feedbackStore = FeedbackStore(applicationContext)
-        btnHeroToggle = findViewById(R.id.btnHeroToggle)
+        switchHeroToggle = findViewById(R.id.switchHeroToggle)
         btnTabDashboard = findViewById(R.id.btnTabDashboard)
         btnTabSettings = findViewById(R.id.btnTabSettings)
         btnTabFeedback = findViewById(R.id.btnTabFeedback)
@@ -245,19 +245,20 @@ class MainActivity : AppCompatActivity() {
         btnFilterDecline = findViewById(R.id.btnFilterDecline)
         btnFilterLogged = findViewById(R.id.btnFilterLogged)
 
-        btnHeroToggle.setOnClickListener {
-            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            config.copilotEnabled = !config.copilotEnabled
+        switchHeroToggle.setOnCheckedChangeListener { view, checked ->
+            if (isBindingFields) return@setOnCheckedChangeListener
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            config.copilotEnabled = checked
             isBindingFields = true
-            switchCopilot.isChecked = config.copilotEnabled
+            switchCopilot.isChecked = checked
             isBindingFields = false
-            if (!config.copilotEnabled) {
+            if (!checked) {
                 OfferOverlayService.dismiss(applicationContext, "copilot_paused")
             }
             RemoteLogUploader.sendUserActionEvent(
                 applicationContext,
                 "CopilotToggled",
-                mapOf("enabled" to config.copilotEnabled, "via" to "hero_pill")
+                mapOf("enabled" to checked, "via" to "hero_toggle")
             )
             refreshStatuses()
         }
@@ -372,7 +373,7 @@ class MainActivity : AppCompatActivity() {
         btnFixSetup.setOnClickListener {
             val intent = Intent(this, OnboardingActivity::class.java)
             intent.putExtra(OnboardingActivity.EXTRA_EDIT_MODE, true)
-            intent.putExtra(OnboardingActivity.EXTRA_START_STEP, 3)
+            intent.putExtra(OnboardingActivity.EXTRA_START_STEP, 4)
             profileEditLauncher.launch(intent)
         }
 
@@ -860,6 +861,7 @@ class MainActivity : AppCompatActivity() {
         isBindingFields = true
         try {
             val activeCfg = RemoteConfigManager.getActiveConfig(applicationContext)
+            switchHeroToggle.isChecked = config.copilotEnabled
             switchCopilot.isChecked = config.copilotEnabled
             switchSoundChimes.isChecked = config.soundChimesEnabled
             switchVoiceAlerts.isChecked = config.voiceAlertsEnabled
@@ -1222,14 +1224,10 @@ class MainActivity : AppCompatActivity() {
         tvBatteryStatus.text = "Battery unrestricted (background)"
         setPermBadge(tvBatteryPill, batteryOk, optional = true)
 
-        if (config.copilotEnabled) {
-            btnHeroToggle.text = AppStrings.heroStatusOn(lang)
-            btnHeroToggle.setBackgroundResource(R.drawable.bg_badge_green)
-            btnHeroToggle.setTextColor(ContextCompat.getColor(this, R.color.verdict_green_text))
-        } else {
-            btnHeroToggle.text = AppStrings.heroStatusOff(lang)
-            btnHeroToggle.setBackgroundResource(R.drawable.bg_badge_amber)
-            btnHeroToggle.setTextColor(ContextCompat.getColor(this, R.color.verdict_amber_text))
+        if (switchHeroToggle.isChecked != config.copilotEnabled) {
+            isBindingFields = true
+            switchHeroToggle.isChecked = config.copilotEnabled
+            isBindingFields = false
         }
 
         val grantedCount = listOf(notifOk, a11yOk, overlayOk).count { it }
