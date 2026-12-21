@@ -33,8 +33,9 @@ class CopilotNotificationListenerService : NotificationListenerService() {
                 "active_maps_notif_count" to mapsCount
             )
         )
+        RemoteConfigManager.getActiveConfig(applicationContext)
         active.filter { it.packageName == ParserConfig.GOOGLE_MAPS_PACKAGE }
-            .forEach { handleGoogleMaps(it) }
+            .forEach { sbn -> runCatching { handleGoogleMaps(sbn) } }
     }
 
     override fun onListenerDisconnected() {
@@ -51,20 +52,29 @@ class CopilotNotificationListenerService : NotificationListenerService() {
         if (sbn == null) return
         val pkg = sbn.packageName ?: return
 
-        if (pkg == ParserConfig.GOOGLE_MAPS_PACKAGE) {
-            handleGoogleMaps(sbn)
-            return
-        }
+        try {
+            if (pkg == ParserConfig.GOOGLE_MAPS_PACKAGE) {
+                handleGoogleMaps(sbn)
+                return
+            }
 
-        val activeParserConfig = RemoteConfigManager.getActiveConfig(applicationContext)
-        if (pkg in activeParserConfig.driverPackages) {
-            handleDriverNotification(sbn, pkg)
+            val activeParserConfig = RemoteConfigManager.getActiveConfig(applicationContext)
+            if (pkg in activeParserConfig.driverPackages) {
+                handleDriverNotification(sbn, pkg)
+            }
+        } catch (e: Exception) {
+            RemoteLogUploader.sendErrorEvent(
+                context = applicationContext,
+                component = "CopilotNotificationListenerService",
+                throwable = e,
+                details = mapOf("package_name" to pkg)
+            )
         }
     }
 
     private fun handleGoogleMaps(sbn: StatusBarNotification) {
-        val notif = sbn.notification
-        val extras = notif.extras
+        val notif = sbn.notification ?: return
+        val extras = notif.extras ?: return
         val textLines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
             ?.mapNotNull { it?.toString()?.trim()?.takeIf { s -> s.isNotEmpty() } }
             ?: emptyList()
@@ -84,6 +94,11 @@ class CopilotNotificationListenerService : NotificationListenerService() {
             category = notif.category
         )
 
+        if (MapsNotificationParser.isStartingNavigationNotification(raw)) {
+            MapsDestinationTracker.onNavigationStarting(applicationContext, raw)
+            return
+        }
+
         val parsed = MapsNotificationParser.parse(raw)
         MapsDestinationTracker.onNavigationCaptured(
             context = applicationContext,
@@ -94,7 +109,7 @@ class CopilotNotificationListenerService : NotificationListenerService() {
     }
 
     private fun handleDriverNotification(sbn: StatusBarNotification, pkg: String) {
-        val extras = sbn.notification.extras
+        val extras = sbn.notification?.extras ?: return
         val lines = mutableListOf<String>()
 
         listOf(

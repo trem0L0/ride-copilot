@@ -137,9 +137,22 @@ class RideHistoryStore(context: Context) {
         return entry
     }
 
-    fun updateEntryFilterNote(id: String, verdict: String, filterNote: String) {
+    fun updateEntryFilterNote(
+        id: String,
+        verdict: String,
+        filterNote: String,
+        bannerShown: Boolean? = null
+    ) {
         val list = getAll().map { entry ->
-            if (entry.id == id) entry.copy(verdict = verdict, filterNote = filterNote) else entry
+            if (entry.id == id) {
+                entry.copy(
+                    verdict = verdict,
+                    filterNote = filterNote,
+                    bannerShown = bannerShown ?: entry.bannerShown
+                )
+            } else {
+                entry
+            }
         }
         saveAll(list)
     }

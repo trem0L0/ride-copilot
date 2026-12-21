@@ -219,11 +219,18 @@ const MODELS=[
   {id:"bajaj_re_cng",name:"Bajaj RE Compact CNG",cat:"AUTO",fuel:"CNG",mil:"~35 km/kg CNG",fc:2.3,cm:15,mk:10.0,mh:160,mp:3.0,mt:20},
   {id:"mahindra_treo_ev",name:"Mahindra Treo EV",cat:"AUTO",fuel:"ELECTRIC",mil:"~125 km/chg EV",fc:0.55,cm:15,mk:9.0,mh:160,mp:3.0,mt:20}
 ];
-const LANGS=[{c:"en",l:"English"},{c:"fr",l:"Français"},{c:"hi",l:"हिन्दी"},{c:"ta",l:"தமிழ்"},{c:"te",l:"తెలుగు"},{c:"kn",l:"ಕನ್ನಡ"},{c:"ml",l:"മലയാളം"}];
+const LANGS=[{c:"en",l:"English"},{c:"hi",l:"हिन्दी"},{c:"bn",l:"বাংলা"},{c:"mr",l:"मराठी"},{c:"te",l:"తెలుగు"},{c:"ta",l:"தமிழ்"},{c:"kn",l:"ಕನ್ನಡ"},{c:"ml",l:"മലയാളം"},{c:"gu",l:"ગુજરાતી"},{c:"pa",l:"ਪੰਜਾਬੀ"}];
 const TR={
   en:{dash:"Home",set:"Settings",pro:"Pro",on:"Online",off:"Paused",active:"Tafer active, watching Uber and Rapido",perf:"Today’s earnings",log:"Log ride",logged:"Logged"},
-  fr:{dash:"Accueil",set:"Réglages",pro:"Pro",on:"En ligne",off:"Pause",active:"Tafer actif, Uber et Rapido",perf:"Gains du jour",log:"Noter",logged:"Notée"},
-  hi:{dash:"होम",set:"सेटिंग्स",pro:"प्रो",on:"ऑनलाइन",off:"बंद",active:"Tafer चालू, Uber और Rapido",perf:"आज की कमाई",log:"सेव",logged:"सेव है"}
+  hi:{dash:"होम",set:"सेटिंग्स",pro:"प्रो",on:"ऑनलाइन",off:"बंद",active:"Tafer चालू, Uber और Rapido",perf:"आज की कमाई",log:"सेव",logged:"सेव है"},
+  bn:{dash:"হোম",set:"সেটিংস",pro:"প্রো",on:"অনলাইন",off:"বিরতি",active:"Tafer চালু, Uber ও Rapido",perf:"আজকের আয়",log:"সেভ",logged:"সেভ হয়েছে"},
+  mr:{dash:"होम",set:"सेटिंग्स",pro:"प्रो",on:"ऑनलाइन",off:"थांबलेले",active:"Tafer चालू, Uber व Rapido",perf:"आजची कमाई",log:"नोंदवा",logged:"नोंदवले"},
+  te:{dash:"హోమ్",set:"సెట్టింగ్స్",pro:"ప్రో",on:"ఆన్‌లైన్",off:"విరామం",active:"Tafer ఆన్, Uber & Rapido",perf:"ఈరోజు ఆదాయం",log:"సేవ్",logged:"సేవ్ అయింది"},
+  ta:{dash:"முகப்பு",set:"அமைப்புகள்",pro:"ப்ரோ",on:"ஆன்லைன்",off:"நிறுத்தம்",active:"Tafer இயக்கம், Uber & Rapido",perf:"இன்றைய வருமானம்",log:"சேமி",logged:"சேமிக்கப்பட்டது"},
+  kn:{dash:"ಹೋಮ್",set:"ಸೆಟ್ಟಿಂಗ್ಸ್",pro:"ಪ್ರೋ",on:"ಆನ್‌ಲೈನ್",off:"ವಿರಾಮ",active:"Tafer ಸಕ್ರಿಯ, Uber & Rapido",perf:"ಇಂದಿನ ಆದಾಯ",log:"ಸೇವ್",logged:"ಸೇವ್ ಆಯಿತು"},
+  ml:{dash:"ഹോം",set:"സെറ്റിംഗ്സ്",pro:"പ്രോ",on:"ഓൺലൈൻ",off:"നിർത്തി",active:"Tafer സജീവം, Uber & Rapido",perf:"ഇന്നത്തെ വരുമാനം",log:"സേവ്",logged:"സേവ് ചെയ്തു"},
+  gu:{dash:"હોમ",set:"સેટિંગ્સ",pro:"પ્રો",on:"ઓનલાઇન",off:"વિરામ",active:"Tafer ચાલુ, Uber & Rapido",perf:"આજની કમાણી",log:"સેવ",logged:"સેવ થયું"},
+  pa:{dash:"ਹੋਮ",set:"ਸੈਟਿੰਗਾਂ",pro:"ਪ੍ਰੋ",on:"ਆਨਲਾਈਨ",off:"ਰੋਕਿਆ",active:"Tafer ਚਾਲੂ, Uber ਤੇ Rapido",perf:"ਅੱਜ ਦੀ ਕਮਾਈ",log:"ਸੇਵ",logged:"ਸੇਵ ਹੋਇਆ"}
 };
 const tr=k=>(TR[S.lang]||TR.en)[k]||TR.en[k];
 const S={mode:"app",step:1,tab:"dashboard",ff:"ALL",on:true,snd:true,af:"ALL",lang:"en",name:"Rahul",vid:"activa_6g",cat:"BIKE_SCOOTER",fuel:"PETROL",cur:"₹",fc:2.1,cm:10,mk:5,mh:120,det:1,mp:3,mt:18,md:45,tm:5,perms:{notif:true,a11y:true,overlay:true,loc:true},yr:false,promo:"",disc:0,proDays:0,pMsg:"",hist:[],ovT:null,ovP:null};

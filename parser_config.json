@@ -1,5 +1,5 @@
 {
-  "config_version": "2.3.0",
+  "config_version": "2.4.0",
   "driver_packages": [
     "com.ubercab.driver",
     "com.rapido.captain",
@@ -9,6 +9,15 @@
     "sinet.startup.inDriver",
     "in.juspay.nammayatri.partner"
   ],
+  "platform_names": {
+    "com.ubercab.driver": "Uber",
+    "com.rapido.captain": "Rapido",
+    "com.rapido.rider": "Rapido",
+    "com.olacabs.driver": "Ola",
+    "com.grabtaxi.driver2": "Grab",
+    "sinet.startup.inDriver": "inDrive",
+    "in.juspay.nammayatri.partner": "Namma Yatri"
+  },
   "offer_trigger_words": [
     "accept",
     "accepter",
@@ -80,13 +89,51 @@
     "drop-off",
     "dropoff"
   ],
-  "prefix_fare_regex": "(?i)(₹|rs\\.?|inr|rm|s\\$|sgd|thb|฿|php|₱|rp|idr|\\$|€)\\s*(\\d{1,3}(?:,\\d{3})*(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,3})?)",
-  "suffix_fare_regex": "(?i)(\\d{1,3}(?:,\\d{3})*(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,3})?)\\s*(₹|inr|฿|₫|vnd|đ|rm|€)",
+  "prefix_fare_regex": "(?i)(₹|rs\\.?|inr|rm|s\\$|sgd|thb|฿|php|₱|rp|idr|\\$|€|£)\\s*(\\d{1,3}(?:,\\d{3})*(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,3})?)",
+  "suffix_fare_regex": "(?i)(\\d{1,3}(?:,\\d{3})*(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,3})?)\\s*(₹|inr|฿|₫|vnd|đ|rm|€|£)",
   "distance_regex": "(?i)(\\d+(?:[.,]\\d+)?)\\s*(kms?|m)\\b",
+  "tomtom_enabled": true,
   "tomtom_api_key": "",
+  "telemetry": {
+    "enabled": true,
+    "log_webhook_url": "",
+    "capture_raw_unparsed": true,
+    "force_debug_logs": false,
+    "heartbeat_interval_sec": 300,
+    "offer_dedupe_sec": 8,
+    "unparsed_dedupe_sec": 10,
+    "maps_dedupe_sec": 20,
+    "max_offline_queue_size": 150
+  },
+  "app_tuning": {
+    "config_refresh_interval_sec": 300,
+    "foreground_refresh_interval_sec": 60,
+    "overlay_display_duration_ms": 12000,
+    "maps_scan_interval_ms": 600,
+    "maybe_pay_ratio": 0.72,
+    "maybe_hourly_ratio": 0.75,
+    "maybe_detour_multiplier": 1.8,
+    "tomtom_decline_multiplier": 1.4,
+    "bottom_overlay_platforms": [
+      "rapido"
+    ],
+    "default_settings": {
+      "currency_symbol": "₹",
+      "fuel_cost_per_km": 3.5,
+      "commission_pct": 20.0,
+      "min_net_per_km": 14.0,
+      "min_net_per_hour": 180.0,
+      "max_detour_km": 1.0,
+      "max_pickup_km": 3.5,
+      "max_trip_km": 25.0,
+      "max_duration_min": 45,
+      "max_extra_target_min": 5
+    }
+  },
   "billing": {
     "beta_enabled": true,
     "trial_days": 7,
+    "currency_symbol": "₹",
     "blocked_phones": [],
     "valid_license_keys": [],
     "kill_message": "",
@@ -104,10 +151,43 @@
   "announcement": {
     "enabled": false,
     "id": "beta_msg_1",
+    "severity": "info",
+    "display_mode": "both",
+    "system_notification": true,
     "title": "Tafer Beta",
-    "body": "Free beta ends in 90 days! Install Tafer on Google Play to keep your access.",
-    "cta_label": "Open Play Store",
+    "body": "Welcome to Tafer Beta! Enter promo code RAPIDO100 in the Pro tab for 90 days of free access.",
+    "cta_label": "",
     "cta_url": "",
     "dismissible": true
+  },
+  "announcements": [],
+  "app_update": {
+    "enabled": false,
+    "latest_version_code": 38,
+    "latest_version_name": "2.4.0",
+    "apk_url": "https://github.com/trem0L0/ride-copilot/releases/latest/download/Tafer-Beta.apk",
+    "release_notes": "New beta build with live settings, native updates, and improved diagnostics.",
+    "force_update": false,
+    "sha256": ""
+  },
+  "feedback_channel": {
+    "enabled": true,
+    "title": "Beta Discussion & Support",
+    "subtitle": "Ask a question, report a bug, or share an idea. We read every message and reply right here.",
+    "webhook_url": "",
+    "whatsapp_phone": "+33767259722",
+    "whatsapp_prefill": "Hi, I'm testing Tafer Beta:",
+    "support_email": "",
+    "replies": [
+      {
+        "id": "welcome_beta_1",
+        "author": "Tafer Team",
+        "message": "Welcome to Tafer Beta! If an offer isn't detected properly or you have any question, write to us right here with logs attached.",
+        "timestamp_iso": "2026-12-21T15:00:00Z",
+        "target_install_id": "",
+        "target_alias": "",
+        "target_phone": ""
+      }
+    ]
   }
 }

@@ -8,8 +8,8 @@ import java.util.concurrent.Executors
 
 object OfferDispatcher {
 
-    private val executor = Executors.newSingleThreadExecutor()
-    private val mainHandler = Handler(Looper.getMainLooper())
+    private val executor by lazy { Executors.newSingleThreadExecutor() }
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
     @Volatile
     private var lastOfferSignature: String? = null
@@ -32,172 +32,225 @@ object OfferDispatcher {
 
         val parserConfig = RemoteConfigManager.getActiveConfig(appCtx)
         if (!BillingManager.hasActiveAccess(config, parserConfig.billing)) return
-        val offer = RideOfferParser.parse(packageName, cleaned, parserConfig)
+        val diagnosis = RideOfferParser.parseWithDiagnosis(packageName, cleaned, parserConfig)
+        val offer = diagnosis.offer
 
         if (offer == null) {
             if (cleaned.size >= 2) {
-                config.appendDebugCapture("$sourceLabel (unparsed)", packageName, cleaned)
+                val failNote = diagnosis.failReason ?: "unknown"
+                config.appendDebugCapture("$sourceLabel (unparsed:$failNote)", packageName, cleaned)
                 RemoteLogUploader.uploadCapture(
-                    appCtx, "$sourceLabel (unparsed)", packageName, cleaned, null, parserConfig.configVersion
+                    context = appCtx,
+                    source = "$sourceLabel (unparsed)",
+                    packageName = packageName,
+                    lines = cleaned,
+                    parsedOffer = null,
+                    configVersion = parserConfig.configVersion,
+                    diagnosis = diagnosis
                 )
             }
             return
         }
 
+        val dedupeWindowMs = parserConfig.telemetry.offerDedupeSec * 1000L
         val signature = "${offer.platform}|${offer.fareAmount}|${offer.pickupKm}|${offer.tripKm}|${offer.pickupLocation}|${offer.dropLocation}"
         val now = System.currentTimeMillis()
-        if (signature == lastOfferSignature && (now - lastOfferTimeMs) < 8_000L) {
+        if (signature == lastOfferSignature && (now - lastOfferTimeMs) < dedupeWindowMs) {
             return
         }
         lastOfferSignature = signature
         lastOfferTimeMs = now
 
+        offer.dropLocation?.takeIf { it.isNotBlank() }?.let { drop ->
+            MapsDestinationTracker.rememberRecentOfferDrop(offer.platform, drop)
+        }
+
         config.appendDebugCapture("$sourceLabel (OK)", packageName, cleaned)
         RemoteLogUploader.uploadCapture(
-            appCtx, "$sourceLabel (OK)", packageName, cleaned, offer, parserConfig.configVersion
+            context = appCtx,
+            source = "$sourceLabel (OK)",
+            packageName = packageName,
+            lines = cleaned,
+            parsedOffer = offer,
+            configVersion = parserConfig.configVersion,
+            diagnosis = diagnosis
         )
 
         executor.execute {
-            val evalStartMs = System.currentTimeMillis()
-            val targetPoint = when {
-                config.targetLat != null && config.targetLng != null ->
-                    LatLngPoint(config.targetLat!!, config.targetLng!!)
-                config.targetDestination.isNotBlank() ->
-                    GeoHelper.geocodeAddress(appCtx, config.targetDestination)
-                else -> null
-            }
-
-            val currentPoint = GeoHelper.getLastKnownLocation(appCtx)
-            val pickupPoint = offer.pickupLocation?.let { GeoHelper.geocodeAddress(appCtx, it) }
-
-            val settings = CopilotSettings(
-                currencySymbol = offer.currencySymbol ?: config.currencySymbol,
-                fuelCostPerKm = config.fuelCostPerKm,
-                commissionPercent = config.commissionPercent,
-                minNetPerKm = config.minNetPerKm,
-                maxDetourKm = config.maxDetourKm,
-                targetDestination = config.targetDestination,
-                targetPoint = targetPoint,
-                minNetPerHour = config.minNetPerHour,
-                maxPickupKm = config.maxPickupKm,
-                maxTripKm = config.maxTripKm,
-                maxDurationMin = config.maxDurationMin
-            )
-
-            val eval = RouteAndProfitCalculator.evaluate(offer, settings, currentPoint, pickupPoint)
-            config.lastDecisionSummary = "${eval.headline}\n${eval.subtitle}"
-
-            val shouldShowBanner = when (config.alertFilterMode) {
-                "GREEN_ONLY" -> eval.verdict == DecisionVerdict.ACCEPT
-                "GOOD_ONLY" -> eval.verdict != DecisionVerdict.DECLINE
-                else -> true
-            }
-            val overlayOk = Settings.canDrawOverlays(appCtx)
-            val bannerShown = shouldShowBanner && overlayOk
-            val filterModeLabel = when (config.alertFilterMode) {
-                "GREEN_ONLY" -> "Green only"
-                "GOOD_ONLY" -> "Green + Orange"
-                else -> "All offers"
-            }
-            val reasonPart = eval.filterReason?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
-            val filterNote = when {
-                bannerShown -> "Banner shown ($filterModeLabel$reasonPart)"
-                !overlayOk -> "Hidden — Display Over Apps permission OFF"
-                else -> "Filtered out ($filterModeLabel$reasonPart)"
-            }
-            val savedEntry = RideHistoryStore(appCtx).recordOffer(
-                eval = eval,
-                dropLocation = offer.dropLocation ?: settings.targetDestination,
-                currencySymbol = settings.currencySymbol,
-                accepted = false,
-                pickupLocation = offer.pickupLocation ?: "",
-                mapsDestination = config.targetDestination,
-                bannerShown = bannerShown,
-                filterNote = filterNote
-            )
-
-            if (shouldShowBanner && config.soundChimesEnabled) {
-                OfferSoundPlayer.playForVerdict(appCtx, eval.verdict)
-            }
-
-            if (bannerShown) {
-                mainHandler.post {
-                    OfferOverlayService.show(
-                        context = appCtx,
-                        eval = eval,
-                        speak = false,
-                        entryId = savedEntry.id,
-                        currencySymbol = settings.currencySymbol
-                    )
+            try {
+                val evalStartMs = System.currentTimeMillis()
+                val currentPoint = GeoHelper.getLastKnownLocation(appCtx)
+                val targetPoint = when {
+                    config.targetLat != null && config.targetLng != null ->
+                        LatLngPoint(config.targetLat!!, config.targetLng!!)
+                    config.targetDestination.isNotBlank() ->
+                        GeoHelper.geocodeAddress(appCtx, config.targetDestination, biasNear = currentPoint)
+                    else -> null
                 }
-            }
 
-            // Stage 2 (Green-only): Fast TomTom live traffic check from Google Maps destination -> next ride pickup
-            val activeTomTomKey = config.tomtomApiKey.ifBlank { parserConfig.tomtomApiKey }
-            var finalEval = eval
-            var tomtomCalled = false
-            var tomtomLeg: TrafficLegSummary? = null
-            if (eval.verdict == DecisionVerdict.ACCEPT &&
-                activeTomTomKey.isNotBlank() &&
-                pickupPoint != null &&
-                targetPoint != null
-            ) {
-                tomtomCalled = true
-                val leg = TomTomTrafficClient.fetchLiveLeg(activeTomTomKey, targetPoint, pickupPoint)
-                tomtomLeg = leg
-                if (leg != null) {
-                    val refined = TomTomTrafficClient.refineGreenEvaluation(
-                        baseEval = eval,
-                        destToPickup = leg,
-                        maxPickupTrafficMin = config.maxExtraTargetMin,
-                        pickupName = offer.pickupLocation ?: "pickup"
+                val pickupPoint = offer.pickupLocation?.let {
+                    GeoHelper.geocodeAddress(appCtx, it, biasNear = targetPoint ?: currentPoint)
+                }
+
+                val tuning = parserConfig.tuning
+                val settings = CopilotSettingsFactory.build(
+                    config = config,
+                    parserConfig = parserConfig,
+                    targetPoint = targetPoint,
+                    currencyOverride = offer.currencySymbol ?: config.currencySymbol
+                )
+
+                val eval = RouteAndProfitCalculator.evaluate(offer, settings, currentPoint, pickupPoint)
+                val stage1Verdict = eval.verdict
+                config.lastDecisionSummary = "${eval.headline}\n${eval.subtitle}"
+
+                val shouldShowStage1 = matchesAlertFilter(config.alertFilterMode, eval.verdict)
+                val overlayOk = Settings.canDrawOverlays(appCtx)
+                var finalBannerShown = shouldShowStage1 && overlayOk
+                var soundPlayed = false
+                val filterModeLabel = when (config.alertFilterMode) {
+                    "GREEN_ONLY" -> "Accept only"
+                    "GOOD_ONLY" -> "Accept + Maybe"
+                    else -> "All offers"
+                }
+                val reasonPart = eval.filterReason?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
+                val filterNote = when {
+                    finalBannerShown -> "Banner shown ($filterModeLabel$reasonPart)"
+                    !overlayOk -> "Hidden — Display Over Apps permission OFF"
+                    else -> "Filtered out ($filterModeLabel$reasonPart)"
+                }
+                val savedEntry = RideHistoryStore(appCtx).recordOffer(
+                    eval = eval,
+                    dropLocation = offer.dropLocation ?: settings.targetDestination,
+                    currencySymbol = settings.currencySymbol,
+                    accepted = false,
+                    pickupLocation = offer.pickupLocation ?: "",
+                    mapsDestination = config.targetDestination,
+                    bannerShown = finalBannerShown,
+                    filterNote = filterNote
+                )
+
+                if (shouldShowStage1 && config.soundChimesEnabled) {
+                    OfferSoundPlayer.playForVerdict(appCtx, eval.verdict)
+                    soundPlayed = true
+                }
+
+                if (finalBannerShown) {
+                    val speakVoice = config.voiceAlertsEnabled
+                    mainHandler.post {
+                        OfferOverlayService.show(
+                            context = appCtx,
+                            eval = eval,
+                            speak = speakVoice,
+                            entryId = savedEntry.id,
+                            currencySymbol = settings.currencySymbol
+                        )
+                    }
+                }
+
+                // Stage 2 (Green-only): Fast TomTom live traffic check from Google Maps destination -> next ride pickup
+                val activeTomTomKey = if (parserConfig.tomtomEnabled) {
+                    config.tomtomApiKey.ifBlank { parserConfig.tomtomApiKey }
+                } else {
+                    config.tomtomApiKey // Still allow explicit developer override if entered locally
+                }
+                val travelMode = TomTomTrafficClient.travelModeForVehicle(config.vehicleCategory)
+                var finalEval = eval
+                var tomtomCalled = false
+                var tomtomLeg: TrafficLegSummary? = null
+                if (eval.verdict == DecisionVerdict.ACCEPT &&
+                    activeTomTomKey.isNotBlank() &&
+                    pickupPoint != null &&
+                    targetPoint != null
+                ) {
+                    tomtomCalled = true
+                    val leg = TomTomTrafficClient.fetchLiveLeg(
+                        apiKey = activeTomTomKey,
+                        from = targetPoint,
+                        to = pickupPoint,
+                        travelMode = travelMode
                     )
-                    finalEval = refined
-                    config.lastDecisionSummary = "${refined.headline}\n${refined.subtitle}"
-                    val tomtomNote = "TomTom live: ${leg.travelTimeMin} min (${String.format("%.1f", leg.distanceKm)} km) · ${refined.filterReason ?: "confirmed"}"
-                    RideHistoryStore(appCtx).updateEntryFilterNote(savedEntry.id, refined.verdict.name, tomtomNote)
-                    val shouldShowRefined = when (config.alertFilterMode) {
-                        "GREEN_ONLY" -> refined.verdict == DecisionVerdict.ACCEPT
-                        "GOOD_ONLY" -> refined.verdict != DecisionVerdict.DECLINE
-                        else -> true
-                    }
-                    if (refined.verdict != eval.verdict && config.soundChimesEnabled && shouldShowRefined) {
-                        OfferSoundPlayer.playForVerdict(appCtx, refined.verdict)
-                    }
-                    if (overlayOk) {
-                        mainHandler.post {
-                            OfferOverlayService.show(
-                                context = appCtx,
-                                eval = refined,
-                                speak = false,
-                                entryId = savedEntry.id,
-                                currencySymbol = settings.currencySymbol
-                            )
+                    tomtomLeg = leg
+                    if (leg != null) {
+                        val refined = TomTomTrafficClient.refineGreenEvaluation(
+                            baseEval = eval,
+                            destToPickup = leg,
+                            maxPickupTrafficMin = config.maxExtraTargetMin,
+                            pickupName = offer.pickupLocation ?: "pickup",
+                            declineMultiplier = tuning.tomtomDeclineMultiplier,
+                            appLanguage = config.appLanguage
+                        )
+                        finalEval = refined
+                        config.lastDecisionSummary = "${refined.headline}\n${refined.subtitle}"
+                        val shouldShowRefined = matchesAlertFilter(config.alertFilterMode, refined.verdict)
+                        finalBannerShown = shouldShowRefined && overlayOk
+                        val tomtomNote = "TomTom ($travelMode): ${leg.travelTimeMin} min (${String.format("%.1f", leg.distanceKm)} km) · ${refined.filterReason ?: "confirmed"}"
+                        RideHistoryStore(appCtx).updateEntryFilterNote(
+                            id = savedEntry.id,
+                            verdict = refined.verdict.name,
+                            filterNote = tomtomNote,
+                            bannerShown = finalBannerShown
+                        )
+                        if (refined.verdict != eval.verdict && config.soundChimesEnabled && shouldShowRefined) {
+                            OfferSoundPlayer.playForVerdict(appCtx, refined.verdict)
+                            soundPlayed = true
+                        }
+                        if (overlayOk) {
+                            val speakRefined = config.voiceAlertsEnabled && refined.verdict != eval.verdict
+                            mainHandler.post {
+                                if (shouldShowRefined) {
+                                    OfferOverlayService.show(
+                                        context = appCtx,
+                                        eval = refined,
+                                        speak = speakRefined,
+                                        entryId = savedEntry.id,
+                                        currencySymbol = settings.currencySymbol
+                                    )
+                                } else {
+                                    OfferOverlayService.dismiss(appCtx, reason = "tomtom_filtered")
+                                }
+                            }
                         }
                     }
                 }
-            }
 
-            val mapsAgeSec = if (config.lastMapsUpdatedMs > 0L) {
-                ((System.currentTimeMillis() - config.lastMapsUpdatedMs) / 1000L).coerceAtLeast(0L)
-            } else null
-            RemoteLogUploader.sendOfferDecisionEvent(
-                context = appCtx,
-                sourceLabel = sourceLabel,
-                offer = offer,
-                eval = finalEval,
-                mapsDestination = config.targetDestination,
-                mapsCaptureChannel = config.lastMapsCaptureChannel,
-                mapsAgeSec = mapsAgeSec,
-                mapsGeocoded = targetPoint != null,
-                hasCurrentGps = currentPoint != null,
-                pickupGeocoded = pickupPoint != null,
-                overlayPermissionOk = overlayOk,
-                bannerShown = bannerShown,
-                tomtomCalled = tomtomCalled,
-                tomtomLeg = tomtomLeg,
-                evalLatencyMs = (System.currentTimeMillis() - evalStartMs).coerceAtLeast(0L)
-            )
+                val mapsAgeSec = if (config.lastMapsUpdatedMs > 0L) {
+                    ((System.currentTimeMillis() - config.lastMapsUpdatedMs) / 1000L).coerceAtLeast(0L)
+                } else null
+                RemoteLogUploader.sendOfferDecisionEvent(
+                    context = appCtx,
+                    sourceLabel = sourceLabel,
+                    entryId = savedEntry.id,
+                    offer = offer,
+                    stage1Verdict = stage1Verdict,
+                    eval = finalEval,
+                    mapsDestination = config.targetDestination,
+                    mapsCaptureChannel = config.lastMapsCaptureChannel,
+                    mapsAgeSec = mapsAgeSec,
+                    targetPoint = targetPoint,
+                    currentPoint = currentPoint,
+                    pickupPoint = pickupPoint,
+                    overlayPermissionOk = overlayOk,
+                    bannerShown = finalBannerShown,
+                    soundPlayed = soundPlayed,
+                    tomtomCalled = tomtomCalled,
+                    tomtomLeg = tomtomLeg,
+                    evalLatencyMs = (System.currentTimeMillis() - evalStartMs).coerceAtLeast(0L)
+                )
+            } catch (e: Exception) {
+                RemoteLogUploader.sendErrorEvent(
+                    context = appCtx,
+                    component = "OfferDispatcher",
+                    throwable = e,
+                    details = mapOf("package_name" to packageName, "source" to sourceLabel)
+                )
+            }
         }
+    }
+
+    fun matchesAlertFilter(mode: String, verdict: DecisionVerdict): Boolean = when (mode) {
+        "GREEN_ONLY" -> verdict == DecisionVerdict.ACCEPT
+        "GOOD_ONLY" -> verdict != DecisionVerdict.DECLINE
+        else -> true
     }
 }

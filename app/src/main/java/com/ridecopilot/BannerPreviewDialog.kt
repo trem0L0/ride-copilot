@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.Dialog
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
-import androidx.core.content.ContextCompat
 import android.view.Gravity
 import android.view.ViewGroup
 import android.view.Window
@@ -13,6 +12,7 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import kotlin.math.roundToInt
 
 /**
@@ -31,6 +31,7 @@ object BannerPreviewDialog {
     ) {
         if (activity.isFinishing || activity.isDestroyed) return
 
+        val lang = ConfigStore(activity.applicationContext).appLanguage
         val dialog = Dialog(activity)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
 
@@ -68,22 +69,30 @@ object BannerPreviewDialog {
 
         val netPerKmR = (eval.netPerKm * 10.0).roundToInt() / 10.0
         val totalKmR = (eval.totalKm * 10.0).roundToInt() / 10.0
+        cardWrapper.findViewById<TextView>(R.id.tvOverlayMetricPerKmLabel)?.text = AppStrings.metricNetPerKm(lang)
         cardWrapper.findViewById<TextView>(R.id.tvOverlayMetricNet).text = "$currencySymbol${eval.netProfit.roundToInt()}"
         cardWrapper.findViewById<TextView>(R.id.tvOverlayMetricPerKm).text = "$currencySymbol$netPerKmR"
-        cardWrapper.findViewById<TextView>(R.id.tvOverlayMetricThirdLabel).text = "Distance"
-        cardWrapper.findViewById<TextView>(R.id.tvOverlayMetricThird).text = "$totalKmR km"
+        val hourly = eval.netPerHour
+        if (hourly != null) {
+            cardWrapper.findViewById<TextView>(R.id.tvOverlayMetricThirdLabel).text = AppStrings.metricNetPerHour(lang)
+            cardWrapper.findViewById<TextView>(R.id.tvOverlayMetricThird).text = "$currencySymbol${hourly.roundToInt()}"
+        } else {
+            cardWrapper.findViewById<TextView>(R.id.tvOverlayMetricThirdLabel).text = AppStrings.metricDistance(lang)
+            cardWrapper.findViewById<TextView>(R.id.tvOverlayMetricThird).text = "$totalKmR km"
+        }
         cardWrapper.findViewById<TextView>(R.id.tvOverlaySubtitle).text =
-            eval.subtitle.substringAfter("\n", eval.subtitle)
+            eval.filterReason ?: eval.subtitle.substringAfter("\n", eval.subtitle)
 
         cardWrapper.findViewById<Button>(R.id.btnLogOverlayRide).apply {
+            text = AppStrings.overlayLogBtn(lang)
             setTextColor(ContextCompat.getColor(activity, R.color.on_primary))
             setOnClickListener {
                 onLogClick?.invoke()
-                dialog.dismiss()
+                runCatching { dialog.dismiss() }
             }
         }
         cardWrapper.findViewById<ImageButton>(R.id.btnCloseOverlay).setOnClickListener {
-            dialog.dismiss()
+            runCatching { dialog.dismiss() }
         }
         cardWrapper.findViewById<ProgressBar>(R.id.progressOverlayCountdown).apply {
             progress = 720
@@ -109,7 +118,7 @@ object BannerPreviewDialog {
                 marginStart = (12 * density).roundToInt()
                 marginEnd = (12 * density).roundToInt()
             }
-            setOnClickListener { dialog.dismiss() }
+            setOnClickListener { runCatching { dialog.dismiss() } }
         }
         root.addView(note)
 
@@ -123,6 +132,6 @@ object BannerPreviewDialog {
             )
         }
         dialog.setCanceledOnTouchOutside(true)
-        dialog.show()
+        runCatching { dialog.show() }
     }
 }

@@ -93,6 +93,74 @@
             android:paddingEnd="20dp"
             android:paddingBottom="24dp">
 
+            <!-- REMOTE ANNOUNCEMENT BANNER IN ONBOARDING -->
+            <LinearLayout
+                android:id="@+id/cardOnbAnnouncement"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/bg_card_indigo_soft"
+                android:orientation="vertical"
+                android:padding="14dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvOnbAnnouncementTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Update"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14.5sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnOnbDismissAnnouncement"
+                        style="@style/Widget.MaterialComponents.Button.TextButton"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:padding="0dp"
+                        android:text="✕"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvOnbAnnouncementBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnOnbAnnouncementCta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="46dp"
+                    android:text="Open link"
+                    android:textAllCaps="false"
+                    android:textColor="@color/on_primary"
+                    android:visibility="gone"
+                    app:backgroundTint="@color/primary"
+                    app:cornerRadius="8dp"
+                    app:elevation="0dp" />
+            </LinearLayout>
+
             <!-- STEP 1: DRIVER ACCOUNT -->
             <LinearLayout
                 android:id="@+id/step1Account"
@@ -784,6 +852,43 @@
                         android:textAllCaps="false"
                         android:textColor="@color/btn_secondary_ink"
                         android:textSize="14sp"
+                        app:backgroundTint="@color/btn_secondary_bg"
+                        app:cornerRadius="8dp"
+                        app:elevation="0dp" />
+                </LinearLayout>
+
+                <!-- Android 13+ sideloaded beta APK restricted settings helper -->
+                <LinearLayout
+                    android:id="@+id/cardRestrictedSettingsTip"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card_amber_soft"
+                    android:orientation="vertical"
+                    android:padding="14dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tvRestrictedSettingsTip"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Android 13+ Beta Tip: If Accessibility is greyed out, open App Info -> ⋮ menu -> Allow restricted settings."
+                        android:textColor="@color/verdict_amber_text"
+                        android:textSize="12.5sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnPermAppInfo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minHeight="46dp"
+                        android:text="Open App Info (Unlock Restricted Settings)"
+                        android:textAllCaps="false"
+                        android:textColor="@color/btn_secondary_ink"
+                        android:textSize="13.5sp"
                         app:backgroundTint="@color/btn_secondary_bg"
                         app:cornerRadius="8dp"
                         app:elevation="0dp" />

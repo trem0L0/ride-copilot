@@ -11,23 +11,51 @@ data class ParsedRideOffer(
     val durationMin: Int? = null
 )
 
+data class OfferParseDiagnosis(
+    val offer: ParsedRideOffer?,
+    val failReason: String?,
+    val matchedTriggers: List<String>,
+    val extractedFare: Double?,
+    val extractedDistancesKm: List<Double>
+)
+
 object RideOfferParser {
 
     fun parse(
         packageName: String,
         visibleLines: List<String>,
         parserConfig: ParserConfig = ParserConfig.DEFAULT
-    ): ParsedRideOffer? {
+    ): ParsedRideOffer? = parseWithDiagnosis(packageName, visibleLines, parserConfig).offer
+
+    fun parseWithDiagnosis(
+        packageName: String,
+        visibleLines: List<String>,
+        parserConfig: ParserConfig = ParserConfig.DEFAULT
+    ): OfferParseDiagnosis {
         val cleaned = visibleLines.map { it.trim() }.filter { it.isNotEmpty() }
-        if (cleaned.isEmpty()) return null
+        if (cleaned.isEmpty()) {
+            return OfferParseDiagnosis(null, "empty_lines", emptyList(), null, emptyList())
+        }
 
         val joinedLower = cleaned.joinToString(" ").lowercase()
-        val hasOfferHint = parserConfig.offerTriggerWords.any { joinedLower.contains(it) }
-        if (!hasOfferHint) return null
+        val matchedTriggers = parserConfig.offerTriggerWords.filter { joinedLower.contains(it) }
+        if (matchedTriggers.isEmpty()) {
+            return OfferParseDiagnosis(null, "no_trigger_word", emptyList(), null, emptyList())
+        }
 
-        val (fare, symbol) = extractFare(cleaned, parserConfig) ?: return null
+        val farePair = extractFare(cleaned, parserConfig)
         val distancesKm = extractDistancesKm(cleaned, parserConfig)
+        if (farePair == null) {
+            return OfferParseDiagnosis(
+                offer = null,
+                failReason = "no_fare_matched",
+                matchedTriggers = matchedTriggers.take(6),
+                extractedFare = null,
+                extractedDistancesKm = distancesKm
+            )
+        }
 
+        val (fare, symbol) = farePair
         val pickupKm: Double
         val tripKm: Double
         when {
@@ -39,14 +67,22 @@ object RideOfferParser {
                 pickupKm = 0.0
                 tripKm = distancesKm[0]
             }
-            else -> return null
+            else -> {
+                return OfferParseDiagnosis(
+                    offer = null,
+                    failReason = "no_distance_matched",
+                    matchedTriggers = matchedTriggers.take(6),
+                    extractedFare = fare,
+                    extractedDistancesKm = emptyList()
+                )
+            }
         }
 
         val (pickupLoc, dropLoc) = extractLocations(cleaned, parserConfig)
         val durationMin = extractDurationMinutes(cleaned)
 
-        return ParsedRideOffer(
-            platform = ParserConfig.platformName(packageName),
+        val parsed = ParsedRideOffer(
+            platform = parserConfig.resolvePlatformName(packageName),
             fareAmount = fare,
             currencySymbol = symbol,
             pickupKm = pickupKm,
@@ -55,6 +91,20 @@ object RideOfferParser {
             dropLocation = dropLoc,
             durationMin = durationMin
         )
+        return OfferParseDiagnosis(
+            offer = parsed,
+            failReason = null,
+            matchedTriggers = matchedTriggers.take(6),
+            extractedFare = fare,
+            extractedDistancesKm = distancesKm
+        )
+    }
+
+    fun normalizeForUnparsedSignature(packageName: String, lines: List<String>): Int {
+        val skeleton = lines.take(15).joinToString("|") { line ->
+            line.lowercase().replace(Regex("\\d+"), "#").trim()
+        }
+        return "$packageName|$skeleton".hashCode()
     }
 
     private fun extractFare(lines: List<String>, cfg: ParserConfig): Pair<Double, String>? {
@@ -78,15 +128,12 @@ object RideOfferParser {
         val normalized = when {
             cleaned.contains(",") && cleaned.contains(".") -> {
                 if (cleaned.lastIndexOf(".") > cleaned.lastIndexOf(",")) {
-                    // e.g. 1,250.50 -> 1250.50
                     cleaned.replace(",", "")
                 } else {
-                    // e.g. 1.250,50 -> 1250.50
                     cleaned.replace(".", "").replace(",", ".")
                 }
             }
             cleaned.matches(Regex("""\d{1,3}(?:,\d{3})+""")) || cleaned.matches(Regex("""\d{1,3}(?:\.\d{3})+""")) -> {
-                // e.g. 1,250 or 1.250 -> 1250
                 cleaned.replace(".", "").replace(",", "")
             }
             else -> {
@@ -199,7 +246,6 @@ object RideOfferParser {
             }
         }
 
-        // Prefer real multi-part addresses (containing commas) over short labels if both exist
         val richAddresses = addressCandidates.filter { it.contains(",") }
         val pool = if (richAddresses.size >= 2) richAddresses else addressCandidates
 

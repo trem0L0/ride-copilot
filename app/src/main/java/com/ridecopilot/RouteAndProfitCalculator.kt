@@ -20,7 +20,11 @@ data class CopilotSettings(
     val minNetPerHour: Double = 180.0,
     val maxPickupKm: Double = 3.5,
     val maxTripKm: Double = 25.0,
-    val maxDurationMin: Int = 45
+    val maxDurationMin: Int = 45,
+    val maybePayRatio: Double = 0.72,
+    val maybeHourlyRatio: Double = 0.75,
+    val maybeDetourMultiplier: Double = 1.8,
+    val appLanguage: String = "en"
 )
 
 data class OfferEvaluation(
@@ -38,7 +42,8 @@ data class OfferEvaluation(
     val netPerHour: Double? = null,
     val filterReason: String? = null,
     val fuelCost: Double = 0.0,
-    val commissionAmount: Double = 0.0
+    val commissionAmount: Double = 0.0,
+    val effectivePickupKm: Double = 0.0
 )
 
 object RouteAndProfitCalculator {
@@ -67,13 +72,13 @@ object RouteAndProfitCalculator {
         val durationTooLong = durationMin != null && durationMin > settings.maxDurationMin
 
         val goodPay = netPerKm >= settings.minNetPerKm
-        val acceptablePay = netPerKm >= settings.minNetPerKm * 0.72
+        val acceptablePay = netPerKm >= settings.minNetPerKm * settings.maybePayRatio
         val goodHourly = netPerHour == null || settings.minNetPerHour <= 0.0 || netPerHour >= settings.minNetPerHour
-        val acceptableHourly = netPerHour == null || settings.minNetPerHour <= 0.0 || netPerHour >= settings.minNetPerHour * 0.75
+        val acceptableHourly = netPerHour == null || settings.minNetPerHour <= 0.0 || netPerHour >= settings.minNetPerHour * settings.maybeHourlyRatio
 
         val hasDestination = settings.targetPoint != null && destToPickupKm != null
         val nearMapsDest = if (hasDestination) destToPickupKm!! <= settings.maxDetourKm else true
-        val slightlyFarFromDest = if (hasDestination) destToPickupKm!! <= settings.maxDetourKm * 1.8 else false
+        val slightlyFarFromDest = if (hasDestination) destToPickupKm!! <= settings.maxDetourKm * settings.maybeDetourMultiplier else false
 
         val verdict = when {
             pickupTooFar || tripTooLong || durationTooLong -> DecisionVerdict.DECLINE
@@ -83,6 +88,7 @@ object RouteAndProfitCalculator {
         }
 
         val cur = settings.currencySymbol
+        val lang = settings.appLanguage
         val netPerKmRounded = (netPerKm * 10.0).roundToInt() / 10.0
         val netProfitRounded = netProfit.roundToInt()
         val totalKmRounded = (totalKm * 10.0).roundToInt() / 10.0
@@ -94,10 +100,10 @@ object RouteAndProfitCalculator {
             verdict == DecisionVerdict.ACCEPT -> null
             hasDestination && !slightlyFarFromDest -> "Pickup far from Maps dest (${formatKm(destToPickupKm!!)} > ${formatKm(settings.maxDetourKm)} km)"
             !acceptablePay -> "Low pay ($netPerKmRounded $cur/km < target ${formatKm(settings.minNetPerKm)})"
-            !acceptableHourly && netPerHour != null -> "Low hourly pay ($cur${netPerHour.roundToInt()}/h < target $cur${settings.minNetPerHour.roundToInt()})"
+            !acceptableHourly -> "Low hourly pay ($cur${netPerHour.roundToInt()}/h < target $cur${settings.minNetPerHour.roundToInt()})"
             hasDestination && !nearMapsDest && slightlyFarFromDest -> "Slight detour from Maps (${formatKm(destToPickupKm!!)} km)"
             !goodPay -> "Borderline pay ($netPerKmRounded $cur/km vs target ${formatKm(settings.minNetPerKm)})"
-            !goodHourly && netPerHour != null -> "Borderline hourly ($cur${netPerHour.roundToInt()}/h vs $cur${settings.minNetPerHour.roundToInt()})"
+            !goodHourly -> "Borderline hourly ($cur${netPerHour.roundToInt()}/h vs $cur${settings.minNetPerHour.roundToInt()})"
             else -> "Below target criteria"
         }
 
@@ -115,12 +121,7 @@ object RouteAndProfitCalculator {
             ""
         }
 
-        val headline = when (verdict) {
-            DecisionVerdict.ACCEPT -> "ACCEPT · ${offer.platform}"
-            DecisionVerdict.MAYBE -> "MAYBE · ${offer.platform}"
-            DecisionVerdict.DECLINE -> "DECLINE · ${offer.platform}"
-        }
-
+        val headline = formatHeadline(verdict, offer.platform, lang)
         val subtitle = "$netPerKmRounded $cur/km net$timeChunk · Profit $netProfitRounded $cur ($totalKmRounded km)\n$routeLabel"
 
         val voiceVerdict = when (verdict) {
@@ -134,7 +135,8 @@ object RouteAndProfitCalculator {
             destToPickupKm <= settings.maxDetourKm -> ", pickup ${formatKm(destToPickupKm)} km from destination"
             else -> ", pickup too far, ${formatKm(destToPickupKm)} km from destination"
         }
-        val voiceText = "$voiceVerdict, ${netPerKm.roundToInt()} per kilometer$voiceRoute"
+        val fallbackVoice = "$voiceVerdict, ${netPerKm.roundToInt()} per kilometer$voiceRoute"
+        val voiceText = AppStrings.spokenAdvice(lang, verdict, netProfit, netPerKm, fallbackVoice)
 
         return OfferEvaluation(
             verdict = verdict,
@@ -151,8 +153,21 @@ object RouteAndProfitCalculator {
             netPerHour = netPerHour,
             filterReason = filterReason,
             fuelCost = fuelCost,
-            commissionAmount = commissionAmount
+            commissionAmount = commissionAmount,
+            effectivePickupKm = effectivePickupKm
         )
+    }
+
+    fun formatHeadline(verdict: DecisionVerdict, platform: String, lang: String = "en"): String {
+        if (lang == "en") {
+            return when (verdict) {
+                DecisionVerdict.ACCEPT -> "ACCEPT · $platform"
+                DecisionVerdict.MAYBE -> "MAYBE · $platform"
+                DecisionVerdict.DECLINE -> "DECLINE · $platform"
+            }
+        }
+        val word = AppStrings.verdictHeadlineWord(lang, verdict)
+        return "$word · $platform"
     }
 
     fun computePickupDistanceFromDest(

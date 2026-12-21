@@ -356,7 +356,7 @@ class RideOfferAndCalculatorTest {
     }
 
     @Test
-    fun vehicleCatalogAndAppStringsCoverAllOptionsIncludingFrench() {
+    fun vehicleCatalogAndAppStringsCoverAllTenLanguagesWithoutFrench() {
         val bikeEvModels = VehicleCatalog.modelsFor(VehicleCategory.BIKE_SCOOTER, FuelType.ELECTRIC)
         val carEvModels = VehicleCatalog.modelsFor(VehicleCategory.CAR, FuelType.ELECTRIC)
         val autoEvModels = VehicleCatalog.modelsFor(VehicleCategory.AUTO, FuelType.ELECTRIC)
@@ -364,12 +364,25 @@ class RideOfferAndCalculatorTest {
         assertTrue(carEvModels.any { it.id == "tata_xprest_ev" })
         assertTrue(autoEvModels.any { it.id == "mahindra_treo_ev" })
 
-        assertTrue(AppStrings.SUPPORTED_LANGUAGES.any { it.code == "fr" })
+        assertEquals(10, AppStrings.SUPPORTED_LANGUAGES.size)
+        assertFalse(AppStrings.SUPPORTED_LANGUAGES.any { it.code == "fr" })
+        assertEquals("en", AppStrings.normalizeLang("fr"))
+        assertEquals("hi", AppStrings.normalizeLang("HI"))
         for (opt in AppStrings.SUPPORTED_LANGUAGES) {
-            assertTrue(AppStrings.tabDashboard(opt.code).isNotBlank())
-            assertTrue(AppStrings.copilotActive(opt.code).isNotBlank())
-            assertTrue(AppStrings.onbTitle(opt.code, 1).isNotBlank())
-            assertNotNull(AppStrings.ttsLocale(opt.code))
+            val l = opt.code
+            assertTrue(AppStrings.tabDashboard(l).isNotBlank())
+            assertTrue(AppStrings.tabSettings(l).isNotBlank())
+            assertTrue(AppStrings.tabPro(l).isNotBlank())
+            assertTrue(AppStrings.tabFeedback(l).isNotBlank())
+            assertTrue(AppStrings.copilotActive(l).isNotBlank())
+            assertTrue(AppStrings.onbTitle(l, 1).isNotBlank())
+            assertTrue(AppStrings.feedbackTitle(l).isNotBlank())
+            assertTrue(AppStrings.feedbackSubtitle(l).isNotBlank())
+            assertTrue(AppStrings.feedbackSendBtn(l).isNotBlank())
+            assertTrue(AppStrings.feedbackWhatsAppBtn(l).isNotBlank())
+            assertTrue(AppStrings.updateTitle(l).isNotBlank())
+            assertTrue(AppStrings.updateDownloadBtn(l, "2.4.1").isNotBlank())
+            assertNotNull(AppStrings.ttsLocale(l))
         }
 
         val olaEv = VehicleCatalog.findById("ola_s1")!!
@@ -470,5 +483,352 @@ class RideOfferAndCalculatorTest {
         val parsedUi = MapsUiParser.parse(originOnlyUi)
         assertNotNull(parsedUi)
         assertEquals(null, parsedUi!!.destination)
+    }
+
+    @Test
+    fun parsesActiveTripDestinationFromUberRapidoAndIgnoresIdleOrPickup() {
+        val uberActiveLines = listOf(
+            "Uber Driver",
+            "On trip",
+            "Drop-off",
+            "Koramangala 4th Block, Bengaluru",
+            "Navigate",
+            "Slide to complete"
+        )
+        val uberDest = ActiveTripDestinationParser.parse("com.ubercab.driver", uberActiveLines)
+        assertNotNull(uberDest)
+        assertEquals("Uber", uberDest!!.platform)
+        assertEquals("Koramangala 4th Block, Bengaluru", uberDest.destination)
+
+        val rapidoInlineLines = listOf(
+            "Rapido Captain",
+            "Dropping off: Indiranagar 100ft Road",
+            "Call customer",
+            "Complete ride"
+        )
+        val rapidoDest = ActiveTripDestinationParser.parse("com.rapido.captain", rapidoInlineLines)
+        assertNotNull(rapidoDest)
+        assertEquals("Rapido", rapidoDest!!.platform)
+        assertEquals("Indiranagar 100ft Road", rapidoDest.destination)
+
+        val frUberLines = listOf(
+            "Uber Driver",
+            "Dépose : Gare de Lyon, Paris",
+            "Naviguer"
+        )
+        val frDest = ActiveTripDestinationParser.parse("com.ubercab.driver", frUberLines)
+        assertNotNull(frDest)
+        assertEquals("Gare de Lyon, Paris", frDest!!.destination)
+
+        val idleLines = listOf("You are online", "Finding trips", "Today's earnings: ₹420")
+        assertNull(ActiveTripDestinationParser.parse("com.ubercab.driver", idleLines))
+    }
+
+    @Test
+    fun detectsStartingNavigationIgnoresSpuriousUiClockAndSupportsHindiMaps() {
+        val startingRaw = RawMapsNotification(
+            title = "Starting navigation…",
+            text = null,
+            subText = null,
+            bigText = null,
+            infoText = null,
+            isOngoing = true,
+            category = "navigation"
+        )
+        assertTrue(MapsNotificationParser.isStartingNavigationNotification(startingRaw))
+
+        val navUiWithSpuriousClock = listOf(
+            MapsUiNode("com.google.android.apps.maps:id/top_cue_text", "toward Amphitheatre Pkwy", null),
+            MapsUiNode(null, "8:00 AM", null),
+            MapsUiNode("com.google.android.apps.maps:id/nav_search_fab_button", "Search along route", null),
+            MapsUiNode(null, "Exit navigation", null)
+        )
+        val parsedNoSpuriousEta = MapsUiParser.parse(navUiWithSpuriousClock)
+        assertNull(parsedNoSpuriousEta)
+
+        val hindiDirections = listOf(
+            MapsUiNode(null, "आपकी जगह", null),
+            MapsUiNode(null, "इंदिरा नगर मेट्रो स्टेशन", null),
+            MapsUiNode(null, "शुरू करें", null)
+        )
+        val parsedHindi = MapsUiParser.parse(hindiDirections)
+        assertNotNull(parsedHindi)
+        assertEquals("इंदिरा नगर मेट्रो स्टेशन", parsedHindi!!.destination)
+    }
+
+    @Test
+    fun remoteConfigSupportsFullOverridesTelemetryTuningAndCustomPlatforms() {
+        val json = """
+            {
+              "config_version": "2.4.0",
+              "driver_packages": ["com.bolt.driver", "com.heetch.driver"],
+              "platform_names": {
+                "com.bolt.driver": "Bolt",
+                "com.heetch.driver": "Heetch"
+              },
+              "offer_trigger_words": ["accepter", "bolt"],
+              "ignore_ui_labels": ["accepter", "bolt"],
+              "tomtom_enabled": false,
+              "tomtom_api_key": "",
+              "telemetry": {
+                "enabled": true,
+                "log_webhook_url": "https://logs.tafer.app/ingest",
+                "force_debug_logs": true,
+                "heartbeat_interval_sec": 120,
+                "offer_dedupe_sec": 5,
+                "max_offline_queue_size": 200
+              },
+              "app_tuning": {
+                "config_refresh_interval_sec": 180,
+                "foreground_refresh_interval_sec": 45,
+                "overlay_display_duration_ms": 15000,
+                "maybe_pay_ratio": 0.80,
+                "maybe_detour_multiplier": 1.5,
+                "tomtom_decline_multiplier": 1.6,
+                "bottom_overlay_platforms": ["rapido", "bolt"],
+                "default_settings": {
+                  "currency_symbol": "€",
+                  "min_net_per_km": 1.8
+                }
+              },
+              "billing": {
+                "currency_symbol": "€",
+                "promo_codes": {}
+              }
+            }
+        """.trimIndent()
+
+        val cfg = ParserConfig.fromJson(json)
+        assertNotNull(cfg)
+        assertEquals("Bolt", cfg!!.resolvePlatformName("com.bolt.driver"))
+        assertEquals("Heetch", cfg.resolvePlatformName("com.heetch.driver"))
+        assertEquals(listOf("accepter", "bolt"), cfg.offerTriggerWords)
+        assertFalse("ride" in cfg.offerTriggerWords)
+        assertTrue(cfg.billing.promoCodes.isEmpty())
+        assertEquals("€", cfg.billing.currencySymbol)
+        assertFalse(cfg.tomtomEnabled)
+        assertEquals("", cfg.tomtomApiKey)
+        assertEquals("https://logs.tafer.app/ingest", cfg.telemetry.logWebhookUrl)
+        assertTrue(cfg.telemetry.forceDebugLogs)
+        assertEquals(120, cfg.telemetry.heartbeatIntervalSec)
+        assertEquals(200, cfg.telemetry.maxOfflineQueueSize)
+        assertEquals(15_000L, cfg.tuning.overlayDisplayDurationMs)
+        assertEquals(0.80, cfg.tuning.maybePayRatio, 0.001)
+        assertEquals("€", cfg.tuning.remoteDefaults.currencySymbol)
+        assertEquals(1.8, cfg.tuning.remoteDefaults.minNetPerKm!!, 0.001)
+
+        val boltOffer = RideOfferParser.parse(
+            "com.bolt.driver",
+            listOf("Bolt", "18.50 €", "0.6 km", "8.4 km", "Accepter"),
+            cfg
+        )
+        assertNotNull(boltOffer)
+        assertEquals("Bolt", boltOffer!!.platform)
+        assertEquals("€", boltOffer.currencySymbol)
+        assertEquals(18.50, boltOffer.fareAmount, 0.01)
+    }
+
+    @Test
+    fun announcementsSupportTargetingLocalizationAndMultipleEntries() {
+        val json = """
+            {
+              "config_version": "2.4.0",
+              "announcement": {
+                "enabled": true,
+                "id": "global_v24",
+                "severity": "info",
+                "display_mode": "both",
+                "title": "Welcome Beta",
+                "title_hi": "बीटा में स्वागत है",
+                "body": "Thanks for testing!",
+                "body_hi": "टेस्ट करने के लिए धन्यवाद!"
+              },
+              "announcements": [
+                {
+                  "enabled": true,
+                  "id": "update_old_apks",
+                  "severity": "urgent",
+                  "display_mode": "both",
+                  "max_version_code": 37,
+                  "title": "Update Required",
+                  "body": "Install v2.4.0"
+                },
+                {
+                  "enabled": true,
+                  "id": "vip_tester",
+                  "severity": "success",
+                  "target_aliases": ["alex"],
+                  "title": "Hey Alex",
+                  "body": "Special check-in"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val cfg = ParserConfig.fromJson(json)!!
+        val oldUserAnns = cfg.activeAnnouncementsFor(versionCode = 37, alias = "bob", phone = "", lang = "hi")
+        assertEquals(2, oldUserAnns.size)
+        assertTrue(oldUserAnns.any { it.id == "update_old_apks" })
+        val global = oldUserAnns.first { it.id == "global_v24" }
+        assertEquals("बीटा में स्वागत है", global.localizedTitle("hi"))
+        assertEquals("टेस्ट करने के लिए धन्यवाद!", global.localizedBody("hi"))
+        assertEquals("Welcome Beta", global.localizedTitle("en"))
+
+        val newAlexAnns = cfg.activeAnnouncementsFor(versionCode = 38, alias = "alex", phone = "", lang = "en")
+        assertEquals(2, newAlexAnns.size)
+        assertFalse(newAlexAnns.any { it.id == "update_old_apks" })
+        assertTrue(newAlexAnns.any { it.id == "vip_tester" })
+    }
+
+    @Test
+    fun diagnosesUnparsedReasonsAndPropagatesVehicleModeAndTuning() {
+        val noTrigger = RideOfferParser.parseWithDiagnosis("com.ubercab.driver", listOf("Online", "Battery 88%"))
+        assertNull(noTrigger.offer)
+        assertEquals("no_trigger_word", noTrigger.failReason)
+
+        val noFare = RideOfferParser.parseWithDiagnosis("com.ubercab.driver", listOf("Accept", "2.4 km"))
+        assertNull(noFare.offer)
+        assertEquals("no_fare_matched", noFare.failReason)
+
+        val noDist = RideOfferParser.parseWithDiagnosis("com.ubercab.driver", listOf("Accept", "₹150"))
+        assertNull(noDist.offer)
+        assertEquals("no_distance_matched", noDist.failReason)
+
+        val sig1 = RideOfferParser.normalizeForUnparsedSignature("com.ubercab.driver", listOf("Accept", "10 sec left"))
+        val sig2 = RideOfferParser.normalizeForUnparsedSignature("com.ubercab.driver", listOf("Accept", "9 sec left"))
+        assertEquals(sig1, sig2)
+
+        assertEquals("motorcycle", TomTomTrafficClient.travelModeForVehicle(VehicleCategory.BIKE_SCOOTER.name))
+        assertEquals("car", TomTomTrafficClient.travelModeForVehicle(VehicleCategory.CAR.name))
+        assertEquals("car", TomTomTrafficClient.travelModeForVehicle(VehicleCategory.AUTO.name))
+
+        val offer = ParsedRideOffer("Uber", 100.0, "₹", 0.5, 9.5, "Indiranagar", "Koramangala", 20)
+        val hiSettings = CopilotSettings(
+            currencySymbol = "₹",
+            fuelCostPerKm = 1.0,
+            commissionPercent = 20.0,
+            minNetPerKm = 10.0,
+            maxDetourKm = 2.0,
+            targetDestination = "Koramangala",
+            targetPoint = null,
+            minNetPerHour = 100.0,
+            maybePayRatio = 0.65,
+            appLanguage = "hi"
+        )
+        val evalHi = RouteAndProfitCalculator.evaluate(offer, hiSettings, null, null)
+        assertEquals(DecisionVerdict.MAYBE, evalHi.verdict)
+        assertEquals("सोचें (MAYBE) · Uber", evalHi.headline)
+
+        assertTrue(OfferDispatcher.matchesAlertFilter("ALL", DecisionVerdict.DECLINE))
+        assertFalse(OfferDispatcher.matchesAlertFilter("GOOD_ONLY", DecisionVerdict.DECLINE))
+        assertTrue(OfferDispatcher.matchesAlertFilter("GOOD_ONLY", DecisionVerdict.MAYBE))
+        assertFalse(OfferDispatcher.matchesAlertFilter("GREEN_ONLY", DecisionVerdict.MAYBE))
+        assertTrue(OfferDispatcher.matchesAlertFilter("GREEN_ONLY", DecisionVerdict.ACCEPT))
+    }
+
+    @Test
+    fun parsesAppUpdateConfigAndChecksVersionAvailabilityAndSha256() {
+        val json = """
+            {
+              "config_version": "2.4.1",
+              "app_update": {
+                "enabled": true,
+                "latest_version_code": 39,
+                "latest_version_name": "2.4.1",
+                "apk_url": "https://github.com/trem0L0/ride-copilot/releases/latest/download/Tafer-Beta.apk",
+                "release_notes": "Improved Rapido parsing",
+                "release_notes_hi": "बेहतर Rapido पहचान",
+                "force_update": true,
+                "sha256": "ABCDEF0123456789"
+              }
+            }
+        """.trimIndent()
+
+        val cfg = ParserConfig.fromJson(json)
+        assertNotNull(cfg)
+        val upd = cfg!!.appUpdate
+        assertTrue(upd.enabled)
+        assertTrue(upd.forceUpdate)
+        assertEquals(39, upd.latestVersionCode)
+        assertEquals("2.4.1", upd.latestVersionName)
+        assertEquals("abcdef0123456789", upd.sha256)
+        assertTrue(upd.isUpdateAvailable(currentVersionCode = 38))
+        assertFalse(upd.isUpdateAvailable(currentVersionCode = 39))
+        assertFalse(upd.isUpdateAvailable(currentVersionCode = 40))
+        assertEquals("बेहतर Rapido पहचान", upd.localizedReleaseNotes("hi"))
+        assertEquals("Improved Rapido parsing", upd.localizedReleaseNotes("en"))
+
+        val tmp = java.io.File.createTempFile("tafer_sha_test", ".bin")
+        try {
+            tmp.writeText("tafer-beta")
+            val hash = InAppUpdateManager.computeSha256(tmp)
+            assertEquals(64, hash.length)
+            assertEquals(hash, InAppUpdateManager.computeSha256(tmp))
+        } finally {
+            tmp.delete()
+        }
+    }
+
+    @Test
+    fun parsesFeedbackChannelRepliesTargetingAndLocalMessageRoundTrip() {
+        val json = """
+            {
+              "config_version": "2.4.0",
+              "feedback_channel": {
+                "enabled": true,
+                "title": "Beta Support",
+                "whatsapp_phone": "+33767259722",
+                "whatsapp_prefill": "Hi, I'm testing Tafer Beta:",
+                "replies": [
+                  {
+                    "id": "welcome_1",
+                    "author": "Tafer Team",
+                    "message": "Welcome!",
+                    "message_hi": "स्वागत है!"
+                  },
+                  {
+                    "id": "reply_rahul",
+                    "author": "Founder",
+                    "message": "Fixed your Rapido issue",
+                    "target_alias": "rahul"
+                  },
+                  {
+                    "id": "reply_phone",
+                    "author": "Founder",
+                    "message": "Check settings",
+                    "target_phone": "9876543210"
+                  }
+                ]
+              }
+            }
+        """.trimIndent()
+
+        val cfg = ParserConfig.fromJson(json)!!
+        val fb = cfg.feedbackChannel
+        assertTrue(fb.enabled)
+        assertEquals("Beta Support", fb.localizedTitle("en"))
+        assertEquals(AppStrings.feedbackTitle("hi"), fb.localizedTitle("hi"))
+        val waUrl = fb.buildWhatsAppUrl("en", "Alex", "2.4.0")
+        assertTrue(waUrl.startsWith("https://wa.me/33767259722?text="))
+        assertTrue(waUrl.contains("Alex"))
+
+        val rahulReplies = fb.repliesFor(installId = "inst-1", alias = "rahul", phone = "+91 11111 22222")
+        assertEquals(2, rahulReplies.size)
+        assertTrue(rahulReplies.any { it.id == "reply_rahul" })
+        assertFalse(rahulReplies.any { it.id == "reply_phone" })
+
+        val phoneReplies = fb.repliesFor(installId = "inst-2", alias = "amit", phone = "+91 98765 43210")
+        assertEquals(2, phoneReplies.size)
+        assertTrue(phoneReplies.any { it.id == "reply_phone" })
+        assertEquals("स्वागत है!", phoneReplies.first { it.id == "welcome_1" }.localizedMessage("hi"))
+
+        val local = LocalFeedbackMessage("fb_1", 1_700_000_000_000L, "BUG", "Overlay not showing", true, delivered = true)
+        val decoded = LocalFeedbackMessage.fromJson(local.toJson())
+        assertNotNull(decoded)
+        assertEquals("fb_1", decoded!!.id)
+        assertEquals("BUG", decoded.category)
+        assertEquals("Overlay not showing", decoded.body)
+        assertTrue(decoded.includedLogs)
+        assertTrue(decoded.delivered)
     }
 }

@@ -3,8 +3,8 @@ package com.ridecopilot
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
@@ -21,6 +21,10 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import java.util.Locale
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 class OnboardingActivity : AppCompatActivity() {
 
@@ -29,6 +33,12 @@ class OnboardingActivity : AppCompatActivity() {
     private lateinit var tvStepCounter: TextView
     private lateinit var tvOnboardTitle: TextView
     private lateinit var tvOnboardSubtitle: TextView
+
+    private lateinit var cardOnbAnnouncement: LinearLayout
+    private lateinit var tvOnbAnnouncementTitle: TextView
+    private lateinit var tvOnbAnnouncementBody: TextView
+    private lateinit var btnOnbAnnouncementCta: Button
+    private lateinit var btnOnbDismissAnnouncement: Button
 
     private lateinit var step1Container: LinearLayout
     private lateinit var step2Container: LinearLayout
@@ -63,6 +73,9 @@ class OnboardingActivity : AppCompatActivity() {
     private lateinit var btnPermNotif: Button
     private lateinit var btnPermA11y: Button
     private lateinit var btnPermOverlay: Button
+    private lateinit var cardRestrictedSettingsTip: LinearLayout
+    private lateinit var tvRestrictedSettingsTip: TextView
+    private lateinit var btnPermAppInfo: Button
 
     private lateinit var btnBack: Button
     private lateinit var btnNext: Button
@@ -78,6 +91,12 @@ class OnboardingActivity : AppCompatActivity() {
     private var lastPermA11y = false
     private var lastPermOverlay = false
     private var permsInitialized = false
+
+    private val remoteConfigListener: (ParserConfig) -> Unit = { cfg ->
+        if (!isFinishing && !isDestroyed) {
+            runOnUiThread { bindAnnouncements(cfg) }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -98,6 +117,12 @@ class OnboardingActivity : AppCompatActivity() {
         tvStepCounter = findViewById(R.id.tvOnboardStepCounter)
         tvOnboardTitle = findViewById(R.id.tvOnboardTitle)
         tvOnboardSubtitle = findViewById(R.id.tvOnboardSubtitle)
+
+        cardOnbAnnouncement = findViewById(R.id.cardOnbAnnouncement)
+        tvOnbAnnouncementTitle = findViewById(R.id.tvOnbAnnouncementTitle)
+        tvOnbAnnouncementBody = findViewById(R.id.tvOnbAnnouncementBody)
+        btnOnbAnnouncementCta = findViewById(R.id.btnOnbAnnouncementCta)
+        btnOnbDismissAnnouncement = findViewById(R.id.btnOnbDismissAnnouncement)
 
         step1Container = findViewById(R.id.step1Account)
         step2Container = findViewById(R.id.step2Vehicle)
@@ -132,11 +157,21 @@ class OnboardingActivity : AppCompatActivity() {
         btnPermNotif = findViewById(R.id.btnPermNotif)
         btnPermA11y = findViewById(R.id.btnPermA11y)
         btnPermOverlay = findViewById(R.id.btnPermOverlay)
+        cardRestrictedSettingsTip = findViewById(R.id.cardRestrictedSettingsTip)
+        tvRestrictedSettingsTip = findViewById(R.id.tvRestrictedSettingsTip)
+        btnPermAppInfo = findViewById(R.id.btnPermAppInfo)
 
         btnBack = findViewById(R.id.btnOnboardBack)
         btnNext = findViewById(R.id.btnFinishOnboarding)
 
-        etPhone.setText(config.driverPhone.ifBlank { "+91 " })
+        val defaultPrefix = when (Locale.getDefault().country.uppercase()) {
+            "IN" -> "+91 "
+            "SG" -> "+65 "
+            "MY" -> "+60 "
+            "TH" -> "+66 "
+            else -> "+91 "
+        }
+        etPhone.setText(config.driverPhone.ifBlank { defaultPrefix })
         etFirstName.setText(config.driverFirstName)
 
         selectedCategory = VehicleCategory.fromName(config.vehicleCategory)
@@ -180,6 +215,12 @@ class OnboardingActivity : AppCompatActivity() {
             )
             startActivity(intent)
         }
+        btnPermAppInfo.setOnClickListener {
+            RemoteLogUploader.sendOnboardingEvent(applicationContext, "PermissionClicked", currentStep, mapOf("permission" to "app_info_restricted_settings"))
+            runCatching {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            }
+        }
 
         findViewById<Button>(R.id.btnGuideSoundGreen).setOnClickListener {
             OfferSoundPlayer.playGreen(this)
@@ -196,18 +237,30 @@ class OnboardingActivity : AppCompatActivity() {
                 applicationContext,
                 "DemoBannerTried",
                 currentStep,
-                mapOf("overlay_ok" to Settings.canDrawOverlays(this))
+                mapOf("overlay_ok" to Settings.canDrawOverlays(this), "vehicle_id" to selectedPreset.id)
             )
+            val activeCfg = RemoteConfigManager.getActiveConfig(applicationContext)
+            val tuning = activeCfg.tuning
+            val pickupKm = min(0.3, config.maxDetourKm * 0.4).coerceAtLeast(0.1)
+            val tripKm = min(5.4, selectedPreset.maxTripKm * 0.4).coerceAtLeast(2.0)
+            val durationMin = 15
+            val totalKm = pickupKm + tripKm
+            val commFactor = (1.0 - selectedPreset.commissionPercent / 100.0).coerceAtLeast(0.25)
+            val targetNet = max(totalKm * selectedPreset.minNetPerKm * 1.28, selectedPreset.minNetPerHour * (durationMin / 60.0) * 1.25)
+            val demoFare = ((targetNet + totalKm * selectedPreset.fuelCostPerKm) / commFactor).roundToInt().toDouble()
+
             val demoOffer = ParsedRideOffer(
                 platform = "Uber",
-                fareAmount = 45.04,
+                fareAmount = demoFare,
                 currencySymbol = config.currencySymbol,
-                pickupKm = 0.2,
-                tripKm = 5.2,
-                pickupLocation = "New Dhani, Civil Lines",
-                dropLocation = "Sarojini Marg, Ashok Nagar",
-                durationMin = 13
+                pickupKm = pickupKm,
+                tripKm = tripKm,
+                pickupLocation = "Civil Lines",
+                dropLocation = "Ashok Nagar",
+                durationMin = durationMin
             )
+            val targetPt = LatLngPoint(26.9050, 75.7870)
+            val pickupPt = LatLngPoint(targetPt.lat + (pickupKm / 111.0), targetPt.lng)
             val settings = CopilotSettings(
                 currencySymbol = config.currencySymbol,
                 fuelCostPerKm = selectedPreset.fuelCostPerKm,
@@ -215,14 +268,18 @@ class OnboardingActivity : AppCompatActivity() {
                 minNetPerKm = selectedPreset.minNetPerKm,
                 maxDetourKm = config.maxDetourKm,
                 targetDestination = "Civil Lines",
-                targetPoint = LatLngPoint(26.9050, 75.7870),
+                targetPoint = targetPt,
                 minNetPerHour = selectedPreset.minNetPerHour,
                 maxPickupKm = selectedPreset.maxPickupKm,
                 maxTripKm = selectedPreset.maxTripKm,
-                maxDurationMin = config.maxDurationMin
+                maxDurationMin = config.maxDurationMin,
+                maybePayRatio = tuning.maybePayRatio,
+                maybeHourlyRatio = tuning.maybeHourlyRatio,
+                maybeDetourMultiplier = tuning.maybeDetourMultiplier,
+                appLanguage = config.appLanguage
             )
             val eval = RouteAndProfitCalculator.evaluate(
-                demoOffer, settings, LatLngPoint(26.9040, 75.7860), LatLngPoint(26.9065, 75.7880)
+                demoOffer, settings, LatLngPoint(26.9040, 75.7860), pickupPt
             )
             if (config.soundChimesEnabled) {
                 OfferSoundPlayer.playForVerdict(this, eval.verdict)
@@ -231,7 +288,7 @@ class OnboardingActivity : AppCompatActivity() {
                 OfferOverlayService.show(
                     context = this,
                     eval = eval,
-                    speak = false,
+                    speak = config.voiceAlertsEnabled,
                     currencySymbol = config.currencySymbol
                 )
             } else {
@@ -251,6 +308,7 @@ class OnboardingActivity : AppCompatActivity() {
                 if (chosen != config.appLanguage) {
                     config.appLanguage = chosen
                     renderStep()
+                    bindAnnouncements(RemoteConfigManager.getActiveConfig(applicationContext))
                 }
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
@@ -268,8 +326,27 @@ class OnboardingActivity : AppCompatActivity() {
 
         btnNext.setOnClickListener { handleNextClick() }
 
+        RemoteConfigManager.addListener(remoteConfigListener)
         refreshCategoryAndFuelUi(preserveSavedModel = true)
         renderStep()
+    }
+
+    override fun onDestroy() {
+        RemoteConfigManager.removeListener(remoteConfigListener)
+        super.onDestroy()
+    }
+
+    private fun bindAnnouncements(cfg: ParserConfig) {
+        AnnouncementNotifier.bindInAppUi(
+            activity = this,
+            parserConfig = cfg,
+            bannerCard = cardOnbAnnouncement,
+            titleTv = tvOnbAnnouncementTitle,
+            bodyTv = tvOnbAnnouncementBody,
+            ctaBtn = btnOnbAnnouncementCta,
+            dismissBtn = btnOnbDismissAnnouncement,
+            allowModal = true
+        )
     }
 
     private fun showInAppBannerPreview(eval: OfferEvaluation) {
@@ -287,6 +364,8 @@ class OnboardingActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshPermissionCards()
+        val cfg = RemoteConfigManager.getActiveConfig(applicationContext, foreground = true)
+        bindAnnouncements(cfg)
     }
 
     private fun handleNextClick() {
@@ -296,8 +375,8 @@ class OnboardingActivity : AppCompatActivity() {
                 val phone = etPhone.text.toString().trim()
                 val digitsOnly = phone.filter { it.isDigit() }
                 val firstName = etFirstName.text.toString().trim()
-                if (digitsOnly.length < 10) {
-                    tvOnboardError.text = "Please enter a valid 10-digit mobile number."
+                if (digitsOnly.length < 9) {
+                    tvOnboardError.text = "Please enter a valid mobile number."
                     tvOnboardError.visibility = View.VISIBLE
                     return
                 }
@@ -308,8 +387,9 @@ class OnboardingActivity : AppCompatActivity() {
                 }
                 config.driverPhone = phone
                 config.driverFirstName = firstName
-                if (config.testerAlias == "rapido_test_1" || config.testerAlias.isBlank()) {
-                    config.testerAlias = firstName.lowercase().replace(Regex("[^a-z0-9_]"), "_")
+                val cleanNameAlias = firstName.lowercase().replace(Regex("[^a-z0-9_]"), "_").trim('_')
+                if (cleanNameAlias.isNotEmpty() && config.testerAlias.startsWith("driver_")) {
+                    config.testerAlias = cleanNameAlias
                 }
                 RemoteLogUploader.sendOnboardingEvent(applicationContext, "StepCompleted", 1)
                 currentStep = 2
@@ -431,6 +511,14 @@ class OnboardingActivity : AppCompatActivity() {
         updateBadge(tvPermNotifBadge, btnPermNotif, notifOk)
         updateBadge(tvPermA11yBadge, btnPermA11y, a11yOk)
         updateBadge(tvPermOverlayBadge, btnPermOverlay, overlayOk)
+
+        val showRestrictedHelp = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && (!notifOk || !a11yOk)
+        cardRestrictedSettingsTip.visibility = if (showRestrictedHelp) View.VISIBLE else View.GONE
+        if (showRestrictedHelp) {
+            val lang = config.appLanguage
+            tvRestrictedSettingsTip.text = AppStrings.restrictedSettingsTip(lang)
+            btnPermAppInfo.text = AppStrings.btnOpenAppInfo(lang)
+        }
     }
 
     private fun updateBadge(badge: TextView, button: Button, enabled: Boolean) {
@@ -451,8 +539,10 @@ class OnboardingActivity : AppCompatActivity() {
 
     private fun isAccessibilityEnabled(): Boolean {
         val am = getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager ?: return false
-        val enabledServices = am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_GENERIC)
-        return enabledServices.any { it.resolveInfo.serviceInfo.packageName == packageName }
+        val enabledServices = runCatching {
+            am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_GENERIC)
+        }.getOrDefault(emptyList())
+        return enabledServices.any { it.resolveInfo?.serviceInfo?.packageName == packageName }
     }
 
     private fun selectCategory(category: VehicleCategory) {

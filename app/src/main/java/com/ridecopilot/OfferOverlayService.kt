@@ -4,11 +4,11 @@ import android.animation.ObjectAnimator
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.ContextCompat
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.speech.tts.TextToSpeech
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -21,6 +21,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import kotlin.math.roundToInt
 
 class OfferOverlayService : Service() {
@@ -33,6 +34,9 @@ class OfferOverlayService : Service() {
     private var activeOverlayHeadline: String = ""
     private var activeOverlayEntryId: String? = null
     private var activeOverlayNetProfit: Double = 0.0
+    private var tts: TextToSpeech? = null
+    private var ttsReady: Boolean = false
+    private var pendingSpeech: Pair<String, String>? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private val autoDismissRunnable = Runnable {
@@ -42,27 +46,53 @@ class OfferOverlayService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        windowManager = getSystemService(WINDOW_SERVICE) as? WindowManager
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent == null) return START_NOT_STICKY
 
+        if (intent.action == ACTION_DISMISS) {
+            val reason = intent.getStringExtra(EXTRA_DISMISS_REASON) ?: "programmatic_dismiss"
+            logOverlayDismiss(reason)
+            removeOverlay()
+            return START_NOT_STICKY
+        }
+
+        val config = ConfigStore(applicationContext)
+        val parserCfg = RemoteConfigManager.getActiveConfig(applicationContext)
         val verdictName = intent.getStringExtra(EXTRA_VERDICT) ?: DecisionVerdict.MAYBE.name
         val verdict = runCatching { DecisionVerdict.valueOf(verdictName) }.getOrDefault(DecisionVerdict.MAYBE)
+        val platform = intent.getStringExtra(EXTRA_PLATFORM) ?: ""
         val headline = intent.getStringExtra(EXTRA_HEADLINE) ?: ""
         val subtitle = intent.getStringExtra(EXTRA_SUBTITLE) ?: ""
         val routeLine = intent.getStringExtra(EXTRA_ROUTE_LINE) ?: subtitle.substringAfter("\n", subtitle)
         val entryId = intent.getStringExtra(EXTRA_ENTRY_ID)
-        val currency = intent.getStringExtra(EXTRA_CURRENCY) ?: "₹"
+        val currency = intent.getStringExtra(EXTRA_CURRENCY) ?: config.currencySymbol
         val netProfit = intent.getDoubleExtra(EXTRA_NET_PROFIT, 0.0)
         val netPerKm = intent.getDoubleExtra(EXTRA_NET_PER_KM, 0.0)
         val totalKm = intent.getDoubleExtra(EXTRA_TOTAL_KM, 0.0)
         val hasHourly = intent.getBooleanExtra(EXTRA_HAS_HOURLY, false)
         val netPerHour = intent.getDoubleExtra(EXTRA_NET_PER_HOUR, 0.0)
+        val speak = intent.getBooleanExtra(EXTRA_SPEAK, false)
+        val voiceText = intent.getStringExtra(EXTRA_VOICE_TEXT) ?: ""
+        val durationMs = intent.getLongExtra(EXTRA_DURATION_MS, config.overlayDurationSec * 1000L)
+            .coerceIn(4_000L, 45_000L)
 
-        val lang = ConfigStore(applicationContext).appLanguage
-        val placeAtBottom = headline.contains("Rapido", ignoreCase = true)
+        val lang = config.appLanguage
+        val placeAtBottom = when (config.overlayPositionMode.uppercase()) {
+            "BOTTOM" -> true
+            "TOP" -> false
+            else -> {
+                val pLower = platform.lowercase()
+                if (pLower.isNotBlank()) {
+                    pLower in parserCfg.tuning.bottomOverlayPlatforms
+                } else {
+                    parserCfg.tuning.bottomOverlayPlatforms.any { headline.contains(it, ignoreCase = true) }
+                }
+            }
+        }
+
         showOverlay(
             verdict = verdict,
             headline = headline,
@@ -74,10 +104,41 @@ class OfferOverlayService : Service() {
             totalKm = totalKm,
             netPerHour = if (hasHourly) netPerHour else null,
             placeAtBottom = placeAtBottom,
-            lang = lang
+            lang = lang,
+            durationMs = durationMs
         )
 
+        if (speak && voiceText.isNotBlank()) {
+            speakAdvice(voiceText, lang)
+        }
+
         return START_NOT_STICKY
+    }
+
+    private fun speakAdvice(text: String, lang: String) {
+        if (tts == null) {
+            pendingSpeech = text to lang
+            tts = TextToSpeech(applicationContext) { status ->
+                ttsReady = (status == TextToSpeech.SUCCESS)
+                val queued = pendingSpeech
+                pendingSpeech = null
+                if (ttsReady && queued != null) {
+                    runCatching {
+                        tts?.language = AppStrings.ttsLocale(queued.second)
+                        tts?.speak(queued.first, TextToSpeech.QUEUE_FLUSH, null, "tafer_offer")
+                    }
+                }
+            }
+            return
+        }
+        if (ttsReady) {
+            runCatching {
+                tts?.language = AppStrings.ttsLocale(lang)
+                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "tafer_offer")
+            }
+        } else {
+            pendingSpeech = text to lang
+        }
     }
 
     private fun showOverlay(
@@ -91,7 +152,8 @@ class OfferOverlayService : Service() {
         totalKm: Double,
         netPerHour: Double?,
         placeAtBottom: Boolean,
-        lang: String
+        lang: String,
+        durationMs: Long
     ) {
         removeOverlay()
 
@@ -99,6 +161,7 @@ class OfferOverlayService : Service() {
         val view = LayoutInflater.from(themedContext).inflate(R.layout.overlay_offer_card, null)
         val container = view.findViewById<LinearLayout>(R.id.overlayContainer)
         val tvHeadline = view.findViewById<TextView>(R.id.tvOverlayHeadline)
+        val tvMetricPerKmLabel = view.findViewById<TextView>(R.id.tvOverlayMetricPerKmLabel)
         val tvMetricNet = view.findViewById<TextView>(R.id.tvOverlayMetricNet)
         val tvMetricPerKm = view.findViewById<TextView>(R.id.tvOverlayMetricPerKm)
         val tvMetricThirdLabel = view.findViewById<TextView>(R.id.tvOverlayMetricThirdLabel)
@@ -123,13 +186,14 @@ class OfferOverlayService : Service() {
         val netRounded = netProfit.roundToInt()
         val perKmRounded = (netPerKm * 10.0).roundToInt() / 10.0
         val kmRounded = (totalKm * 10.0).roundToInt() / 10.0
+        tvMetricPerKmLabel?.text = AppStrings.metricNetPerKm(lang)
         tvMetricNet.text = "$currency$netRounded"
         tvMetricPerKm.text = "$currency$perKmRounded"
         if (netPerHour != null) {
-            tvMetricThirdLabel.text = "Net / hr"
+            tvMetricThirdLabel.text = AppStrings.metricNetPerHour(lang)
             tvMetricThird.text = "$currency${netPerHour.roundToInt()}"
         } else {
-            tvMetricThirdLabel.text = "Distance"
+            tvMetricThirdLabel.text = AppStrings.metricDistance(lang)
             tvMetricThird.text = "$kmRounded km"
         }
 
@@ -139,7 +203,7 @@ class OfferOverlayService : Service() {
         btnLogRide.setOnClickListener {
             RideHistoryStore(applicationContext).markAcceptedById(entryId)
             logOverlayDismiss("logged_ride")
-            Toast.makeText(applicationContext, "Ride logged to Dashboard", Toast.LENGTH_SHORT).show()
+            Toast.makeText(applicationContext, AppStrings.rideLoggedToast(lang), Toast.LENGTH_SHORT).show()
             removeOverlay()
         }
         btnClose.setOnClickListener {
@@ -147,6 +211,8 @@ class OfferOverlayService : Service() {
             removeOverlay()
         }
 
+        val density = resources.displayMetrics.density
+        val yOffsetPx = ((if (placeAtBottom) 84 else 68) * density).roundToInt()
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -155,10 +221,23 @@ class OfferOverlayService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = (if (placeAtBottom) Gravity.BOTTOM else Gravity.TOP) or Gravity.CENTER_HORIZONTAL
-            y = if (placeAtBottom) 220 else 200
+            y = yOffsetPx
         }
 
-        windowManager?.addView(view, params)
+        val added = runCatching {
+            windowManager?.addView(view, params)
+            true
+        }.onFailure { err ->
+            RemoteLogUploader.sendErrorEvent(
+                context = applicationContext,
+                component = "OfferOverlayService.addView",
+                throwable = err,
+                details = mapOf("verdict" to verdict.name, "place_bottom" to placeAtBottom)
+            )
+        }.getOrDefault(false)
+
+        if (!added) return
+
         overlayView = view
         overlayShownMs = System.currentTimeMillis()
         activeOverlayVerdict = verdict.name
@@ -168,13 +247,13 @@ class OfferOverlayService : Service() {
 
         progressCountdown.progress = 1000
         countdownAnimator = ObjectAnimator.ofInt(progressCountdown, "progress", 1000, 0).apply {
-            duration = DISPLAY_DURATION_MS
+            duration = durationMs
             interpolator = LinearInterpolator()
             start()
         }
 
         handler.removeCallbacks(autoDismissRunnable)
-        handler.postDelayed(autoDismissRunnable, DISPLAY_DURATION_MS)
+        handler.postDelayed(autoDismissRunnable, durationMs)
     }
 
     private fun logOverlayDismiss(reason: String) {
@@ -183,6 +262,8 @@ class OfferOverlayService : Service() {
         val action = when (reason) {
             "logged_ride" -> "RideLoggedFromOverlay"
             "manual_close" -> "OverlayClosedManually"
+            "tomtom_filtered" -> "OverlayDismissedByTrafficFilter"
+            "settings_filtered" -> "OverlayDismissedBySettingChange"
             else -> "OverlayAutoDismissed"
         }
         RemoteLogUploader.sendUserActionEvent(
@@ -211,14 +292,21 @@ class OfferOverlayService : Service() {
 
     override fun onDestroy() {
         removeOverlay()
+        runCatching {
+            tts?.stop()
+            tts?.shutdown()
+            tts = null
+        }
         super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
-        private const val DISPLAY_DURATION_MS = 12_000L
+        private const val ACTION_DISMISS = "com.ridecopilot.ACTION_DISMISS_OVERLAY"
+        private const val EXTRA_DISMISS_REASON = "dismiss_reason"
         private const val EXTRA_VERDICT = "verdict"
+        private const val EXTRA_PLATFORM = "platform"
         private const val EXTRA_HEADLINE = "headline"
         private const val EXTRA_SUBTITLE = "subtitle"
         private const val EXTRA_ROUTE_LINE = "route_line"
@@ -229,18 +317,25 @@ class OfferOverlayService : Service() {
         private const val EXTRA_TOTAL_KM = "total_km"
         private const val EXTRA_HAS_HOURLY = "has_hourly"
         private const val EXTRA_NET_PER_HOUR = "net_per_hour"
+        private const val EXTRA_SPEAK = "speak"
+        private const val EXTRA_VOICE_TEXT = "voice_text"
+        private const val EXTRA_DURATION_MS = "duration_ms"
 
         fun show(
             context: Context,
             eval: OfferEvaluation,
             speak: Boolean = false,
             entryId: String? = null,
-            currencySymbol: String = "₹"
+            currencySymbol: String = "₹",
+            durationMs: Long? = null
         ) {
+            val store = ConfigStore(context.applicationContext)
+            val effectiveDurationMs = durationMs ?: (store.overlayDurationSec * 1000L)
             val routeLine = eval.filterReason
                 ?: eval.subtitle.substringAfter("\n", "")
             val intent = Intent(context, OfferOverlayService::class.java).apply {
                 putExtra(EXTRA_VERDICT, eval.verdict.name)
+                putExtra(EXTRA_PLATFORM, eval.platform)
                 putExtra(EXTRA_HEADLINE, eval.headline)
                 putExtra(EXTRA_SUBTITLE, eval.subtitle)
                 putExtra(EXTRA_ROUTE_LINE, routeLine)
@@ -251,6 +346,17 @@ class OfferOverlayService : Service() {
                 putExtra(EXTRA_TOTAL_KM, eval.totalKm)
                 putExtra(EXTRA_HAS_HOURLY, eval.netPerHour != null)
                 putExtra(EXTRA_NET_PER_HOUR, eval.netPerHour ?: 0.0)
+                putExtra(EXTRA_SPEAK, speak)
+                putExtra(EXTRA_VOICE_TEXT, eval.voiceText)
+                putExtra(EXTRA_DURATION_MS, effectiveDurationMs)
+            }
+            runCatching { context.startService(intent) }
+        }
+
+        fun dismiss(context: Context, reason: String = "settings_filtered") {
+            val intent = Intent(context, OfferOverlayService::class.java).apply {
+                action = ACTION_DISMISS
+                putExtra(EXTRA_DISMISS_REASON, reason)
             }
             runCatching { context.startService(intent) }
         }

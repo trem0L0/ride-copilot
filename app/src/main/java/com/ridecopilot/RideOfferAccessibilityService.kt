@@ -24,6 +24,7 @@ class RideOfferAccessibilityService : AccessibilityService() {
             serviceName = "AccessibilityService",
             eventType = "Connected"
         )
+        RemoteConfigManager.getActiveConfig(applicationContext)
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
@@ -39,63 +40,84 @@ class RideOfferAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
 
-        val activeConfig = RemoteConfigManager.getActiveConfig(applicationContext)
-        val targetPackages = activeConfig.driverPackages
-        val candidateRoots = LinkedHashMap<String, AccessibilityNodeInfo>()
-        var mapsRoot: AccessibilityNodeInfo? = null
+        try {
+            val activeConfig = RemoteConfigManager.getActiveConfig(applicationContext)
+            val targetPackages = activeConfig.driverPackages
+            val candidateRoots = LinkedHashMap<String, AccessibilityNodeInfo>()
+            var mapsRoot: AccessibilityNodeInfo? = null
 
-        val allWindows = windows
-        if (allWindows != null) {
-            for (win in allWindows) {
-                val root = win.root ?: continue
-                val pkg = root.packageName?.toString() ?: continue
-                if (pkg in targetPackages) {
-                    candidateRoots[pkg] = root
-                } else if (pkg == ParserConfig.GOOGLE_MAPS_PACKAGE && mapsRoot == null) {
-                    mapsRoot = root
+            val allWindows = runCatching { windows }.getOrNull()
+            if (allWindows != null) {
+                for (win in allWindows) {
+                    val root = runCatching { win.root }.getOrNull() ?: continue
+                    val pkg = root.packageName?.toString() ?: continue
+                    if (pkg in targetPackages) {
+                        candidateRoots[pkg] = root
+                    } else if (pkg == ParserConfig.GOOGLE_MAPS_PACKAGE && mapsRoot == null) {
+                        mapsRoot = root
+                    }
                 }
             }
-        }
 
-        val eventPkg = event.packageName?.toString()
-        if (eventPkg != null && eventPkg in targetPackages && eventPkg !in candidateRoots) {
-            val fallbackRoot = findRootForPackage(event, eventPkg)
-            if (fallbackRoot != null) {
-                candidateRoots[eventPkg] = fallbackRoot
+            val eventPkg = event.packageName?.toString()
+            if (eventPkg != null && eventPkg in targetPackages && eventPkg !in candidateRoots) {
+                val fallbackRoot = findRootForPackage(event, eventPkg)
+                if (fallbackRoot != null) {
+                    candidateRoots[eventPkg] = fallbackRoot
+                }
+            } else if (eventPkg == ParserConfig.GOOGLE_MAPS_PACKAGE && mapsRoot == null) {
+                mapsRoot = findRootForPackage(event, ParserConfig.GOOGLE_MAPS_PACKAGE)
             }
-        } else if (eventPkg == ParserConfig.GOOGLE_MAPS_PACKAGE && mapsRoot == null) {
-            mapsRoot = findRootForPackage(event, ParserConfig.GOOGLE_MAPS_PACKAGE)
-        }
 
-        if (mapsRoot != null) {
-            scanGoogleMapsWindow(mapsRoot)
-        }
-
-        for ((pkg, root) in candidateRoots) {
-            val lines = mutableListOf<String>()
-            collectTextNodes(root, lines)
-            if (lines.isNotEmpty()) {
-                OfferDispatcher.processLines(applicationContext, "Overlay/App", pkg, lines)
+            if (mapsRoot != null) {
+                scanGoogleMapsWindow(mapsRoot, activeConfig.tuning.mapsScanIntervalMs)
             }
+
+            for ((pkg, root) in candidateRoots) {
+                val lines = mutableListOf<String>()
+                collectTextNodes(root, lines, depth = 0, maxNodes = MAX_OFFER_NODES, maxDepth = MAX_TREE_DEPTH)
+                if (lines.isNotEmpty()) {
+                    OfferDispatcher.processLines(applicationContext, "Overlay/App", pkg, lines)
+                    ActiveTripDestinationParser.parse(pkg, lines, activeConfig)?.let { activeTrip ->
+                        MapsDestinationTracker.onRideAcceptedDestination(
+                            context = applicationContext,
+                            platform = activeTrip.platform,
+                            destination = activeTrip.destination,
+                            channel = "active_trip_ui"
+                        )
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            RemoteLogUploader.sendErrorEvent(
+                context = applicationContext,
+                component = "RideOfferAccessibilityService",
+                throwable = e,
+                details = mapOf("event_pkg" to event.packageName?.toString())
+            )
         }
     }
 
     private fun findRootForPackage(event: AccessibilityEvent, expectedPkg: String): AccessibilityNodeInfo? {
-        var sourceRoot = event.source
-        while (sourceRoot?.parent != null) {
-            sourceRoot = sourceRoot.parent
-        }
-        val candidate = sourceRoot ?: rootInActiveWindow
-        return candidate?.takeIf { it.packageName?.toString() == expectedPkg }
+        return runCatching {
+            var sourceRoot = event.source
+            var guard = 0
+            while (sourceRoot?.parent != null && guard < 35) {
+                sourceRoot = sourceRoot.parent
+                guard++
+            }
+            val candidate = sourceRoot ?: rootInActiveWindow
+            candidate?.takeIf { it.packageName?.toString() == expectedPkg }
+        }.getOrNull()
     }
 
-    private fun scanGoogleMapsWindow(root: AccessibilityNodeInfo) {
+    private fun scanGoogleMapsWindow(root: AccessibilityNodeInfo, intervalMs: Long) {
         val now = System.currentTimeMillis()
-        if ((now - lastMapsScanMs) < MAPS_SCAN_INTERVAL_MS) return
+        if ((now - lastMapsScanMs) < intervalMs) return
         lastMapsScanMs = now
 
         val nodes = mutableListOf<MapsUiNode>()
-        collectMapsNodes(root, nodes, maxNodes = 120)
+        collectMapsNodes(root, nodes, depth = 0, maxNodes = 120, maxDepth = MAX_TREE_DEPTH)
         if (nodes.isEmpty()) return
 
         val parsed = MapsUiParser.parse(nodes) ?: return
@@ -117,35 +139,51 @@ class RideOfferAccessibilityService : AccessibilityService() {
         // Nothing to release
     }
 
-    private fun collectTextNodes(node: AccessibilityNodeInfo?, out: MutableList<String>) {
-        if (node == null) return
-        node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { out.add(it) }
-        node.contentDescription?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { out.add(it) }
-        for (i in 0 until node.childCount) {
-            collectTextNodes(node.getChild(i), out)
+    private fun collectTextNodes(
+        node: AccessibilityNodeInfo?,
+        out: MutableList<String>,
+        depth: Int,
+        maxNodes: Int,
+        maxDepth: Int
+    ) {
+        if (node == null || out.size >= maxNodes || depth > maxDepth) return
+        runCatching {
+            node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { out.add(it) }
+            node.contentDescription?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { out.add(it) }
+            val count = node.childCount
+            for (i in 0 until count) {
+                if (out.size >= maxNodes) break
+                collectTextNodes(node.getChild(i), out, depth + 1, maxNodes, maxDepth)
+            }
         }
     }
 
     private fun collectMapsNodes(
         node: AccessibilityNodeInfo?,
         out: MutableList<MapsUiNode>,
-        maxNodes: Int
+        depth: Int,
+        maxNodes: Int,
+        maxDepth: Int
     ) {
-        if (node == null || out.size >= maxNodes) return
-        val text = node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
-        val desc = node.contentDescription?.toString()?.trim()?.takeIf { it.isNotEmpty() }
-        val viewId = node.viewIdResourceName?.trim()?.takeIf { it.isNotEmpty() }
-        if (text != null || desc != null) {
-            out.add(MapsUiNode(viewId = viewId, text = text, contentDescription = desc))
-        }
-        for (i in 0 until node.childCount) {
-            if (out.size >= maxNodes) break
-            collectMapsNodes(node.getChild(i), out, maxNodes)
+        if (node == null || out.size >= maxNodes || depth > maxDepth) return
+        runCatching {
+            val text = node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+            val desc = node.contentDescription?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+            val viewId = node.viewIdResourceName?.trim()?.takeIf { it.isNotEmpty() }
+            if (text != null || desc != null) {
+                out.add(MapsUiNode(viewId = viewId, text = text, contentDescription = desc))
+            }
+            val count = node.childCount
+            for (i in 0 until count) {
+                if (out.size >= maxNodes) break
+                collectMapsNodes(node.getChild(i), out, depth + 1, maxNodes, maxDepth)
+            }
         }
     }
 
     companion object {
         private const val TAG = "RideCopilotA11y"
-        private const val MAPS_SCAN_INTERVAL_MS = 600L
+        private const val MAX_OFFER_NODES = 160
+        private const val MAX_TREE_DEPTH = 18
     }
 }

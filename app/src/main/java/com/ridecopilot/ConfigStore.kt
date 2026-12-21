@@ -1,19 +1,36 @@
 package com.ridecopilot
 
 import android.content.Context
-import java.time.LocalTime
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.util.UUID
 
 class ConfigStore(context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    /** Parsed remote config from the local cache, memoized so getters never re-parse JSON on hot paths. */
+    fun cachedRemoteParserConfig(): ParserConfig? {
+        val raw = prefs.getString(KEY_CACHED_REMOTE_JSON, "") ?: ""
+        if (raw.isBlank()) return null
+        synchronized(MEMO_LOCK) {
+            if (raw == memoRaw) return memoParsed
+            val parsed = ParserConfig.fromJson(raw)
+            memoRaw = raw
+            memoParsed = parsed
+            return parsed
+        }
+    }
+
+    private fun cachedRemoteDefaults(): RemoteDefaultSettings? =
+        cachedRemoteParserConfig()?.tuning?.remoteDefaults
 
     var copilotEnabled: Boolean
         get() = prefs.getBoolean(KEY_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_ENABLED, value).apply()
 
     var voiceAlertsEnabled: Boolean
-        get() = prefs.getBoolean(KEY_VOICE_ENABLED, true)
+        get() = prefs.getBoolean(KEY_VOICE_ENABLED, false)
         set(value) = prefs.edit().putBoolean(KEY_VOICE_ENABLED, value).apply()
 
     var soundChimesEnabled: Boolean
@@ -25,18 +42,81 @@ class ConfigStore(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_DEBUG_ENABLED, value).apply()
 
     var testerAlias: String
-        get() = prefs.getString(KEY_TESTER_ALIAS, "rapido_test_1") ?: "rapido_test_1"
-        set(value) = prefs.edit().putString(KEY_TESTER_ALIAS, value.trim()).apply()
+        get() {
+            val saved = prefs.getString(KEY_TESTER_ALIAS, "") ?: ""
+            if (saved.isNotBlank() && saved != LEGACY_HARDCODED_ALIAS) return saved
+            val fromName = driverFirstName.lowercase().replace(Regex("[^a-z0-9_]"), "_").trim('_')
+            return if (fromName.isNotBlank()) fromName else "driver_${installId.take(6)}"
+        }
+        set(value) {
+            val cleaned = value.trim()
+            if (cleaned.isEmpty() || cleaned == LEGACY_HARDCODED_ALIAS) {
+                prefs.edit().remove(KEY_TESTER_ALIAS).apply()
+            } else {
+                prefs.edit().putString(KEY_TESTER_ALIAS, cleaned).apply()
+            }
+        }
+
+    var customLogWebhookUrl: String
+        get() = prefs.getString(KEY_CUSTOM_LOG_WEBHOOK, "") ?: ""
+        set(value) {
+            val trimmed = value.trim()
+            if (trimmed.isEmpty() || trimmed == BuildConfig.DEFAULT_LOG_WEBHOOK) {
+                prefs.edit().remove(KEY_CUSTOM_LOG_WEBHOOK).remove(KEY_LOG_WEBHOOK).apply()
+            } else {
+                prefs.edit().putString(KEY_CUSTOM_LOG_WEBHOOK, trimmed).apply()
+            }
+        }
 
     var logWebhookUrl: String
-        get() = prefs.getString(KEY_LOG_WEBHOOK, BuildConfig.DEFAULT_LOG_WEBHOOK)
-            ?: BuildConfig.DEFAULT_LOG_WEBHOOK
-        set(value) = prefs.edit().putString(KEY_LOG_WEBHOOK, value.trim()).apply()
+        get() = resolveEffectiveWebhookUrl(null)
+        set(value) {
+            customLogWebhookUrl = value
+        }
+
+    fun resolveEffectiveWebhookUrl(remoteConfig: ParserConfig?): String {
+        val explicitCustom = customLogWebhookUrl
+        if (explicitCustom.isNotBlank()) return explicitCustom
+
+        // Migrate legacy saved webhook only if user actually changed it away from default
+        val legacySaved = prefs.getString(KEY_LOG_WEBHOOK, "")?.trim().orEmpty()
+        if (legacySaved.isNotBlank() && legacySaved != BuildConfig.DEFAULT_LOG_WEBHOOK) {
+            return legacySaved
+        }
+
+        val remoteUrl = remoteConfig?.telemetry?.logWebhookUrl
+            ?: cachedRemoteParserConfig()?.telemetry?.logWebhookUrl
+        if (!remoteUrl.isNullOrBlank()) return remoteUrl.trim()
+
+        return BuildConfig.DEFAULT_LOG_WEBHOOK
+    }
+
+    fun isTelemetryActive(remoteConfig: ParserConfig?): Boolean {
+        val cfg = remoteConfig ?: cachedRemoteParserConfig()
+        if (cfg != null && !cfg.telemetry.enabled) return false
+        return true
+    }
+
+    fun isRawCaptureActive(remoteConfig: ParserConfig?): Boolean {
+        val cfg = remoteConfig ?: cachedRemoteParserConfig()
+        if (cfg != null && !cfg.telemetry.enabled) return false
+        if (cfg?.telemetry?.forceDebugLogs == true) return true
+        return debugModeEnabled && (cfg?.telemetry?.captureRawUnparsed != false)
+    }
 
     var remoteConfigUrl: String
-        get() = prefs.getString(KEY_REMOTE_CONFIG_URL, BuildConfig.DEFAULT_REMOTE_CONFIG_URL)
-            ?: BuildConfig.DEFAULT_REMOTE_CONFIG_URL
-        set(value) = prefs.edit().putString(KEY_REMOTE_CONFIG_URL, value.trim()).apply()
+        get() {
+            val saved = prefs.getString(KEY_REMOTE_CONFIG_URL, "")?.trim().orEmpty()
+            return saved.ifBlank { BuildConfig.DEFAULT_REMOTE_CONFIG_URL }
+        }
+        set(value) {
+            val trimmed = value.trim()
+            if (trimmed.isEmpty() || trimmed == BuildConfig.DEFAULT_REMOTE_CONFIG_URL) {
+                prefs.edit().remove(KEY_REMOTE_CONFIG_URL).apply()
+            } else {
+                prefs.edit().putString(KEY_REMOTE_CONFIG_URL, trimmed).apply()
+            }
+        }
 
     var cachedRemoteConfigJson: String
         get() = prefs.getString(KEY_CACHED_REMOTE_JSON, "") ?: ""
@@ -70,51 +150,104 @@ class ConfigStore(context: Context) {
         set(value) = prefs.edit().putString(KEY_CURRENT_ETA, value.trim()).apply()
 
     var currencySymbol: String
-        get() = prefs.getString(KEY_CURRENCY, "₹") ?: "₹"
+        get() {
+            val saved = prefs.getString(KEY_CURRENCY, null)
+            if (!saved.isNullOrBlank()) return saved
+            return cachedRemoteDefaults()?.currencySymbol ?: "₹"
+        }
         set(value) = prefs.edit().putString(KEY_CURRENCY, value.trim().ifEmpty { "₹" }).apply()
 
     var fuelCostPerKm: Double
-        get() = prefs.getFloat(KEY_FUEL_PER_KM, 3.5f).toDouble()
+        get() = if (prefs.contains(KEY_FUEL_PER_KM)) {
+            prefs.getFloat(KEY_FUEL_PER_KM, 3.5f).toDouble()
+        } else {
+            cachedRemoteDefaults()?.fuelCostPerKm ?: 3.5
+        }
         set(value) = prefs.edit().putFloat(KEY_FUEL_PER_KM, value.toFloat().coerceAtLeast(0f)).apply()
 
     var commissionPercent: Double
-        get() = prefs.getFloat(KEY_COMMISSION_PCT, 20f).toDouble()
+        get() = if (prefs.contains(KEY_COMMISSION_PCT)) {
+            prefs.getFloat(KEY_COMMISSION_PCT, 20f).toDouble()
+        } else {
+            cachedRemoteDefaults()?.commissionPercent ?: 20.0
+        }
         set(value) = prefs.edit().putFloat(KEY_COMMISSION_PCT, value.toFloat().coerceIn(0f, 60f)).apply()
 
     var minNetPerKm: Double
-        get() = prefs.getFloat(KEY_MIN_NET_PER_KM, 14.0f).toDouble()
-        set(value) = prefs.edit().putFloat(KEY_MIN_NET_PER_KM, value.toFloat().coerceAtLeast(1f)).apply()
+        get() = if (prefs.contains(KEY_MIN_NET_PER_KM)) {
+            prefs.getFloat(KEY_MIN_NET_PER_KM, 14.0f).toDouble()
+        } else {
+            cachedRemoteDefaults()?.minNetPerKm ?: 14.0
+        }
+        set(value) = prefs.edit().putFloat(KEY_MIN_NET_PER_KM, value.toFloat().coerceAtLeast(0.5f)).apply()
 
     var maxDetourKm: Double
-        get() = prefs.getFloat(KEY_MAX_DETOUR_KM, 1.0f).toDouble()
+        get() = if (prefs.contains(KEY_MAX_DETOUR_KM)) {
+            prefs.getFloat(KEY_MAX_DETOUR_KM, 1.0f).toDouble()
+        } else {
+            cachedRemoteDefaults()?.maxDetourKm ?: 1.0
+        }
         set(value) = prefs.edit().putFloat(KEY_MAX_DETOUR_KM, value.toFloat().coerceAtLeast(0.2f)).apply()
 
     var minNetPerHour: Double
-        get() = prefs.getFloat(KEY_MIN_NET_PER_HOUR, 180.0f).toDouble()
+        get() = if (prefs.contains(KEY_MIN_NET_PER_HOUR)) {
+            prefs.getFloat(KEY_MIN_NET_PER_HOUR, 180.0f).toDouble()
+        } else {
+            cachedRemoteDefaults()?.minNetPerHour ?: 180.0
+        }
         set(value) = prefs.edit().putFloat(KEY_MIN_NET_PER_HOUR, value.toFloat().coerceAtLeast(0f)).apply()
 
     var maxPickupKm: Double
-        get() = prefs.getFloat(KEY_MAX_PICKUP_KM, 3.5f).toDouble()
-        set(value) = prefs.edit().putFloat(KEY_MAX_PICKUP_KM, value.toFloat().coerceAtLeast(0.5f)).apply()
+        get() = if (prefs.contains(KEY_MAX_PICKUP_KM)) {
+            prefs.getFloat(KEY_MAX_PICKUP_KM, 3.5f).toDouble()
+        } else {
+            cachedRemoteDefaults()?.maxPickupKm ?: 3.5
+        }
+        set(value) = prefs.edit().putFloat(KEY_MAX_PICKUP_KM, value.toFloat().coerceAtLeast(0.3f)).apply()
 
     var maxTripKm: Double
-        get() = prefs.getFloat(KEY_MAX_TRIP_KM, 25.0f).toDouble()
+        get() = if (prefs.contains(KEY_MAX_TRIP_KM)) {
+            prefs.getFloat(KEY_MAX_TRIP_KM, 25.0f).toDouble()
+        } else {
+            cachedRemoteDefaults()?.maxTripKm ?: 25.0
+        }
         set(value) = prefs.edit().putFloat(KEY_MAX_TRIP_KM, value.toFloat().coerceAtLeast(1.0f)).apply()
 
     var maxDurationMin: Int
-        get() = prefs.getInt(KEY_MAX_DURATION_MIN, 45).coerceAtLeast(5)
-        set(value) = prefs.edit().putInt(KEY_MAX_DURATION_MIN, value.coerceAtLeast(1)).apply()
+        get() = if (prefs.contains(KEY_MAX_DURATION_MIN)) {
+            prefs.getInt(KEY_MAX_DURATION_MIN, 45).coerceAtLeast(5)
+        } else {
+            (cachedRemoteDefaults()?.maxDurationMin ?: 45).coerceAtLeast(5)
+        }
+        set(value) = prefs.edit().putInt(KEY_MAX_DURATION_MIN, value.coerceAtLeast(5)).apply()
 
     var alertFilterMode: String
         get() = prefs.getString(KEY_ALERT_FILTER_MODE, "ALL") ?: "ALL"
         set(value) = prefs.edit().putString(KEY_ALERT_FILTER_MODE, value).apply()
+
+    var overlayPositionMode: String
+        get() = prefs.getString(KEY_OVERLAY_POSITION_MODE, "AUTO") ?: "AUTO"
+        set(value) = prefs.edit().putString(KEY_OVERLAY_POSITION_MODE, value.uppercase()).apply()
+
+    var overlayDurationSec: Int
+        get() = if (prefs.contains(KEY_OVERLAY_DURATION_SEC)) {
+            prefs.getInt(KEY_OVERLAY_DURATION_SEC, 12).coerceIn(4, 45)
+        } else {
+            val remoteMs = cachedRemoteParserConfig()?.tuning?.overlayDisplayDurationMs ?: 12_000L
+            (remoteMs / 1000L).toInt().coerceIn(4, 45)
+        }
+        set(value) = prefs.edit().putInt(KEY_OVERLAY_DURATION_SEC, value.coerceIn(4, 45)).apply()
 
     var tomtomApiKey: String
         get() = prefs.getString(KEY_TOMTOM_API_KEY, "") ?: ""
         set(value) = prefs.edit().putString(KEY_TOMTOM_API_KEY, value.trim()).apply()
 
     var maxExtraTargetMin: Int
-        get() = prefs.getInt(KEY_MAX_EXTRA_TARGET_MIN, 5).coerceAtLeast(1)
+        get() = if (prefs.contains(KEY_MAX_EXTRA_TARGET_MIN)) {
+            prefs.getInt(KEY_MAX_EXTRA_TARGET_MIN, 5).coerceAtLeast(1)
+        } else {
+            (cachedRemoteDefaults()?.maxExtraTargetMin ?: 5).coerceAtLeast(1)
+        }
         set(value) = prefs.edit().putInt(KEY_MAX_EXTRA_TARGET_MIN, value.coerceAtLeast(1)).apply()
 
     var currentEtaMinutes: Int
@@ -137,29 +270,93 @@ class ConfigStore(context: Context) {
         get() {
             val saved = prefs.getString(KEY_INSTALL_ID, "") ?: ""
             if (saved.isNotBlank()) return saved
-            val fresh = java.util.UUID.randomUUID().toString()
+            val fresh = UUID.randomUUID().toString()
             prefs.edit().putString(KEY_INSTALL_ID, fresh).apply()
             return fresh
         }
 
     var dismissedAnnouncementId: String
         get() = prefs.getString(KEY_DISMISSED_ANNOUNCEMENT_ID, "") ?: ""
-        set(value) = prefs.edit().putString(KEY_DISMISSED_ANNOUNCEMENT_ID, value.trim()).apply()
+        set(value) {
+            val trimmed = value.trim()
+            prefs.edit().putString(KEY_DISMISSED_ANNOUNCEMENT_ID, trimmed).apply()
+            if (trimmed.isNotEmpty()) markAnnouncementDismissed(trimmed)
+        }
+
+    fun isAnnouncementDismissed(sig: String): Boolean {
+        if (sig.isBlank()) return false
+        if (sig == dismissedAnnouncementId) return true
+        val set = prefs.getStringSet(KEY_DISMISSED_ANN_SET, emptySet()) ?: emptySet()
+        return sig in set
+    }
+
+    fun markAnnouncementDismissed(sig: String) {
+        if (sig.isBlank()) return
+        val updated = LinkedHashSet(prefs.getStringSet(KEY_DISMISSED_ANN_SET, emptySet()) ?: emptySet())
+        updated.add(sig)
+        prefs.edit()
+            .putString(KEY_DISMISSED_ANNOUNCEMENT_ID, sig)
+            .putStringSet(KEY_DISMISSED_ANN_SET, updated)
+            .apply()
+    }
+
+    fun hasModalAnnouncementShown(sig: String): Boolean {
+        if (sig.isBlank()) return false
+        val set = prefs.getStringSet(KEY_SHOWN_MODAL_ANN_SET, emptySet()) ?: emptySet()
+        return sig in set
+    }
+
+    fun markModalAnnouncementShown(sig: String) {
+        if (sig.isBlank()) return
+        val updated = LinkedHashSet(prefs.getStringSet(KEY_SHOWN_MODAL_ANN_SET, emptySet()) ?: emptySet())
+        updated.add(sig)
+        prefs.edit().putStringSet(KEY_SHOWN_MODAL_ANN_SET, updated).apply()
+    }
+
+    fun hasBannerImpressionLogged(sig: String): Boolean {
+        if (sig.isBlank()) return false
+        val set = prefs.getStringSet(KEY_LOGGED_BANNER_ANN_SET, emptySet()) ?: emptySet()
+        return sig in set
+    }
+
+    fun markBannerImpressionLogged(sig: String) {
+        if (sig.isBlank()) return
+        val updated = LinkedHashSet(prefs.getStringSet(KEY_LOGGED_BANNER_ANN_SET, emptySet()) ?: emptySet())
+        updated.add(sig)
+        prefs.edit().putStringSet(KEY_LOGGED_BANNER_ANN_SET, updated).apply()
+    }
 
     var lastNotifiedAnnouncementSig: String
         get() = prefs.getString(KEY_LAST_NOTIFIED_ANN_SIG, "") ?: ""
         set(value) = prefs.edit().putString(KEY_LAST_NOTIFIED_ANN_SIG, value).apply()
 
+    fun isAnnouncementSystemNotified(sig: String): Boolean {
+        if (sig.isBlank()) return false
+        if (sig == lastNotifiedAnnouncementSig) return true
+        val set = prefs.getStringSet(KEY_NOTIFIED_ANN_SET, emptySet()) ?: emptySet()
+        return sig in set
+    }
+
+    fun markAnnouncementSystemNotified(sig: String) {
+        if (sig.isBlank()) return
+        val updated = LinkedHashSet(prefs.getStringSet(KEY_NOTIFIED_ANN_SET, emptySet()) ?: emptySet())
+        updated.add(sig)
+        prefs.edit()
+            .putString(KEY_LAST_NOTIFIED_ANN_SIG, sig)
+            .putStringSet(KEY_NOTIFIED_ANN_SET, updated)
+            .apply()
+    }
+
     var appLanguage: String
-        get() = prefs.getString(KEY_APP_LANGUAGE, "en") ?: "en"
-        set(value) = prefs.edit().putString(KEY_APP_LANGUAGE, value).apply()
+        get() = AppStrings.normalizeLang(prefs.getString(KEY_APP_LANGUAGE, "en") ?: "en")
+        set(value) = prefs.edit().putString(KEY_APP_LANGUAGE, AppStrings.normalizeLang(value)).apply()
 
     var lastDecisionSummary: String
         get() = prefs.getString(KEY_LAST_DECISION, "No ride offers analyzed yet.") ?: ""
         set(value) = prefs.edit().putString(KEY_LAST_DECISION, value).apply()
 
     var debugLogs: String
-        get() = prefs.getString(KEY_DEBUG_LOGS, "No raw text captured yet.") ?: ""
+        get() = prefs.getString(KEY_DEBUG_LOGS, EMPTY_DEBUG_PLACEHOLDER) ?: EMPTY_DEBUG_PLACEHOLDER
         set(value) = prefs.edit().putString(KEY_DEBUG_LOGS, value).apply()
 
     var firstLaunchMs: Long
@@ -218,33 +415,91 @@ class ConfigStore(context: Context) {
         get() = prefs.getString(KEY_VEHICLE_MODEL_NAME, "") ?: ""
         set(value) = prefs.edit().putString(KEY_VEHICLE_MODEL_NAME, value.trim()).apply()
 
-    fun appendDebugCapture(source: String, packageName: String, lines: List<String>) {
-        if (!debugModeEnabled || lines.isEmpty()) return
-        val time = LocalTime.now().format(TIME_FMT)
-        val compact = lines.distinct().take(15).joinToString(" | ")
-        val entry = "[$time] [$source] $packageName\n$compact"
-        val existing = prefs.getString(KEY_DEBUG_LOGS, "") ?: ""
-        val entries = buildList {
-            add(entry)
-            if (existing.isNotBlank() && existing != "No raw text captured yet.") {
-                addAll(existing.split("\n---\n").take(MAX_DEBUG_ENTRIES - 1))
-            }
+    var lastActiveScreen: String
+        get() = prefs.getString(KEY_LAST_ACTIVE_SCREEN, "AppStart") ?: "AppStart"
+        set(value) = prefs.edit().putString(KEY_LAST_ACTIVE_SCREEN, value).apply()
+
+    var totalLogsSentCount: Long
+        get() = prefs.getLong(KEY_TOTAL_LOGS_SENT, 0L)
+        set(value) = prefs.edit().putLong(KEY_TOTAL_LOGS_SENT, value).apply()
+
+    var lastPromptedUpdateSig: String
+        get() = prefs.getString(KEY_LAST_PROMPTED_UPDATE_SIG, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_LAST_PROMPTED_UPDATE_SIG, value).apply()
+
+    var lastNotifiedUpdateSig: String
+        get() = prefs.getString(KEY_LAST_NOTIFIED_UPDATE_SIG, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_LAST_NOTIFIED_UPDATE_SIG, value).apply()
+
+    var lastLogSyncStatus: String
+        get() = prefs.getString(KEY_LAST_LOG_SYNC_STATUS, "Idle") ?: "Idle"
+        set(value) = prefs.edit().putString(KEY_LAST_LOG_SYNC_STATUS, value).apply()
+
+    fun nextLogSequence(): Long {
+        synchronized(SEQ_LOCK) {
+            val next = prefs.getLong(KEY_LOG_EVENT_SEQ, 0L) + 1L
+            prefs.edit().putLong(KEY_LOG_EVENT_SEQ, next).commit()
+            return next
         }
-        prefs.edit().putString(KEY_DEBUG_LOGS, entries.joinToString("\n---\n")).apply()
+    }
+
+    fun settingsSnapshotMap(): Map<String, Any> = linkedMapOf(
+        "currency_symbol" to currencySymbol,
+        "fuel_cost_per_km" to fuelCostPerKm,
+        "commission_pct" to commissionPercent,
+        "min_net_per_km" to minNetPerKm,
+        "min_net_per_hour" to minNetPerHour,
+        "max_detour_km" to maxDetourKm,
+        "max_pickup_km" to maxPickupKm,
+        "max_trip_km" to maxTripKm,
+        "max_duration_min" to maxDurationMin,
+        "max_extra_target_min" to maxExtraTargetMin,
+        "alert_filter_mode" to alertFilterMode,
+        "overlay_position_mode" to overlayPositionMode,
+        "overlay_duration_sec" to overlayDurationSec,
+        "sound_chimes_enabled" to soundChimesEnabled,
+        "copilot_enabled" to copilotEnabled,
+        "app_language" to appLanguage
+    )
+
+    fun appendDebugCapture(source: String, packageName: String, lines: List<String>, force: Boolean = false) {
+        if ((!debugModeEnabled && !force) || lines.isEmpty()) return
+        val time = LocalDateTime.now().format(TIME_FMT)
+        val compact = lines.distinct().take(18).joinToString(" | ")
+        val entry = "[$time] [$source] $packageName\n$compact"
+        synchronized(DEBUG_LOG_LOCK) {
+            val existing = prefs.getString(KEY_DEBUG_LOGS, "") ?: ""
+            val entries = buildList {
+                add(entry)
+                if (existing.isNotBlank() && existing != EMPTY_DEBUG_PLACEHOLDER) {
+                    addAll(existing.split("\n---\n").take(MAX_DEBUG_ENTRIES - 1))
+                }
+            }
+            prefs.edit().putString(KEY_DEBUG_LOGS, entries.joinToString("\n---\n")).apply()
+        }
     }
 
     fun clearDebugLogs() {
-        prefs.edit().putString(KEY_DEBUG_LOGS, "No raw text captured yet.").apply()
+        prefs.edit().putString(KEY_DEBUG_LOGS, EMPTY_DEBUG_PLACEHOLDER).apply()
     }
 
     companion object {
         private const val PREFS_NAME = "ride_copilot_prefs"
+        private const val LEGACY_HARDCODED_ALIAS = "rapido_test_1"
+        private const val EMPTY_DEBUG_PLACEHOLDER = "No raw text captured yet."
+        private val SEQ_LOCK = Any()
+        private val DEBUG_LOG_LOCK = Any()
+        private val MEMO_LOCK = Any()
+        @Volatile private var memoRaw: String? = null
+        @Volatile private var memoParsed: ParserConfig? = null
+
         private const val KEY_ENABLED = "copilot_enabled"
         private const val KEY_VOICE_ENABLED = "voice_enabled"
         private const val KEY_SOUND_CHIMES = "sound_chimes_enabled"
         private const val KEY_DEBUG_ENABLED = "debug_enabled"
         private const val KEY_TESTER_ALIAS = "tester_alias"
         private const val KEY_LOG_WEBHOOK = "log_webhook"
+        private const val KEY_CUSTOM_LOG_WEBHOOK = "custom_log_webhook"
         private const val KEY_REMOTE_CONFIG_URL = "remote_config_url"
         private const val KEY_CACHED_REMOTE_JSON = "cached_remote_json"
         private const val KEY_ACTIVE_CONFIG_VERSION = "active_config_version"
@@ -262,6 +517,8 @@ class ConfigStore(context: Context) {
         private const val KEY_MAX_TRIP_KM = "max_trip_km"
         private const val KEY_MAX_DURATION_MIN = "max_duration_min"
         private const val KEY_ALERT_FILTER_MODE = "alert_filter_mode"
+        private const val KEY_OVERLAY_POSITION_MODE = "overlay_position_mode"
+        private const val KEY_OVERLAY_DURATION_SEC = "overlay_duration_sec"
         private const val KEY_TOMTOM_API_KEY = "tomtom_api_key"
         private const val KEY_MAX_EXTRA_TARGET_MIN = "max_extra_target_min"
         private const val KEY_CURRENT_ETA_MIN = "current_eta_min"
@@ -270,7 +527,11 @@ class ConfigStore(context: Context) {
         private const val KEY_LAST_MAPS_GEOCODE_STATUS = "last_maps_geocode_status"
         private const val KEY_INSTALL_ID = "install_id"
         private const val KEY_DISMISSED_ANNOUNCEMENT_ID = "dismissed_announcement_id"
+        private const val KEY_DISMISSED_ANN_SET = "dismissed_ann_set"
+        private const val KEY_SHOWN_MODAL_ANN_SET = "shown_modal_ann_set"
+        private const val KEY_LOGGED_BANNER_ANN_SET = "logged_banner_ann_set"
         private const val KEY_LAST_NOTIFIED_ANN_SIG = "last_notified_ann_sig"
+        private const val KEY_NOTIFIED_ANN_SET = "notified_ann_set"
         private const val KEY_APP_LANGUAGE = "app_language"
         private const val KEY_LAST_DECISION = "last_decision"
         private const val KEY_DEBUG_LOGS = "debug_logs"
@@ -286,7 +547,13 @@ class ConfigStore(context: Context) {
         private const val KEY_VEHICLE_FUEL = "vehicle_fuel"
         private const val KEY_VEHICLE_MODEL_ID = "vehicle_model_id"
         private const val KEY_VEHICLE_MODEL_NAME = "vehicle_model_name"
-        private const val MAX_DEBUG_ENTRIES = 30
-        private val TIME_FMT = DateTimeFormatter.ofPattern("HH:mm:ss")
+        private const val KEY_LAST_ACTIVE_SCREEN = "last_active_screen"
+        private const val KEY_LOG_EVENT_SEQ = "log_event_seq"
+        private const val KEY_TOTAL_LOGS_SENT = "total_logs_sent"
+        private const val KEY_LAST_LOG_SYNC_STATUS = "last_log_sync_status"
+        private const val KEY_LAST_PROMPTED_UPDATE_SIG = "last_prompted_update_sig"
+        private const val KEY_LAST_NOTIFIED_UPDATE_SIG = "last_notified_update_sig"
+        private const val MAX_DEBUG_ENTRIES = 80
+        private val TIME_FMT = DateTimeFormatter.ofPattern("MM-dd HH:mm:ss.SSS")
     }
 }

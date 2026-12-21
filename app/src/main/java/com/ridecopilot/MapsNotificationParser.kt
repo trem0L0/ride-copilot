@@ -32,6 +32,12 @@ object MapsNotificationParser {
     private val ETA_CLOCK_REGEX = Regex(
         """(?i)(?:arriv[eé]e\s*(?:[aà]|:)?\s*|eta\s*:?\s*)?(\d{1,2}\s*[:h]\s*\d{2}(?:\s*[AP]M)?)"""
     )
+    private val STRICT_ETA_CLOCK_REGEX = Regex(
+        """(?i)(?:(?:arriv[eé]e|arrival|eta)\s*(?:[aà]|:)?\s*(\d{1,2}\s*[:h]\s*\d{2}(?:\s*[AP]M)?)|(\d{1,2}\s*[:h]\s*\d{2}(?:\s*[AP]M)?)\s*(?:[A-Z]{2,4}\s+)?(?:eta|arriv[eé]e|arrival)\b)"""
+    )
+    private val STARTING_NAV_REGEX = Regex(
+        """(?i)^(?:starting\s+navigation|d[eé]marrage\s+de\s+la\s+navigation|नेविगेशन\s+शुरू)"""
+    )
     private val DURATION_HR_MIN_REGEX = Regex(
         """(?i)\b(\d+)\s*(?:h|hr|hrs|hour|hours|heure|heures)\s*(?:(\d{1,2})\s*(?:min|mins|minute|minutes|m)?)?\b"""
     )
@@ -42,7 +48,7 @@ object MapsNotificationParser {
         """(?i)\b\d+\s*(?:h|hr|hrs|hour|hours|heure|heures|min|mins|minute|minutes)\b"""
     )
     private val DISTANCE_REGEX = Regex(
-        """(?i)\b\d+(?:[.,]\d+)?\s*(?:kms?|m|mi|ft|yd)\b"""
+        """(?i)^(?:in\s+|dans\s+)?\(?\d+(?:[.,]\d+)?\s*(?:kms?|m|mi|ft|yd)\)?(?:\s+away)?$"""
     )
     private val DEST_PREFIX_REGEX = Regex(
         """(?i)^(?:en route vers|itin[eé]raire vers|heading to|navigating to|driving to|vers|to|direction|destination\s*:?)\s+(.+)$"""
@@ -59,7 +65,11 @@ object MapsNotificationParser {
         "fastest route", "itinéraire le plus rapide", "usual traffic", "trafic habituel",
         "driving", "two-wheeler", "driving mode", "en voiture", "moto", "à pied", "walking",
         "overflow menu", "swap start and destination", "navigate up", "finding best route...",
-        "finding best route", "voice search", "more options", "choose on map", "add stop"
+        "finding best route", "voice search", "more options", "choose on map", "add stop",
+        "plus d'options", "inverser le point de départ et la destination",
+        "calcul du meilleur itinéraire...", "calcul du meilleur itinéraire",
+        "recherche vocale", "choisir sur la carte", "ajouter un arrêt",
+        "itinéraire le plus rapide, trafic habituel", "revenir en haut", "retour"
     )
 
     fun parse(raw: RawMapsNotification): ParsedMapsNavigation? {
@@ -116,6 +126,18 @@ object MapsNotificationParser {
         ETA_CLOCK_REGEX.find(text)?.groupValues?.get(1)
             ?.replace(Regex("""\s*h\s*""", RegexOption.IGNORE_CASE), ":")
             ?.trim()
+
+    internal fun extractStrictEtaClock(text: String): String? {
+        val m = STRICT_ETA_CLOCK_REGEX.find(text) ?: return null
+        val raw = m.groupValues[1].ifBlank { m.groupValues[2] }
+        return raw.replace(Regex("""\s*h\s*""", RegexOption.IGNORE_CASE), ":").trim().takeIf { it.isNotEmpty() }
+    }
+
+    fun isStartingNavigationNotification(raw: RawMapsNotification): Boolean {
+        val t = raw.title?.trim().orEmpty()
+        val x = raw.text?.trim().orEmpty()
+        return STARTING_NAV_REGEX.containsMatchIn(t) || STARTING_NAV_REGEX.containsMatchIn(x)
+    }
 
     internal fun isLikelyDestination(rawPart: String): Boolean {
         val part = rawPart.trim()
@@ -184,13 +206,16 @@ object MapsUiParser {
     )
     private val START_ORIGIN_LABELS = setOf(
         "your location", "votre position", "ma position", "choose starting point",
-        "choisir un point de départ", "point de départ", "start location"
+        "choisir un point de départ", "point de départ", "start location",
+        "आपकी जगह", "आपका स्थान", "मेरी लोकेशन", "तुमचे स्थान", "ನಿಮ್ಮ ಸ್ಥಳ",
+        "உங்கள் இருப்பிடம்", "మీ స్థానం", "আপনার অবস্থান", "તમારું સ્થાન"
     )
     private val NAV_SCREEN_HINTS = listOf(
         "exit navigation", "quitter la navigation", "re-center", "recentrer",
         "start", "démarrer", "demarrer", "steps", "étapes", "etapes",
         "preview", "aperçu", "apercu", "directions", "itinéraire", "itineraire",
-        "add stop", "ajouter un arrêt", "share trip progress", "partager la progression"
+        "add stop", "ajouter un arrêt", "share trip progress", "partager la progression",
+        "शुरू करें", "दिशा-निर्देश", "नेविगेशन", "प्रारंभ करें", "தொடங்கு", "ప్రారంభించు"
     )
 
     fun parse(nodes: List<MapsUiNode>): ParsedMapsNavigation? {
@@ -209,7 +234,9 @@ object MapsUiParser {
         if (!looksLikeRouteOrNav) return null
 
         val etaMinutes = MapsNotificationParser.extractEtaMinutes(combined)
-        val etaClock = MapsNotificationParser.extractEtaClock(combined)
+        // Require explicit ETA/Arrival label in UI screens so random business hours (e.g. "8:00 AM") aren't mistaken for ETA
+        val etaClock = MapsNotificationParser.extractStrictEtaClock(combined)
+            ?: if (etaMinutes != null) MapsNotificationParser.extractEtaClock(combined) else null
         val eta = etaClock ?: etaMinutes?.let { "$it min" }
 
         // 1. Explicit contentDescription like "Destination Koramangala" or "Destination: Gare de Lyon"

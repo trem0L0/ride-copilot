@@ -177,14 +177,16 @@ object BillingManager {
         durationDays: Int,
         config: ConfigStore,
         nowMs: Long = System.currentTimeMillis(),
-        validLicenseKeys: Set<String> = emptySet()
+        validLicenseKeys: Set<String> = emptySet(),
+        fallbackPromoHint: String = ""
     ): LicenseResult {
         val key = rawKey.trim().uppercase()
         if (key.length < 6) {
             return LicenseResult(false, "Key is too short — enter at least 6 characters from your receipt.")
         }
         if (validLicenseKeys.isEmpty()) {
-            return LicenseResult(false, "No license keys configured during Beta. Use promo code RAPIDO100 above for 90 days free!")
+            val hint = fallbackPromoHint.ifBlank { "Use an active beta promo code above for free access!" }
+            return LicenseResult(false, "No license keys configured during Beta. $hint")
         }
         if (key !in validLicenseKeys) {
             return LicenseResult(false, "License key not recognized. Double-check your receipt email.")

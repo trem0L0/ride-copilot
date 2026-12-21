@@ -11,15 +11,17 @@ import kotlin.math.roundToInt
 data class TrafficLegSummary(
     val travelTimeMin: Int,
     val trafficDelayMin: Int,
-    val distanceKm: Double
+    val distanceKm: Double,
+    val travelMode: String = "car",
+    val latencyMs: Long = 0L
 )
 
 object TomTomTrafficClient {
 
     private val client = OkHttpClient.Builder()
-        .connectTimeout(1000, TimeUnit.MILLISECONDS)
-        .readTimeout(1500, TimeUnit.MILLISECONDS)
-        .callTimeout(1800, TimeUnit.MILLISECONDS)
+        .connectTimeout(1200, TimeUnit.MILLISECONDS)
+        .readTimeout(1600, TimeUnit.MILLISECONDS)
+        .callTimeout(2000, TimeUnit.MILLISECONDS)
         .retryOnConnectionFailure(false)
         .build()
 
@@ -27,41 +29,54 @@ object TomTomTrafficClient {
     private const val CACHE_TTL_MS = 120_000L
     private val cache = ConcurrentHashMap<String, CacheEntry>()
 
+    fun travelModeForVehicle(vehicleCategoryName: String): String = when (VehicleCategory.fromName(vehicleCategoryName)) {
+        VehicleCategory.BIKE_SCOOTER -> "motorcycle"
+        VehicleCategory.CAR, VehicleCategory.AUTO -> "car"
+    }
+
     fun fetchLiveLeg(
         apiKey: String,
         from: LatLngPoint,
-        to: LatLngPoint
+        to: LatLngPoint,
+        travelMode: String = "car"
     ): TrafficLegSummary? {
         val cleanKey = apiKey.trim()
         if (cleanKey.isBlank()) return null
+        val mode = travelMode.trim().lowercase().ifEmpty { "car" }
 
-        val cacheKey = buildCacheKey(from, to)
+        val cacheKey = buildCacheKey(from, to, mode)
         val now = System.currentTimeMillis()
         cache[cacheKey]?.let { entry ->
             if ((now - entry.savedAtMs) < CACHE_TTL_MS) {
-                return entry.summary
+                return entry.summary.copy(latencyMs = 0L)
             }
         }
 
         val url = String.format(
             Locale.US,
-            "https://api.tomtom.com/routing/1/calculateRoute/%.5f,%.5f:%.5f,%.5f/json?key=%s&traffic=true&routeRepresentation=summaryOnly&departAt=now&travelMode=car",
-            from.lat, from.lng, to.lat, to.lng, cleanKey
+            "https://api.tomtom.com/routing/1/calculateRoute/%.5f,%.5f:%.5f,%.5f/json?key=%s&traffic=true&routeRepresentation=summaryOnly&departAt=now&travelMode=%s",
+            from.lat, from.lng, to.lat, to.lng, cleanKey, mode
         )
 
+        val startMs = System.currentTimeMillis()
         return runCatching {
             val req = Request.Builder().url(url).get().build()
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return null
                 val body = resp.body?.string() ?: return null
-                val parsed = parseSummaryJson(body) ?: return null
-                cache[cacheKey] = CacheEntry(parsed, now)
+                val elapsed = (System.currentTimeMillis() - startMs).coerceAtLeast(0L)
+                val parsed = parseSummaryJson(body, travelMode = mode, latencyMs = elapsed) ?: return null
+                cache[cacheKey] = CacheEntry(parsed, System.currentTimeMillis())
                 parsed
             }
         }.getOrNull()
     }
 
-    fun parseSummaryJson(jsonStr: String): TrafficLegSummary? {
+    fun parseSummaryJson(
+        jsonStr: String,
+        travelMode: String = "car",
+        latencyMs: Long = 0L
+    ): TrafficLegSummary? {
         return runCatching {
             val root = JSONObject(jsonStr)
             val routes = root.optJSONArray("routes") ?: return null
@@ -74,7 +89,9 @@ object TomTomTrafficClient {
             TrafficLegSummary(
                 travelTimeMin = (travelSec / 60.0).roundToInt().coerceAtLeast(1),
                 trafficDelayMin = (delaySec / 60.0).roundToInt(),
-                distanceKm = lengthMeters / 1000.0
+                distanceKm = lengthMeters / 1000.0,
+                travelMode = travelMode,
+                latencyMs = latencyMs
             )
         }.getOrNull()
     }
@@ -83,7 +100,9 @@ object TomTomTrafficClient {
         baseEval: OfferEvaluation,
         destToPickup: TrafficLegSummary,
         maxPickupTrafficMin: Int,
-        pickupName: String
+        pickupName: String,
+        declineMultiplier: Double = 1.4,
+        appLanguage: String = "en"
     ): OfferEvaluation {
         val pickupMin = destToPickup.travelTimeMin
         val distRounded = (destToPickup.distanceKm * 10.0).roundToInt() / 10.0
@@ -95,16 +114,12 @@ object TomTomTrafficClient {
         val pickupShort = pickupName.substringBefore(",").trim().ifBlank { "pickup" }
 
         val newVerdict = when {
-            pickupMin > (maxPickupTrafficMin * 1.4).roundToInt() -> DecisionVerdict.DECLINE
+            pickupMin > (maxPickupTrafficMin * declineMultiplier).roundToInt() -> DecisionVerdict.DECLINE
             pickupMin > maxPickupTrafficMin -> DecisionVerdict.MAYBE
             else -> DecisionVerdict.ACCEPT
         }
 
-        val newHeadline = when (newVerdict) {
-            DecisionVerdict.ACCEPT -> "ACCEPT · ${baseEval.platform}"
-            DecisionVerdict.MAYBE -> "MAYBE · ${baseEval.platform}"
-            DecisionVerdict.DECLINE -> "DECLINE · ${baseEval.platform}"
-        }
+        val newHeadline = RouteAndProfitCalculator.formatHeadline(newVerdict, baseEval.platform, appLanguage)
 
         val trafficLine = when (newVerdict) {
             DecisionVerdict.ACCEPT -> "TomTom live: $pickupMin min to $pickupShort ($distRounded km)$delayTag"
@@ -129,8 +144,12 @@ object TomTomTrafficClient {
         )
     }
 
-    private fun buildCacheKey(from: LatLngPoint, to: LatLngPoint): String {
+    fun clearCache() {
+        cache.clear()
+    }
+
+    private fun buildCacheKey(from: LatLngPoint, to: LatLngPoint, mode: String): String {
         val r = { v: Double -> (v * 500.0).roundToInt() } // ~200m grid
-        return "${r(from.lat)},${r(from.lng)}:${r(to.lat)},${r(to.lng)}"
+        return "$mode:${r(from.lat)},${r(from.lng)}:${r(to.lat)},${r(to.lng)}"
     }
 }

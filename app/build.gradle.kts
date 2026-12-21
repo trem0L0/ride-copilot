@@ -11,6 +11,29 @@ val autoRemoteConfigUrl = if (ghRepo.isNotBlank()) {
     "https://raw.githubusercontent.com/trem0L0/ride-copilot/main/parser_config.json"
 }
 
+val defaultLogWebhook = (System.getenv("TAFER_LOG_WEBHOOK")
+    ?: (findProperty("tafer.logWebhook") as? String)
+    ?: "https://webhook.site/8f9cb1ea-e463-4851-9232-6e2b76fe6c31").trim()
+
+val defaultTomTomKey = (System.getenv("TAFER_TOMTOM_API_KEY")
+    ?: (findProperty("tafer.tomtomApiKey") as? String)
+    ?: "vwgBVs1W4aTUIEg5MhpkzcHYdMh4X4E9").trim()
+
+val betaKeystoreFile = file(
+    System.getenv("TAFER_KEYSTORE_PATH")
+        ?: (findProperty("tafer.keystorePath") as? String)
+        ?: "keystore/tafer-beta.jks"
+)
+val betaKeystorePassword = System.getenv("TAFER_KEYSTORE_PASSWORD")
+    ?: (findProperty("tafer.keystorePassword") as? String)
+    ?: "taferbeta2026"
+val betaKeyAlias = System.getenv("TAFER_KEY_ALIAS")
+    ?: (findProperty("tafer.keyAlias") as? String)
+    ?: "tafer_beta"
+val betaKeyPassword = System.getenv("TAFER_KEY_PASSWORD")
+    ?: (findProperty("tafer.keyPassword") as? String)
+    ?: "taferbeta2026"
+
 android {
     namespace = "com.ridecopilot"
     compileSdk = 35
@@ -19,12 +42,24 @@ android {
         applicationId = "com.trem0l0.ridecopilot"
         minSdk = 26
         targetSdk = 35
-        versionCode = 37
-        versionName = "2.3.0"
+        versionCode = 38
+        versionName = "2.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("String", "DEFAULT_LOG_WEBHOOK", "\"https://webhook.site/8f9cb1ea-e463-4851-9232-6e2b76fe6c31\"")
+        buildConfigField("String", "DEFAULT_LOG_WEBHOOK", "\"$defaultLogWebhook\"")
         buildConfigField("String", "DEFAULT_REMOTE_CONFIG_URL", "\"$autoRemoteConfigUrl\"")
+        buildConfigField("String", "DEFAULT_TOMTOM_API_KEY", "\"$defaultTomTomKey\"")
+    }
+
+    signingConfigs {
+        create("beta") {
+            if (betaKeystoreFile.exists()) {
+                storeFile = betaKeystoreFile
+                storePassword = betaKeystorePassword
+                keyAlias = betaKeyAlias
+                keyPassword = betaKeyPassword
+            }
+        }
     }
 
     buildFeatures {
@@ -32,8 +67,16 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (betaKeystoreFile.exists()) {
+                signingConfig = signingConfigs.getByName("beta")
+            }
+        }
         release {
             isMinifyEnabled = false
+            if (betaKeystoreFile.exists()) {
+                signingConfig = signingConfigs.getByName("beta")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

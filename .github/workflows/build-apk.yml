@@ -1,9 +1,13 @@
-name: Build Tafer APK
+name: Build Tafer Beta APK
 
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -27,12 +31,41 @@ jobs:
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
-      - name: Run unit tests and build Debug APK
-        run: gradle testDebugUnitTest assembleDebug
+      - name: Validate parser_config.json
+        run: python3 -c "import json; d=json.load(open('parser_config.json', encoding='utf-8')); print('Config v' + d['config_version'] + ' OK')"
 
-      - name: Upload Tafer APK
+      - name: Run unit tests and build signed Beta APKs
+        run: gradle testDebugUnitTest assembleDebug assembleRelease
+
+      - name: Prepare Tafer-Beta.apk and SHA-256
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk Tafer-Beta.apk
+          sha256sum Tafer-Beta.apk | tee Tafer-Beta.apk.sha256
+
+      - name: Upload Tafer Beta APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tafer-Beta-APK
+          path: |
+            Tafer-Beta.apk
+            Tafer-Beta.apk.sha256
+          retention-days: 30
+
+      - name: Upload Tafer Debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Tafer-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+
+      - name: Publish GitHub Release on v* tag (for native in-app APK updater)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          SHA=$(awk '{print $1}' Tafer-Beta.apk.sha256)
+          gh release create "$TAG" Tafer-Beta.apk Tafer-Beta.apk.sha256 \
+            --title "Tafer $TAG" \
+            --notes "Signed Tafer Beta APK ($TAG). SHA-256: \`$SHA\`" \
+            || gh release upload "$TAG" Tafer-Beta.apk Tafer-Beta.apk.sha256 --clobber
