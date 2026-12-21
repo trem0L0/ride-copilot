@@ -45,7 +45,7 @@ object MapsNotificationParser {
         """(?i)\b\d+(?:[.,]\d+)?\s*(?:kms?|m|mi|ft|yd)\b"""
     )
     private val DEST_PREFIX_REGEX = Regex(
-        """(?i)^(?:en route vers|itin[eé]raire vers|heading to|navigating to|driving to|towards?|vers|to|direction|destination\s*:?)\s+(.+)$"""
+        """(?i)^(?:en route vers|itin[eé]raire vers|heading to|navigating to|driving to|vers|to|direction|destination\s*:?)\s+(.+)$"""
     )
     private val MANEUVER_REGEX = Regex(
         """(?i)^(?:turn\s+(?:left|right|slight|sharp)|slight\s+(?:left|right)|sharp\s+(?:left|right)|head\s+(?:north|south|east|west|northeast|northwest|southeast|southwest)|continue\b|take\s+(?:the\s+)?exit|keep\s+(?:left|right)|merge\b|make\s+a\s+u-?turn|at\s+the\s+roundabout|enter\s+the\s+roundabout|tournez\b|continuez\b|prenez\b|restez\b|faites\s+demi-tour|au\s+rond-point|rejoignez\b|serrez\b|in\s+\d+\s*(?:m|km|ft|mi)\b|dans\s+\d+\s*(?:m|km)\b|rerouting|recalcul|searching\s+for\s+gps|recherche\s+gps|exit\s+navigation|quitter\s+la\s+navigation)"""
@@ -57,7 +57,9 @@ object MapsNotificationParser {
         "ma position", "choose destination", "choisir une destination", "search here",
         "rechercher ici", "search along route", "mute", "unmute", "steps", "étapes",
         "fastest route", "itinéraire le plus rapide", "usual traffic", "trafic habituel",
-        "driving", "two-wheeler", "driving mode", "en voiture", "moto", "à pied", "walking"
+        "driving", "two-wheeler", "driving mode", "en voiture", "moto", "à pied", "walking",
+        "overflow menu", "swap start and destination", "navigate up", "finding best route...",
+        "finding best route", "voice search", "more options", "choose on map", "add stop"
     )
 
     fun parse(raw: RawMapsNotification): ParsedMapsNavigation? {
@@ -155,19 +157,9 @@ object MapsNotificationParser {
             }
         }
 
-        val fallbackFields = listOfNotNull(
-            raw.subText?.trim(),
-            raw.infoText?.trim(),
-            raw.summaryText?.trim()
-        ) + raw.textLines.map { it.trim() }
-        for (field in fallbackFields) {
-            val parts = field.split("·", "•", "|", "\n", " - ").map { it.trim() }
-            for (part in parts) {
-                if (isLikelyDestination(part)) {
-                    return part
-                }
-            }
-        }
+        // Do NOT guess unprefixed street names (e.g. "Amphitheatre Pkwy") from turn-by-turn
+        // notifications — Google Maps puts the current street / next road in title/subText/textLines.
+        // Real final destinations come either from an explicit prefix above or from MapsUiParser.
         return null
     }
 }
@@ -183,8 +175,12 @@ object MapsUiParser {
         "directions_dest",
         "nav_destination",
         "navigation_destination",
-        "trip_destination",
-        "search_omnibox_text_box"
+        "trip_destination"
+    )
+    private val START_ORIGIN_PREFIXES = listOf(
+        "start location", "starting point", "choose starting point",
+        "point de départ", "point de depart", "choisir un point de départ",
+        "origin", "from "
     )
     private val START_ORIGIN_LABELS = setOf(
         "your location", "votre position", "ma position", "choose starting point",
@@ -227,12 +223,14 @@ object MapsUiParser {
             }
         }
 
-        // 2. Known Google Maps endpoint view IDs (skip origin textbox like "Your location")
+        // 2. Known Google Maps endpoint view IDs (skip origin textbox like "Your location" or "Start location ...")
         val endpointCandidates = mutableListOf<String>()
         for (node in nodes) {
             val id = node.viewId?.lowercase() ?: continue
             val isEndpoint = DEST_VIEW_ID_HINTS.any { id.contains(it) }
             if (!isEndpoint) continue
+            val descLower = node.contentDescription?.trim()?.lowercase() ?: ""
+            if (START_ORIGIN_PREFIXES.any { descLower.startsWith(it) }) continue
             val value = node.text?.trim()?.takeIf { it.isNotEmpty() }
                 ?: node.contentDescription?.trim()?.takeIf { it.isNotEmpty() }
                 ?: continue

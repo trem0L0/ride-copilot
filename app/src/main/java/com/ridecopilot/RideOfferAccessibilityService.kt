@@ -146,6 +146,6 @@ class RideOfferAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val TAG = "RideCopilotA11y"
-        private const val MAPS_SCAN_INTERVAL_MS = 2_000L
+        private const val MAPS_SCAN_INTERVAL_MS = 600L
     }
 }

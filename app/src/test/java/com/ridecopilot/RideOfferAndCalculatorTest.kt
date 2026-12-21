@@ -445,4 +445,30 @@ class RideOfferAndCalculatorTest {
         assertEquals("Tour Eiffel, Paris", parsedFrUi!!.destination)
         assertEquals(22, parsedFrUi.etaMinutes)
     }
+
+    @Test
+    fun ignoresCurrentStreetAndOriginInMapsNotificationsAndUi() {
+        val currentRoadNotif = RawMapsNotification(
+            title = "Amphitheatre Pkwy",
+            text = "12 min (4.2 km) · ETA 3:29 AM",
+            subText = "Amphitheatre Pkwy",
+            bigText = "toward Shoreline Blvd",
+            infoText = null,
+            isOngoing = true,
+            textLines = listOf("Amphitheatre Pkwy")
+        )
+        val parsedNotif = MapsNotificationParser.parse(currentRoadNotif)
+        assertNotNull(parsedNotif)
+        assertEquals(null, parsedNotif!!.destination)
+        assertEquals("3:29 AM", parsedNotif.eta)
+
+        val originOnlyUi = listOf(
+            MapsUiNode("com.google.android.apps.maps:id/directions_endpoint_textbox", "Amphitheatre Pkwy", "Start location Amphitheatre Pkwy"),
+            MapsUiNode(null, "12 min (4.2 km)", null),
+            MapsUiNode(null, "Start", "Start navigation")
+        )
+        val parsedUi = MapsUiParser.parse(originOnlyUi)
+        assertNotNull(parsedUi)
+        assertEquals(null, parsedUi!!.destination)
+    }
 }
