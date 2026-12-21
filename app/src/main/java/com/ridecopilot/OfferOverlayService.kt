@@ -86,7 +86,7 @@ class OfferOverlayService : Service() {
             else -> {
                 val pLower = platform.lowercase()
                 if (pLower.isNotBlank()) {
-                    pLower in parserCfg.tuning.bottomOverlayPlatforms
+                    parserCfg.tuning.bottomOverlayPlatforms.any { pLower.contains(it) }
                 } else {
                     parserCfg.tuning.bottomOverlayPlatforms.any { headline.contains(it, ignoreCase = true) }
                 }

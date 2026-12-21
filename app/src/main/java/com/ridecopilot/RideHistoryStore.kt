@@ -191,6 +191,41 @@ class RideHistoryStore(context: Context) {
         saveAll(list)
     }
 
+    fun computeTodayStats(): RideDashboardStats = computeStats(getAll(), startOfTodayMs())
+
+    fun exportCsvToFile(context: Context): java.io.File {
+        val dir = java.io.File(context.cacheDir, "exports").apply { mkdirs() }
+        val file = java.io.File(dir, "tafer_rides.csv")
+        val sb = StringBuilder()
+        sb.appendLine("timestamp,platform,verdict,accepted,currency,gross_fare,net_profit,total_km,net_per_km,pickup,drop,maps_dest,dest_to_pickup_km,filter_note")
+        val isoFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+        for (e in getAll()) {
+            val ts = Instant.ofEpochMilli(e.timestampMs).atZone(ZoneId.systemDefault()).format(isoFmt)
+            sb.append(csvEscape(ts)).append(',')
+                .append(csvEscape(e.platform)).append(',')
+                .append(csvEscape(e.verdict)).append(',')
+                .append(e.accepted).append(',')
+                .append(csvEscape(e.currencySymbol)).append(',')
+                .append(String.format(java.util.Locale.US, "%.2f", e.grossFare)).append(',')
+                .append(String.format(java.util.Locale.US, "%.2f", e.netProfit)).append(',')
+                .append(String.format(java.util.Locale.US, "%.2f", e.totalKm)).append(',')
+                .append(String.format(java.util.Locale.US, "%.2f", e.netPerKm)).append(',')
+                .append(csvEscape(e.pickupLocation)).append(',')
+                .append(csvEscape(e.dropLocation)).append(',')
+                .append(csvEscape(e.mapsDestination)).append(',')
+                .append(e.destToPickupKm?.let { String.format(java.util.Locale.US, "%.2f", it) } ?: "").append(',')
+                .appendLine(csvEscape(e.filterNote))
+        }
+        file.writeText(sb.toString(), Charsets.UTF_8)
+        return file
+    }
+
+    private fun csvEscape(raw: String): String {
+        if (raw.isEmpty()) return ""
+        val needsQuotes = raw.contains(',') || raw.contains('"') || raw.contains('\n') || raw.contains('\r')
+        return if (needsQuotes) "\"${raw.replace("\"", "\"\"")}\"" else raw
+    }
+
     fun clearAll() {
         prefs.edit().putString(KEY_HISTORY_JSON, "[]").apply()
     }

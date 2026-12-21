@@ -831,4 +831,299 @@ class RideOfferAndCalculatorTest {
         assertTrue(decoded.includedLogs)
         assertTrue(decoded.delivered)
     }
+
+    @Test
+    fun parsesSwiggySingleMultiAndInstamartOrders() {
+        val singleLines = listOf(
+            "Reject ×",
+            "Estimated Earning",
+            "₹100",
+            "INCLUDES",
+            "₹75 Surge",
+            "Time: 13 mins",
+            "Distance: 3.11 kms",
+            "Pickup food",
+            "Shree Balaji Family Dhaba",
+            "Accept order"
+        )
+        val single = RideOfferParser.parse("in.swiggy.deliveryapp", singleLines, ParserConfig.DEFAULT)
+        assertNotNull(single)
+        assertEquals("Swiggy", single!!.platform)
+        assertEquals(OfferCategory.FOOD_DELIVERY, single.category)
+        assertEquals(100.0, single.fareAmount, 0.01) // Surge is included, must NOT become 175
+        assertEquals(3.11, single.tripKm, 0.01)
+        assertEquals(13, single.durationMin)
+        assertEquals("Shree Balaji Family Dhaba", single.pickupLocation)
+        assertFalse(single.isBatched)
+
+        val multiLines = listOf(
+            "+ 2 pickups +",
+            "2 PICKUP EARNINGS",
+            "₹130",
+            "31 mins • 10.16 kms",
+            "2 PICKUP DETAILS",
+            "LunchBox - Meals and Thalis",
+            "Accept order"
+        )
+        val multi = RideOfferParser.parse("in.swiggy.deliveryapp", multiLines, ParserConfig.DEFAULT)
+        assertNotNull(multi)
+        assertEquals(130.0, multi!!.fareAmount, 0.01)
+        assertEquals(10.16, multi.tripKm, 0.01)
+        assertEquals(31, multi.durationMin)
+        assertTrue(multi.isBatched)
+
+        val instamartLines = listOf(
+            "Instamart Order",
+            "ESTIMATED EARNING",
+            "₹50 - ₹50",
+            "Time: 6 mins",
+            "Distance: 1.05 kms",
+            "Pickup order",
+            "Instamart",
+            "Accept order"
+        )
+        val insta = RideOfferParser.parse("in.swiggy.deliveryapp", instamartLines, ParserConfig.DEFAULT)
+        assertNotNull(insta)
+        assertEquals(OfferCategory.GROCERY, insta!!.category)
+        assertEquals(50.0, insta.fareAmount, 0.01)
+        assertEquals(1.05, insta.tripKm, 0.01)
+    }
+
+    @Test
+    fun parsesZomatoShadowfaxAndLoadShareOrdersAccurately() {
+        val zomatoLines = listOf(
+            "× Deny",
+            "New order!",
+            "Expected earnings",
+            "₹49.9",
+            "Pickup: 2.66 km | Drop: 4.54 km",
+            "PICK UP",
+            "Fresh Box",
+            "3rd Floor, Np Tower, Colony More, Kankarbagh, Patna",
+            "6 mins away",
+            "Accept order"
+        )
+        val zomato = RideOfferParser.parse("com.zomato.delivery", zomatoLines, ParserConfig.DEFAULT)
+        assertNotNull(zomato)
+        assertEquals("Zomato", zomato!!.platform)
+        assertEquals(OfferCategory.FOOD_DELIVERY, zomato.category)
+        assertEquals(49.9, zomato.fareAmount, 0.01)
+        assertEquals(2.66, zomato.pickupKm, 0.01)
+        assertEquals(4.54, zomato.tripKm, 0.01)
+        assertNull(zomato.durationMin) // "6 mins away" is pickup ETA only, NOT total trip duration
+        assertEquals(6, zomato.pickupEtaMin)
+        assertEquals("Fresh Box", zomato.pickupLocation)
+
+        val shadowfaxLines = listOf(
+            "₹47",
+            "Prepaid",
+            "Pickup: 1.9 km",
+            "High Wait Time",
+            "Wazwan Legacy (Toing): Shop No 1 Below Golds gym, Mohali",
+            "Drop: 4.7 km",
+            "Greater Mohali",
+            "Accept Order"
+        )
+        val sfx = RideOfferParser.parse("com.shadowfax.partner", shadowfaxLines, ParserConfig.DEFAULT)
+        assertNotNull(sfx)
+        assertEquals("Shadowfax", sfx!!.platform)
+        assertEquals(47.0, sfx.fareAmount, 0.01)
+        assertEquals(1.9, sfx.pickupKm, 0.01)
+        assertEquals(4.7, sfx.tripKm, 0.01)
+        assertTrue(sfx.isHighWaitTime)
+        assertFalse(sfx.isCod)
+        assertTrue(sfx.pickupLocation!!.contains("Wazwan Legacy"))
+
+        val loadShareCard1 = listOf(
+            "₹44 + ₹15",
+            "Sinthi",
+            "2.8 km",
+            "MBA chaiwala (Gupta Foodeez)",
+            "South Dumdum & Baguihati",
+            "3.2 km",
+            "Df Block",
+            "Choose Order"
+        )
+        val loadShareCard2 = listOf(
+            "₹62 + ₹15",
+            "Barabazaar",
+            "3.3 km",
+            "Truth Bowl",
+            "Salt Lake",
+            "5.0 km",
+            "Choose Order"
+        )
+        val ls = RideOfferParser.parseBestCard(
+            "com.loadshare.deliveryapp",
+            listOf(loadShareCard1, loadShareCard2),
+            ParserConfig.DEFAULT
+        )
+        assertNotNull(ls)
+        assertEquals("LoadShare", ls!!.platform)
+        assertEquals(59.0, ls.fareAmount, 0.01) // 44 + 15 summed
+        assertEquals(2.8, ls.pickupKm, 0.01)
+        assertEquals(3.2, ls.tripKm, 0.01)
+    }
+
+    @Test
+    fun distinguishesRapidoOwnlyDeliveryParcelAndBikeAndEvaluatesDeliveryRules() {
+        val rapidoDeliveryLines = listOf(
+            "Delivery",
+            "₹33 + ₹7 (Rapido)",
+            "3 Km",
+            "Charminar Chowmahalla Palace - KFC, Punch Mohalla, Hyderabad",
+            "2.3 Km",
+            "Falaknuma - Quadri Chaman Road, Hyderabad",
+            "Customer added ₹5 extra",
+            "Accept"
+        )
+        val ownly = RideOfferParser.parse("com.rapido.captain", rapidoDeliveryLines, ParserConfig.DEFAULT)
+        assertNotNull(ownly)
+        assertEquals("Rapido", ownly!!.platform)
+        assertEquals(OfferCategory.FOOD_DELIVERY, ownly.category)
+        assertEquals(45.0, ownly.fareAmount, 0.01) // 33 + 7 + 5 extra
+        assertEquals(3.0, ownly.pickupKm, 0.01)
+        assertEquals(2.3, ownly.tripKm, 0.01)
+
+        val rapidoBikeLines = listOf(
+            "Bike",
+            "₹29 (Cash)",
+            "0.8 Km",
+            "Indiranagar Metro, Bengaluru",
+            "2.4 Km",
+            "Koramangala 4th Block, Bengaluru",
+            "Customer added ₹40 TIP",
+            "Accept"
+        )
+        val bike = RideOfferParser.parse("com.rapido.captain", rapidoBikeLines, ParserConfig.DEFAULT)
+        assertNotNull(bike)
+        assertEquals(OfferCategory.RIDE, bike!!.category)
+        assertEquals(69.0, bike.fareAmount, 0.01) // 29 + 40 TIP
+
+        // Work mode filtering
+        assertTrue(OfferDispatcher.matchesWorkMode(ConfigStore.WORK_MODE_AUTO, OfferCategory.FOOD_DELIVERY))
+        assertTrue(OfferDispatcher.matchesWorkMode(ConfigStore.WORK_MODE_AUTO, OfferCategory.RIDE))
+        assertTrue(OfferDispatcher.matchesWorkMode(ConfigStore.WORK_MODE_DELIVERY, OfferCategory.FOOD_DELIVERY))
+        assertFalse(OfferDispatcher.matchesWorkMode(ConfigStore.WORK_MODE_DELIVERY, OfferCategory.RIDE))
+        assertTrue(OfferDispatcher.matchesWorkMode(ConfigStore.WORK_MODE_RIDE, OfferCategory.RIDE))
+        assertFalse(OfferDispatcher.matchesWorkMode(ConfigStore.WORK_MODE_RIDE, OfferCategory.FOOD_DELIVERY))
+
+        // Delivery calculator: 0% commission + avgWaitMin applied + headline shows "Rapido Delivery"
+        val deliverySettings = CopilotSettings(
+            currencySymbol = "₹",
+            fuelCostPerKm = 2.0,
+            commissionPercent = 0.0,
+            minNetPerKm = 6.0,
+            maxDetourKm = 2.0,
+            targetDestination = "",
+            targetPoint = null,
+            minNetPerHour = 60.0,
+            maxPickupKm = 3.5,
+            maxTripKm = 12.0,
+            maxDurationMin = 45,
+            avgWaitMin = 8
+        )
+        val eval = RouteAndProfitCalculator.evaluate(ownly, deliverySettings, null, null)
+        assertEquals("Rapido Delivery", eval.platform)
+        assertEquals(0.0, eval.commissionAmount, 0.01)
+        assertTrue((eval.estimatedMinutes ?: 0) >= 15) // includes estimated drive + 8m restaurant wait
+        assertEquals(DecisionVerdict.ACCEPT, eval.verdict)
+    }
+
+    @Test
+    fun enforcesGoToZonesLongTripBypassBlockedZonesBoostAndPaymentFilters() {
+        val baseOffer = ParsedRideOffer(
+            platform = "Rapido",
+            fareAmount = 260.0,
+            currencySymbol = "₹",
+            pickupKm = 1.0,
+            tripKm = 8.0,
+            pickupLocation = "Indiranagar",
+            dropLocation = "Whitefield",
+            isBoost = false,
+            paymentMode = "CASH"
+        )
+        val baseSettings = CopilotSettings(
+            currencySymbol = "₹",
+            fuelCostPerKm = 3.5,
+            commissionPercent = 20.0,
+            minNetPerKm = 14.0,
+            maxDetourKm = 3.0,
+            targetDestination = "",
+            targetPoint = null
+        )
+
+        // 1. Go-To zone mismatch declines, matching drop accepts
+        val goToSettings = baseSettings.copy(goToKeywords = listOf("Koramangala", "HSR"))
+        val miss = RouteAndProfitCalculator.evaluate(baseOffer, goToSettings, null, null)
+        assertEquals(DecisionVerdict.DECLINE, miss.verdict)
+        assertTrue(miss.filterReason!!.contains("Go-To"))
+
+        val hit = RouteAndProfitCalculator.evaluate(
+            baseOffer.copy(dropLocation = "Koramangala 4th Block"),
+            goToSettings,
+            null,
+            null
+        )
+        assertEquals(DecisionVerdict.ACCEPT, hit.verdict)
+
+        // 2. Go-To long-trip bypass allows long profitable trip in any direction
+        val bypassSettings = goToSettings.copy(goToAnyAfterKm = 12.0)
+        val longTrip = RouteAndProfitCalculator.evaluate(
+            baseOffer.copy(fareAmount = 480.0, tripKm = 14.0, dropLocation = "Airport"),
+            bypassSettings,
+            null,
+            null
+        )
+        assertEquals(DecisionVerdict.ACCEPT, longTrip.verdict)
+
+        // 3. Blocked pickup and blocked drop zones decline
+        val blockedDrop = RouteAndProfitCalculator.evaluate(
+            baseOffer,
+            baseSettings.copy(blockedDropWords = listOf("Whitefield")),
+            null,
+            null
+        )
+        assertEquals(DecisionVerdict.DECLINE, blockedDrop.verdict)
+        assertTrue(blockedDrop.filterReason!!.contains("Blocked drop"))
+
+        val blockedPickup = RouteAndProfitCalculator.evaluate(
+            baseOffer,
+            baseSettings.copy(blockedPickupWords = listOf("Indiranagar")),
+            null,
+            null
+        )
+        assertEquals(DecisionVerdict.DECLINE, blockedPickup.verdict)
+        assertTrue(blockedPickup.filterReason!!.contains("Blocked pickup"))
+
+        // 4. Boost / Saver filter & Payment mode filter & Min/Max fare
+        val boostLines = listOf("Rapido Bike Saver", "₹180", "1.0 km away", "5.0 km", "Cash", "Accept")
+        val boostOffer = RideOfferParser.parse("com.rapido.captain", boostLines, ParserConfig.DEFAULT)!!
+        assertTrue(boostOffer.isBoost)
+        assertEquals("CASH", boostOffer.paymentMode)
+
+        val boostDeclined = RouteAndProfitCalculator.evaluate(
+            boostOffer,
+            baseSettings.copy(acceptBoostOffers = false),
+            null,
+            null
+        )
+        assertEquals(DecisionVerdict.DECLINE, boostDeclined.verdict)
+
+        val onlineOnlyDeclined = RouteAndProfitCalculator.evaluate(
+            boostOffer,
+            baseSettings.copy(paymentFilterMode = ConfigStore.PAYMENT_FILTER_ONLINE_ONLY),
+            null,
+            null
+        )
+        assertEquals(DecisionVerdict.DECLINE, onlineOnlyDeclined.verdict)
+
+        val minFareDeclined = RouteAndProfitCalculator.evaluate(
+            baseOffer,
+            baseSettings.copy(minFareAmount = 300.0),
+            null,
+            null
+        )
+        assertEquals(DecisionVerdict.DECLINE, minFareDeclined.verdict)
+    }
 }

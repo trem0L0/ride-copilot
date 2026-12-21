@@ -1,5 +1,15 @@
 package com.ridecopilot
 
+enum class OfferCategory {
+    RIDE,
+    FOOD_DELIVERY,
+    PARCEL,
+    GROCERY;
+
+    val isDelivery: Boolean
+        get() = this != RIDE
+}
+
 data class ParsedRideOffer(
     val platform: String,
     val fareAmount: Double,
@@ -8,7 +18,15 @@ data class ParsedRideOffer(
     val tripKm: Double,
     val pickupLocation: String?,
     val dropLocation: String?,
-    val durationMin: Int? = null
+    val durationMin: Int? = null,
+    val category: OfferCategory = OfferCategory.RIDE,
+    val pickupEtaMin: Int? = null,
+    val isBatched: Boolean = false,
+    val isHighWaitTime: Boolean = false,
+    val isCod: Boolean = false,
+    val extraTipAmount: Double = 0.0,
+    val isBoost: Boolean = false,
+    val paymentMode: String? = null
 )
 
 data class OfferParseDiagnosis(
@@ -43,9 +61,9 @@ object RideOfferParser {
             return OfferParseDiagnosis(null, "no_trigger_word", emptyList(), null, emptyList())
         }
 
-        val farePair = extractFare(cleaned, parserConfig)
+        val fareResult = extractFare(cleaned, parserConfig)
         val distancesKm = extractDistancesKm(cleaned, parserConfig)
-        if (farePair == null) {
+        if (fareResult == null) {
             return OfferParseDiagnosis(
                 offer = null,
                 failReason = "no_fare_matched",
@@ -55,7 +73,8 @@ object RideOfferParser {
             )
         }
 
-        val (fare, symbol) = farePair
+        val fare = fareResult.totalFare
+        val symbol = fareResult.symbol
         val pickupKm: Double
         val tripKm: Double
         when {
@@ -79,7 +98,27 @@ object RideOfferParser {
         }
 
         val (pickupLoc, dropLoc) = extractLocations(cleaned, parserConfig)
-        val durationMin = extractDurationMinutes(cleaned)
+        val (durationMin, pickupEtaMin) = extractDurationAndPickupEta(cleaned)
+        val category = detectOfferCategory(packageName, cleaned, joinedLower, parserConfig)
+        val isBatched = joinedLower.contains("2 pickup") ||
+            joinedLower.contains("3 pickup") ||
+            joinedLower.contains("multi-order") ||
+            joinedLower.contains("multi order") ||
+            joinedLower.contains("batched")
+        val isHighWaitTime = joinedLower.contains("high wait time") ||
+            joinedLower.contains("long wait")
+        val isCod = cleaned.any { it.equals("cod", ignoreCase = true) } ||
+            joinedLower.contains("cash on delivery") ||
+            joinedLower.contains("cash to collect")
+        val isBoost = Regex("\\b(bike\\s+saver|bike\\s+boost|saver|boost)\\b", RegexOption.IGNORE_CASE)
+            .containsMatchIn(joinedLower)
+        val hasCash = isCod || Regex("\\b(cash|cash\\s+payment)\\b", RegexOption.IGNORE_CASE).containsMatchIn(joinedLower)
+        val hasOnline = Regex("\\b(upi|online|prepaid|wallet|online\\s+payment)\\b", RegexOption.IGNORE_CASE).containsMatchIn(joinedLower)
+        val paymentMode = when {
+            hasCash && !hasOnline -> "CASH"
+            hasOnline && !hasCash -> "ONLINE"
+            else -> null
+        }
 
         val parsed = ParsedRideOffer(
             platform = parserConfig.resolvePlatformName(packageName),
@@ -89,7 +128,15 @@ object RideOfferParser {
             tripKm = tripKm,
             pickupLocation = pickupLoc,
             dropLocation = dropLoc,
-            durationMin = durationMin
+            durationMin = durationMin,
+            category = category,
+            pickupEtaMin = pickupEtaMin,
+            isBatched = isBatched,
+            isHighWaitTime = isHighWaitTime,
+            isCod = isCod,
+            extraTipAmount = fareResult.extraTip,
+            isBoost = isBoost,
+            paymentMode = paymentMode
         )
         return OfferParseDiagnosis(
             offer = parsed,
@@ -100,6 +147,23 @@ object RideOfferParser {
         )
     }
 
+    /**
+     * When a screen shows multiple offer cards simultaneously (e.g., LoadShare "Orders Near You"
+     * or Rapido multi-order queue), parse each card in isolation and return the top valid card
+     * so fares and distances never bleed across cards.
+     */
+    fun parseBestCard(
+        packageName: String,
+        cardLineGroups: List<List<String>>,
+        parserConfig: ParserConfig = ParserConfig.DEFAULT
+    ): ParsedRideOffer? {
+        for (cardLines in cardLineGroups) {
+            val parsed = parse(packageName, cardLines, parserConfig)
+            if (parsed != null) return parsed
+        }
+        return null
+    }
+
     fun normalizeForUnparsedSignature(packageName: String, lines: List<String>): Int {
         val skeleton = lines.take(15).joinToString("|") { line ->
             line.lowercase().replace(Regex("\\d+"), "#").trim()
@@ -107,20 +171,81 @@ object RideOfferParser {
         return "$packageName|$skeleton".hashCode()
     }
 
-    private fun extractFare(lines: List<String>, cfg: ParserConfig): Pair<Double, String>? {
+    private data class FareExtraction(
+        val totalFare: Double,
+        val symbol: String,
+        val extraTip: Double = 0.0
+    )
+
+    private val PLUS_BONUS_FARE_REGEX = Regex(
+        """(?i)(₹|rs\.?|inr|rm|s\$|sgd|thb|฿|php|₱|rp|idr|\$|€|£)\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:[.,]\d{1,3})?)\s*\+\s*(?:₹|rs\.?|inr|rm|s\$|sgd|thb|฿|php|₱|rp|idr|\$|€|£)?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:[.,]\d{1,3})?)"""
+    )
+    private val EXTRA_TIP_BANNER_REGEX = Regex(
+        """(?i)(?:customer\s+added|extra)\s*(₹|rs\.?|inr|\$|€|£)\s*(\d+(?:[.,]\d{1,2})?)"""
+    )
+
+    private fun extractFare(lines: List<String>, cfg: ParserConfig): FareExtraction? {
+        var baseFare: Double? = null
+        var bonusOnBaseLine = 0.0
+        var symbol: String? = null
+        var extraTip = 0.0
+
         for (line in lines) {
-            cfg.prefixFareRegex.find(line)?.let { match ->
-                val rawSymbol = normalizeCurrency(match.groupValues[1])
-                val num = parseAmount(match.groupValues[2])
-                if (num != null && num >= 2.0) return num to rawSymbol
+            val lower = line.lowercase()
+            if (lower.contains("surge") || lower.contains("includes") || lower.contains("0% tax")) {
+                continue
             }
-            cfg.suffixFareRegex.find(line)?.let { match ->
-                val num = parseAmount(match.groupValues[1])
-                val rawSymbol = normalizeCurrency(match.groupValues[2])
-                if (num != null && num >= 2.0) return num to rawSymbol
+            val tipMatch = EXTRA_TIP_BANNER_REGEX.find(line)
+            if (tipMatch != null) {
+                val tipVal = parseAmount(tipMatch.groupValues[2])
+                if (tipVal != null && tipVal > 0.0) {
+                    extraTip = maxOf(extraTip, tipVal)
+                }
+                continue
+            }
+            if (baseFare == null) {
+                PLUS_BONUS_FARE_REGEX.find(line)?.let { plusMatch ->
+                    val rawSym = normalizeCurrency(plusMatch.groupValues[1])
+                    val base = parseAmount(plusMatch.groupValues[2])
+                    val bonus = parseAmount(plusMatch.groupValues[3])
+                    if (base != null && base >= 2.0 && bonus != null && bonus >= 0.0) {
+                        baseFare = base + bonus
+                        bonusOnBaseLine = bonus
+                        symbol = rawSym
+                    }
+                }
+            }
+            if (baseFare == null) {
+                cfg.prefixFareRegex.find(line)?.let { match ->
+                    val rawSymbol = normalizeCurrency(match.groupValues[1])
+                    val num = parseAmount(match.groupValues[2])
+                    if (num != null && num >= 2.0) {
+                        baseFare = num
+                        symbol = rawSymbol
+                    }
+                }
+            }
+            if (baseFare == null) {
+                cfg.suffixFareRegex.find(line)?.let { match ->
+                    val num = parseAmount(match.groupValues[1])
+                    val rawSymbol = normalizeCurrency(match.groupValues[2])
+                    if (num != null && num >= 2.0) {
+                        baseFare = num
+                        symbol = rawSymbol
+                    }
+                }
             }
         }
-        return null
+
+        val resolvedBase = baseFare ?: return null
+        val resolvedSym = symbol ?: "₹"
+        // Avoid double counting if the tip banner repeats the exact bonus already summed in `base + bonus`
+        val tipToAdd = if (extraTip > 0.0 && kotlin.math.abs(extraTip - bonusOnBaseLine) > 0.01) extraTip else 0.0
+        return FareExtraction(
+            totalFare = resolvedBase + tipToAdd,
+            symbol = resolvedSym,
+            extraTip = extraTip
+        )
     }
 
     private fun parseAmount(raw: String): Double? {
@@ -170,29 +295,77 @@ object RideOfferParser {
     }
 
     private val DURATION_HR_MIN_REGEX = Regex("""(?i)(\d{1,2})\s*(?:h|hrs?|heures?)\s*(?:(\d{1,2})\s*(?:mins?|minutes?|m)?)?\b""")
+    private val DURATION_AWAY_REGEX = Regex("""(?i)(\d{1,3})\s*(?:mins?|minutes?)\s+away\b""")
     private val DURATION_REGEX = Regex("""(?i)(\d{1,3})\s*(?:mins?|minutes?)\b""")
 
-    private fun extractDurationMinutes(lines: List<String>): Int? {
-        val found = mutableListOf<Int>()
+    private fun extractDurationAndPickupEta(lines: List<String>): Pair<Int?, Int?> {
+        val tripDurations = mutableListOf<Int>()
+        var pickupEta: Int? = null
         for (line in lines) {
             var remaining = line
-            DURATION_HR_MIN_REGEX.findAll(line).forEach { match ->
+            DURATION_AWAY_REGEX.findAll(line).forEach { match ->
+                val mins = match.groupValues[1].toIntOrNull()
+                if (mins != null && mins in 1..120 && pickupEta == null) {
+                    pickupEta = mins
+                }
+                remaining = remaining.replace(match.value, " ")
+            }
+            DURATION_HR_MIN_REGEX.findAll(remaining).forEach { match ->
                 val hrs = match.groupValues[1].toIntOrNull() ?: 0
                 val mins = match.groupValues.getOrNull(2)?.toIntOrNull() ?: 0
                 val total = hrs * 60 + mins
-                if (total in 1..360) found.add(total)
+                if (total in 1..360) tripDurations.add(total)
                 remaining = remaining.replace(match.value, " ")
             }
             for (match in DURATION_REGEX.findAll(remaining)) {
                 val mins = match.groupValues[1].toIntOrNull() ?: continue
-                if (mins in 1..240) found.add(mins)
+                if (mins in 1..240) tripDurations.add(mins)
             }
         }
-        return when {
-            found.isEmpty() -> null
-            found.size == 1 -> found[0]
-            else -> (found[0] + found[1]).coerceAtMost(360)
+        val totalDuration = when {
+            tripDurations.size >= 2 -> (tripDurations[0] + tripDurations[1]).coerceAtMost(360)
+            tripDurations.size == 1 && pickupEta != null -> (pickupEta!! + tripDurations[0]).coerceAtMost(360)
+            tripDurations.size == 1 -> tripDurations[0]
+            else -> null
         }
+        return totalDuration to pickupEta
+    }
+
+    private fun detectOfferCategory(
+        packageName: String,
+        lines: List<String>,
+        joinedLower: String,
+        cfg: ParserConfig
+    ): OfferCategory {
+        val pkgLower = packageName.lowercase()
+        if (pkgLower.contains("blinkit") || pkgLower.contains("zepto") || joinedLower.contains("instamart")) {
+            return OfferCategory.GROCERY
+        }
+        val hasParcelPill = lines.any { it.equals("parcel", ignoreCase = true) }
+        if (hasParcelPill || pkgLower.contains("porter")) {
+            return OfferCategory.PARCEL
+        }
+        if (cfg.isDeliveryPackage(packageName)) {
+            return OfferCategory.FOOD_DELIVERY
+        }
+        if (pkgLower.contains("rapido")) {
+            val hasDeliveryPill = lines.any {
+                it.equals("delivery", ignoreCase = true) ||
+                    it.equals("ownly", ignoreCase = true) ||
+                    it.equals("food", ignoreCase = true) ||
+                    it.equals("food delivery", ignoreCase = true)
+            }
+            val hasRidePill = lines.any {
+                it.equals("bike", ignoreCase = true) ||
+                    it.equals("bike boost", ignoreCase = true) ||
+                    it.equals("auto", ignoreCase = true) ||
+                    it.equals("cab", ignoreCase = true)
+            }
+            if (hasDeliveryPill && !hasRidePill) {
+                return OfferCategory.FOOD_DELIVERY
+            }
+        }
+        return OfferCategory.RIDE
     }
 
     private val RAPIDO_ZONE_PREFIX = Regex("""^[A-Za-z0-9 .]+_[A-Z]{2,4}\s*[-–:]\s*""")
@@ -216,18 +389,27 @@ object RideOfferParser {
             val line = lines[i]
             val lower = line.lowercase().trim()
             when {
-                lower == "pickup" || lower == "pick-up" || lower == "pickup:" || lower == "pick-up:" -> {
+                lower == "pickup" || lower == "pick-up" || lower == "pick up" ||
+                    lower == "pickup:" || lower == "pick-up:" ||
+                    lower == "pickup food" || lower == "pickup order" ||
+                    lower == "2 pickup details" -> {
                     nextRole = "pickup"
                 }
                 lower == "drop" || lower == "drop-off" || lower == "dropoff" || lower == "drop:" || lower == "drop-off:" || lower == "dropoff:" -> {
                     nextRole = "drop"
                 }
                 lower.startsWith("pickup:") || lower.startsWith("pick-up:") -> {
-                    pickup = cleanAddressForGeocoding(line.substringAfter(":")).takeIf { it.isNotEmpty() }
+                    val after = cleanAddressForGeocoding(line.substringAfter(":"))
+                    if (looksLikeAddressLine(after, cfg)) {
+                        pickup = after
+                    }
                     nextRole = null
                 }
                 lower.startsWith("drop:") || lower.startsWith("drop-off:") || lower.startsWith("dropoff:") || lower.startsWith("to:") -> {
-                    drop = cleanAddressForGeocoding(line.substringAfter(":")).takeIf { it.isNotEmpty() }
+                    val after = cleanAddressForGeocoding(line.substringAfter(":"))
+                    if (looksLikeAddressLine(after, cfg)) {
+                        drop = after
+                    }
                     nextRole = null
                 }
                 looksLikeAddressLine(line, cfg) -> {

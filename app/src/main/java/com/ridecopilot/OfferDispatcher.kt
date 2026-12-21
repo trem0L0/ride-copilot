@@ -25,7 +25,7 @@ object OfferDispatcher {
     ) {
         val appCtx = context.applicationContext
         val config = ConfigStore(appCtx)
-        if (!config.copilotEnabled) return
+        if (!config.copilotEnabled || config.isPausedNow()) return
 
         val cleaned = lines.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         if (cleaned.isEmpty()) return
@@ -49,6 +49,11 @@ object OfferDispatcher {
                     diagnosis = diagnosis
                 )
             }
+            return
+        }
+
+        if (!matchesWorkMode(config.workMode, offer.category)) {
+            config.appendDebugCapture("$sourceLabel (skipped:${config.workMode}/${offer.category.name})", packageName, cleaned)
             return
         }
 
@@ -97,7 +102,8 @@ object OfferDispatcher {
                     config = config,
                     parserConfig = parserConfig,
                     targetPoint = targetPoint,
-                    currencyOverride = offer.currencySymbol ?: config.currencySymbol
+                    currencyOverride = offer.currencySymbol ?: config.currencySymbol,
+                    isDelivery = offer.category.isDelivery
                 )
 
                 val eval = RouteAndProfitCalculator.evaluate(offer, settings, currentPoint, pickupPoint)
@@ -251,6 +257,12 @@ object OfferDispatcher {
     fun matchesAlertFilter(mode: String, verdict: DecisionVerdict): Boolean = when (mode) {
         "GREEN_ONLY" -> verdict == DecisionVerdict.ACCEPT
         "GOOD_ONLY" -> verdict != DecisionVerdict.DECLINE
+        else -> true
+    }
+
+    fun matchesWorkMode(workMode: String, category: OfferCategory): Boolean = when (workMode.uppercase()) {
+        ConfigStore.WORK_MODE_DELIVERY -> category.isDelivery
+        ConfigStore.WORK_MODE_RIDE -> !category.isDelivery
         else -> true
     }
 }

@@ -9,6 +9,31 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <queries>
+        <package android:name="com.ubercab.driver" />
+        <package android:name="com.ubercab.partner" />
+        <package android:name="com.rapido.captain" />
+        <package android:name="com.rapido.rider" />
+        <package android:name="com.olacabs.driver" />
+        <package android:name="com.olacabs.oladriver" />
+        <package android:name="com.grabtaxi.driver2" />
+        <package android:name="sinet.startup.inDriver" />
+        <package android:name="in.juspay.nammayatri.partner" />
+        <package android:name="in.swiggy.deliveryapp" />
+        <package android:name="com.zomato.delivery" />
+        <package android:name="com.shadowfax.partner" />
+        <package android:name="com.loadshare.deliveryapp" />
+        <package android:name="com.blinkit.delivery" />
+        <package android:name="com.zepto.rider" />
+        <package android:name="in.porter.partner" />
+        <package android:name="com.theporter.android.driverapp" />
+        <package android:name="com.eatclub.delivery" />
+    </queries>
 
     <application
         android:name=".TaferApplication"
@@ -72,6 +97,24 @@
         <service
             android:name=".OfferOverlayService"
             android:exported="false" />
+
+        <service
+            android:name=".BubbleService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the driver destination copilot running reliably and shows its quick status bubble while driving." />
+        </service>
+
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".ConfigSyncJobService"

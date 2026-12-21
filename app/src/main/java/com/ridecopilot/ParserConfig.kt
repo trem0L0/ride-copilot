@@ -120,7 +120,13 @@ data class RemoteDefaultSettings(
     val maxPickupKm: Double? = null,
     val maxTripKm: Double? = null,
     val maxDurationMin: Int? = null,
-    val maxExtraTargetMin: Int? = null
+    val maxExtraTargetMin: Int? = null,
+    val deliveryCommissionPercent: Double? = null,
+    val deliveryMinNetPerKm: Double? = null,
+    val deliveryMinNetPerHour: Double? = null,
+    val deliveryMaxPickupKm: Double? = null,
+    val deliveryMaxTripKm: Double? = null,
+    val deliveryAvgWaitMin: Int? = null
 )
 
 data class AppTuningConfig(
@@ -132,7 +138,7 @@ data class AppTuningConfig(
     val maybeHourlyRatio: Double = 0.75,
     val maybeDetourMultiplier: Double = 1.8,
     val tomtomDeclineMultiplier: Double = 1.4,
-    val bottomOverlayPlatforms: Set<String> = setOf("rapido"),
+    val bottomOverlayPlatforms: Set<String> = setOf("rapido", "shadowfax"),
     val remoteDefaults: RemoteDefaultSettings = RemoteDefaultSettings()
 )
 
@@ -238,8 +244,14 @@ data class ParserConfig(
     val telemetry: TelemetryConfig = TelemetryConfig(),
     val tuning: AppTuningConfig = AppTuningConfig(),
     val appUpdate: AppUpdateConfig = AppUpdateConfig(),
-    val feedbackChannel: FeedbackChannelConfig = FeedbackChannelConfig()
+    val feedbackChannel: FeedbackChannelConfig = FeedbackChannelConfig(),
+    val deliveryPackages: Set<String> = DEFAULT_DELIVERY_PACKAGES
 ) {
+    fun isDeliveryPackage(packageName: String): Boolean {
+        if (packageName in deliveryPackages) return true
+        val lower = packageName.lowercase()
+        return deliveryPackages.any { it.equals(lower, ignoreCase = true) }
+    }
     fun allConfiguredAnnouncements(): List<AnnouncementConfig> {
         val combined = buildList {
             addAll(announcements)
@@ -273,6 +285,17 @@ data class ParserConfig(
     companion object {
         const val GOOGLE_MAPS_PACKAGE = "com.google.android.apps.maps"
 
+        val DEFAULT_DELIVERY_PACKAGES: Set<String> = setOf(
+            "in.swiggy.deliveryapp",
+            "com.zomato.delivery",
+            "com.shadowfax.partner",
+            "com.loadshare.deliveryapp",
+            "com.blinkit.delivery",
+            "com.zepto.rider",
+            "in.porter.partner",
+            "com.eatclub.delivery"
+        )
+
         val DEFAULT_PLATFORM_NAMES: Map<String, String> = mapOf(
             "com.ubercab.driver" to "Uber",
             "com.rapido.captain" to "Rapido",
@@ -280,7 +303,15 @@ data class ParserConfig(
             "com.olacabs.driver" to "Ola",
             "com.grabtaxi.driver2" to "Grab",
             "sinet.startup.inDriver" to "inDrive",
-            "in.juspay.nammayatri.partner" to "Namma Yatri"
+            "in.juspay.nammayatri.partner" to "Namma Yatri",
+            "in.swiggy.deliveryapp" to "Swiggy",
+            "com.zomato.delivery" to "Zomato",
+            "com.shadowfax.partner" to "Shadowfax",
+            "com.loadshare.deliveryapp" to "LoadShare",
+            "com.blinkit.delivery" to "Blinkit",
+            "com.zepto.rider" to "Zepto",
+            "in.porter.partner" to "Porter",
+            "com.eatclub.delivery" to "EatClub"
         )
 
         private const val DEFAULT_PREFIX_FARE =
@@ -297,7 +328,10 @@ data class ParserConfig(
                 "accept", "accepter", "decline", "refuser", "pickup", "pick-up",
                 "drop", "drop-off", "dropoff", "away", "ride", "trip", "request", "new order",
                 "captain", "grabcar", "grabbike", "justgrab", "cash", "upi", "wallet",
-                "confirm", "exclusive", "cash payment", "bike saver", "bike boost", "moto", "uber go"
+                "confirm", "exclusive", "cash payment", "bike saver", "bike boost", "moto", "uber go",
+                "expected earnings", "estimated earning", "2 pickup", "orders near you",
+                "choose order", "accept order", "prepaid", "high wait time", "instamart",
+                "pickup food", "delivery", "parcel", "deny", "reject"
             ),
             ignoreUiLabels = listOf(
                 "accept", "accepter", "decline", "refuser", "min", "away",
@@ -307,11 +341,16 @@ data class ParserConfig(
                 "(cash)", "(upi)", "(online)",
                 "confirm", "exclusive", "cash payment", "online payment",
                 "bike saver", "uber go", "moto",
-                "pickup", "pick-up", "drop", "drop-off", "dropoff"
+                "pickup", "pick-up", "drop", "drop-off", "dropoff",
+                "new order", "new order!", "expected earnings", "estimated earning",
+                "2 pickup earnings", "2 pickup details", "pickup food", "pickup order",
+                "accept order", "choose order", "orders near you", "prepaid", "cod",
+                "high wait time", "includes", "surge", "instamart order", "deny", "reject", "help"
             ),
             prefixFareRegex = Regex(DEFAULT_PREFIX_FARE),
             suffixFareRegex = Regex(DEFAULT_SUFFIX_FARE),
-            distanceRegex = Regex(DEFAULT_DISTANCE)
+            distanceRegex = Regex(DEFAULT_DISTANCE),
+            deliveryPackages = DEFAULT_DELIVERY_PACKAGES
         )
 
         fun fromJson(jsonStr: String): ParserConfig? {
@@ -320,6 +359,8 @@ data class ParserConfig(
                 val version = obj.optString("config_version", "remote").trim().ifEmpty { "remote" }
                 val packages = obj.optJSONArray("driver_packages")?.toStringList()?.toSet()
                     ?.takeIf { it.isNotEmpty() } ?: DEFAULT.driverPackages
+                val deliveryPkgs = obj.optJSONArray("delivery_packages")?.toStringList()?.toSet()
+                    ?.takeIf { it.isNotEmpty() } ?: DEFAULT_DELIVERY_PACKAGES
 
                 val mergeTriggers = obj.optBoolean("merge_default_triggers", false)
                 val remoteTriggers = obj.optJSONArray("offer_trigger_words")?.toStringList()
@@ -456,14 +497,20 @@ data class ParserConfig(
                             maxPickupKm = defObj.optDoubleOrNull("max_pickup_km"),
                             maxTripKm = defObj.optDoubleOrNull("max_trip_km"),
                             maxDurationMin = defObj.optIntOrNull("max_duration_min"),
-                            maxExtraTargetMin = defObj.optIntOrNull("max_extra_target_min")
+                            maxExtraTargetMin = defObj.optIntOrNull("max_extra_target_min"),
+                            deliveryCommissionPercent = defObj.optDoubleOrNull("delivery_commission_pct"),
+                            deliveryMinNetPerKm = defObj.optDoubleOrNull("delivery_min_net_per_km"),
+                            deliveryMinNetPerHour = defObj.optDoubleOrNull("delivery_min_net_per_hour"),
+                            deliveryMaxPickupKm = defObj.optDoubleOrNull("delivery_max_pickup_km"),
+                            deliveryMaxTripKm = defObj.optDoubleOrNull("delivery_max_trip_km"),
+                            deliveryAvgWaitMin = defObj.optIntOrNull("delivery_avg_wait_min")
                         )
                     } else {
                         RemoteDefaultSettings()
                     }
                     val bottomPlats = tuningObj.optJSONArray("bottom_overlay_platforms")
                         ?.toStringList()?.map { it.lowercase() }?.toSet()
-                        ?: setOf("rapido")
+                        ?: setOf("rapido", "shadowfax")
                     AppTuningConfig(
                         configRefreshIntervalSec = tuningObj.optInt("config_refresh_interval_sec", 300).coerceIn(30, 7200),
                         foregroundRefreshIntervalSec = tuningObj.optInt("foreground_refresh_interval_sec", 60).coerceIn(15, 3600),
@@ -584,7 +631,8 @@ data class ParserConfig(
                     telemetry = telemetry,
                     tuning = tuning,
                     appUpdate = appUpdate,
-                    feedbackChannel = feedbackChannel
+                    feedbackChannel = feedbackChannel,
+                    deliveryPackages = deliveryPkgs
                 )
             }.getOrNull()
         }
@@ -651,6 +699,13 @@ data class ParserConfig(
                 packageName.contains("bolt", ignoreCase = true) -> "Bolt"
                 packageName.contains("heetch", ignoreCase = true) -> "Heetch"
                 packageName.contains("porter", ignoreCase = true) -> "Porter"
+                packageName.contains("swiggy", ignoreCase = true) -> "Swiggy"
+                packageName.contains("zomato", ignoreCase = true) -> "Zomato"
+                packageName.contains("shadowfax", ignoreCase = true) -> "Shadowfax"
+                packageName.contains("loadshare", ignoreCase = true) -> "LoadShare"
+                packageName.contains("blinkit", ignoreCase = true) -> "Blinkit"
+                packageName.contains("zepto", ignoreCase = true) -> "Zepto"
+                packageName.contains("eatclub", ignoreCase = true) -> "EatClub"
                 else -> packageName.substringAfterLast('.').replaceFirstChar { it.uppercase() }.ifBlank { "Ride" }
             }
         }

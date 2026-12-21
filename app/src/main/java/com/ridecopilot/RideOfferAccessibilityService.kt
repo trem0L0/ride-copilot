@@ -74,18 +74,27 @@ class RideOfferAccessibilityService : AccessibilityService() {
             }
 
             for ((pkg, root) in candidateRoots) {
-                val lines = mutableListOf<String>()
-                collectTextNodes(root, lines, depth = 0, maxNodes = MAX_OFFER_NODES, maxDepth = MAX_TREE_DEPTH)
-                if (lines.isNotEmpty()) {
-                    OfferDispatcher.processLines(applicationContext, "Overlay/App", pkg, lines)
-                    ActiveTripDestinationParser.parse(pkg, lines, activeConfig)?.let { activeTrip ->
-                        MapsDestinationTracker.onRideAcceptedDestination(
-                            context = applicationContext,
-                            platform = activeTrip.platform,
-                            destination = activeTrip.destination,
-                            channel = "active_trip_ui"
-                        )
+                val cardGroups = extractMultiCardLineGroups(root, activeConfig)
+                if (cardGroups.size >= 2) {
+                    val bestLines = cardGroups.firstOrNull { card ->
+                        RideOfferParser.parse(pkg, card, activeConfig) != null
+                    } ?: cardGroups.first()
+                    OfferDispatcher.processLines(applicationContext, "Overlay/Card", pkg, bestLines)
+                } else {
+                    val lines = mutableListOf<String>()
+                    collectTextNodes(root, lines, depth = 0, maxNodes = MAX_OFFER_NODES, maxDepth = MAX_TREE_DEPTH)
+                    if (lines.isNotEmpty()) {
+                        OfferDispatcher.processLines(applicationContext, "Overlay/App", pkg, lines)
+                        ActiveTripDestinationParser.parse(pkg, lines, activeConfig)?.let { activeTrip ->
+                            MapsDestinationTracker.onRideAcceptedDestination(
+                                context = applicationContext,
+                                platform = activeTrip.platform,
+                                destination = activeTrip.destination,
+                                channel = "active_trip_ui"
+                            )
+                        }
                     }
+                    OfferOcrFallback.tryFallbackIfNeeded(this, pkg, lines, activeConfig)
                 }
             }
         } catch (e: Exception) {
@@ -137,6 +146,70 @@ class RideOfferAccessibilityService : AccessibilityService() {
 
     override fun onInterrupt() {
         // Nothing to release
+    }
+
+    /**
+     * Isolates individual offer cards on multi-order queue screens (such as LoadShare "Orders Near You"
+     * and Rapido multi-order lists) by locating each Accept/Choose button and walking up to its
+     * card container so fares and distances from separate cards never mix.
+     */
+    private fun extractMultiCardLineGroups(
+        root: AccessibilityNodeInfo,
+        cfg: ParserConfig
+    ): List<List<String>> {
+        val actionButtons = mutableListOf<AccessibilityNodeInfo>()
+        findActionButtons(root, actionButtons, depth = 0, maxDepth = MAX_TREE_DEPTH)
+        if (actionButtons.size < 2) return emptyList()
+
+        val cardLineGroups = mutableListOf<List<String>>()
+        val seenSignatures = HashSet<String>()
+        for (btn in actionButtons.take(6)) {
+            var current = btn.parent
+            var bestCardLines: List<String>? = null
+            var hops = 0
+            while (current != null && hops < 5) {
+                val subButtons = mutableListOf<AccessibilityNodeInfo>()
+                findActionButtons(current, subButtons, depth = 0, maxDepth = 6)
+                if (subButtons.size > 1) break
+                val subLines = mutableListOf<String>()
+                collectTextNodes(current, subLines, depth = 0, maxNodes = 40, maxDepth = 8)
+                val hasFare = subLines.any { cfg.prefixFareRegex.containsMatchIn(it) || cfg.suffixFareRegex.containsMatchIn(it) }
+                val hasDist = subLines.any { cfg.distanceRegex.containsMatchIn(it) }
+                if (hasFare && hasDist) {
+                    bestCardLines = subLines
+                }
+                current = current.parent
+                hops++
+            }
+            if (bestCardLines != null) {
+                val sig = bestCardLines.take(8).joinToString("|")
+                if (seenSignatures.add(sig)) {
+                    cardLineGroups.add(bestCardLines)
+                }
+            }
+        }
+        return cardLineGroups
+    }
+
+    private fun findActionButtons(
+        node: AccessibilityNodeInfo?,
+        out: MutableList<AccessibilityNodeInfo>,
+        depth: Int,
+        maxDepth: Int
+    ) {
+        if (node == null || depth > maxDepth || out.size >= 8) return
+        runCatching {
+            val txt = node.text?.toString()?.trim()?.lowercase().orEmpty()
+            if (txt == "accept" || txt == "accept order" || txt == "choose order" || txt == "confirm") {
+                out.add(node)
+                return
+            }
+            val count = node.childCount
+            for (i in 0 until count) {
+                if (out.size >= 8) break
+                findActionButtons(node.getChild(i), out, depth + 1, maxDepth)
+            }
+        }
     }
 
     private fun collectTextNodes(

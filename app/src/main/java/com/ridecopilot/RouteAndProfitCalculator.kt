@@ -24,7 +24,16 @@ data class CopilotSettings(
     val maybePayRatio: Double = 0.72,
     val maybeHourlyRatio: Double = 0.75,
     val maybeDetourMultiplier: Double = 1.8,
-    val appLanguage: String = "en"
+    val appLanguage: String = "en",
+    val avgWaitMin: Int = 0,
+    val goToKeywords: List<String> = emptyList(),
+    val goToAnyAfterKm: Double = 0.0,
+    val blockedPickupWords: List<String> = emptyList(),
+    val blockedDropWords: List<String> = emptyList(),
+    val minFareAmount: Double = 0.0,
+    val maxFareAmount: Double = 0.0,
+    val acceptBoostOffers: Boolean = true,
+    val paymentFilterMode: String = ConfigStore.PAYMENT_FILTER_ALL
 )
 
 data class OfferEvaluation(
@@ -64,12 +73,51 @@ object RouteAndProfitCalculator {
         val netPerKm = netProfit / totalKm
 
         val detourKm = destToPickupKm
-        val durationMin = offer.durationMin
+        val waitPenaltyMin = if (offer.category.isDelivery) {
+            val baseWait = when (offer.category) {
+                OfferCategory.FOOD_DELIVERY -> settings.avgWaitMin
+                OfferCategory.GROCERY, OfferCategory.PARCEL -> settings.avgWaitMin / 2
+                OfferCategory.RIDE -> 0
+            }
+            val highWaitExtra = if (offer.isHighWaitTime) 12 else 0
+            val batchedExtra = if (offer.isBatched) 8 else 0
+            baseWait + highWaitExtra + batchedExtra
+        } else {
+            0
+        }
+        val baseDriveMin: Int? = when {
+            offer.durationMin != null -> offer.durationMin
+            offer.category.isDelivery && offer.pickupEtaMin != null ->
+                offer.pickupEtaMin + (offer.tripKm * 3.0).roundToInt().coerceAtLeast(3)
+            offer.category.isDelivery && waitPenaltyMin > 0 ->
+                (totalKm * 3.2).roundToInt().coerceAtLeast(5)
+            else -> null
+        }
+        val durationMin = baseDriveMin?.let { it + waitPenaltyMin }
         val netPerHour = durationMin?.takeIf { it > 0 }?.let { netProfit / (it / 60.0) }
 
         val pickupTooFar = effectivePickupKm > settings.maxPickupKm
         val tripTooLong = offer.tripKm > settings.maxTripKm
         val durationTooLong = durationMin != null && durationMin > settings.maxDurationMin
+
+        val blockedPickupHit = findMatchingKeyword(offer.pickupLocation, settings.blockedPickupWords)
+        val blockedDropHit = findMatchingKeyword(offer.dropLocation, settings.blockedDropWords)
+        val boostBlocked = !settings.acceptBoostOffers && offer.isBoost
+        val paymentBlocked = when (settings.paymentFilterMode) {
+            ConfigStore.PAYMENT_FILTER_CASH_ONLY -> offer.paymentMode == "ONLINE"
+            ConfigStore.PAYMENT_FILTER_ONLINE_ONLY -> offer.paymentMode == "CASH"
+            else -> false
+        }
+        val fareBelowMin = settings.minFareAmount > 0.0 && offer.fareAmount < settings.minFareAmount
+        val fareAboveMax = settings.maxFareAmount > 0.0 && offer.fareAmount > settings.maxFareAmount
+
+        val hasGoToKeywords = settings.goToKeywords.isNotEmpty()
+        val goToLongTripBypass = hasGoToKeywords && settings.goToAnyAfterKm > 0.0 && offer.tripKm >= settings.goToAnyAfterKm
+        val goToMatchedWord = if (hasGoToKeywords) {
+            findMatchingKeyword(offer.dropLocation, settings.goToKeywords)
+                ?: if (offer.dropLocation.isNullOrBlank()) findMatchingKeyword(offer.pickupLocation, settings.goToKeywords) else null
+        } else null
+        val goToMismatch = hasGoToKeywords && goToMatchedWord == null && !goToLongTripBypass
 
         val goodPay = netPerKm >= settings.minNetPerKm
         val acceptablePay = netPerKm >= settings.minNetPerKm * settings.maybePayRatio
@@ -80,8 +128,19 @@ object RouteAndProfitCalculator {
         val nearMapsDest = if (hasDestination) destToPickupKm!! <= settings.maxDetourKm else true
         val slightlyFarFromDest = if (hasDestination) destToPickupKm!! <= settings.maxDetourKm * settings.maybeDetourMultiplier else false
 
+        val hardBlocked = blockedPickupHit != null ||
+            blockedDropHit != null ||
+            boostBlocked ||
+            paymentBlocked ||
+            fareBelowMin ||
+            fareAboveMax ||
+            goToMismatch ||
+            pickupTooFar ||
+            tripTooLong ||
+            durationTooLong
+
         val verdict = when {
-            pickupTooFar || tripTooLong || durationTooLong -> DecisionVerdict.DECLINE
+            hardBlocked -> DecisionVerdict.DECLINE
             goodPay && goodHourly && nearMapsDest -> DecisionVerdict.ACCEPT
             (goodPay && goodHourly && slightlyFarFromDest) || (acceptablePay && acceptableHourly && nearMapsDest) -> DecisionVerdict.MAYBE
             else -> DecisionVerdict.DECLINE
@@ -94,6 +153,17 @@ object RouteAndProfitCalculator {
         val totalKmRounded = (totalKm * 10.0).roundToInt() / 10.0
 
         val filterReason: String? = when {
+            blockedDropHit != null -> "Blocked drop zone (\"$blockedDropHit\")"
+            blockedPickupHit != null -> "Blocked pickup zone (\"$blockedPickupHit\")"
+            boostBlocked -> "Boost / Saver offer disabled"
+            paymentBlocked -> if (settings.paymentFilterMode == ConfigStore.PAYMENT_FILTER_CASH_ONLY) {
+                "Online payment filtered out"
+            } else {
+                "Cash payment filtered out"
+            }
+            fareBelowMin -> "Fare below min ($cur${offer.fareAmount.roundToInt()} < $cur${settings.minFareAmount.roundToInt()})"
+            fareAboveMax -> "Fare above max ($cur${offer.fareAmount.roundToInt()} > $cur${settings.maxFareAmount.roundToInt()})"
+            goToMismatch -> "Outside Go-To zones (${settings.goToKeywords.take(2).joinToString("/")})"
             pickupTooFar -> "Pickup too far (${formatKm(effectivePickupKm)} > ${formatKm(settings.maxPickupKm)} km)"
             tripTooLong -> "Trip too long (${formatKm(offer.tripKm)} > ${formatKm(settings.maxTripKm)} km)"
             durationTooLong -> "Heavy traffic / too long (${durationMin} min > ${settings.maxDurationMin} min)"
@@ -107,12 +177,29 @@ object RouteAndProfitCalculator {
             else -> "Below target criteria"
         }
 
+        val displayPlatform = when {
+            offer.platform.equals("Rapido", ignoreCase = true) && offer.category == OfferCategory.FOOD_DELIVERY -> "Rapido Delivery"
+            offer.platform.equals("Rapido", ignoreCase = true) && offer.category == OfferCategory.PARCEL -> "Rapido Parcel"
+            offer.platform.equals("Swiggy", ignoreCase = true) && offer.category == OfferCategory.GROCERY -> "Swiggy Instamart"
+            else -> offer.platform
+        }
+
+        val deliveryTags = buildList {
+            if (offer.isHighWaitTime) add("High Wait")
+            if (offer.isBatched) add("2 Pickups")
+            if (offer.isCod) add("COD")
+        }.joinToString(" · ")
+        val tagPrefix = if (deliveryTags.isNotEmpty()) "[$deliveryTags] " else ""
+
         val routeLabel = when {
-            filterReason != null -> filterReason
+            filterReason != null -> "$tagPrefix$filterReason"
+            goToMatchedWord != null -> "${tagPrefix}Matches Go-To zone \"$goToMatchedWord\""
+            goToLongTripBypass -> "${tagPrefix}Long trip (${formatKm(offer.tripKm)} km ≥ ${formatKm(settings.goToAnyAfterKm)} km Go-To bypass)"
+            destToPickupKm == null && deliveryTags.isNotEmpty() -> deliveryTags
             destToPickupKm == null -> "Google Maps destination not set"
-            destToPickupKm <= 0.5 -> "Pickup right at Maps dest (${formatKm(destToPickupKm)} km)"
-            destToPickupKm <= settings.maxDetourKm -> "Pickup near Maps dest (${formatKm(destToPickupKm)} km)"
-            else -> "Pickup ${formatKm(destToPickupKm)} km from Maps dest"
+            destToPickupKm <= 0.5 -> "${tagPrefix}Pickup right at Maps dest (${formatKm(destToPickupKm)} km)"
+            destToPickupKm <= settings.maxDetourKm -> "${tagPrefix}Pickup near Maps dest (${formatKm(destToPickupKm)} km)"
+            else -> "${tagPrefix}Pickup ${formatKm(destToPickupKm)} km from Maps dest"
         }
 
         val timeChunk = if (durationMin != null && netPerHour != null) {
@@ -121,7 +208,7 @@ object RouteAndProfitCalculator {
             ""
         }
 
-        val headline = formatHeadline(verdict, offer.platform, lang)
+        val headline = formatHeadline(verdict, displayPlatform, lang)
         val subtitle = "$netPerKmRounded $cur/km net$timeChunk · Profit $netProfitRounded $cur ($totalKmRounded km)\n$routeLabel"
 
         val voiceVerdict = when (verdict) {
@@ -140,7 +227,7 @@ object RouteAndProfitCalculator {
 
         return OfferEvaluation(
             verdict = verdict,
-            platform = offer.platform,
+            platform = displayPlatform,
             grossFare = offer.fareAmount,
             netProfit = netProfit,
             totalKm = totalKm,
@@ -176,6 +263,12 @@ object RouteAndProfitCalculator {
     ): Double? {
         if (mapsDestinationPoint == null || pickupPoint == null) return null
         return GeoHelper.distanceKm(mapsDestinationPoint, pickupPoint)
+    }
+
+    private fun findMatchingKeyword(text: String?, keywords: List<String>): String? {
+        if (text.isNullOrBlank() || keywords.isEmpty()) return null
+        val lower = text.lowercase()
+        return keywords.firstOrNull { kw -> kw.isNotBlank() && lower.contains(kw.lowercase()) }
     }
 
     private fun formatKm(km: Double): String {

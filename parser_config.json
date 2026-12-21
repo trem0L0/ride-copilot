@@ -7,7 +7,25 @@
     "com.olacabs.driver",
     "com.grabtaxi.driver2",
     "sinet.startup.inDriver",
-    "in.juspay.nammayatri.partner"
+    "in.juspay.nammayatri.partner",
+    "in.swiggy.deliveryapp",
+    "com.zomato.delivery",
+    "com.shadowfax.partner",
+    "com.loadshare.deliveryapp",
+    "com.blinkit.delivery",
+    "com.zepto.rider",
+    "in.porter.partner",
+    "com.eatclub.delivery"
+  ],
+  "delivery_packages": [
+    "in.swiggy.deliveryapp",
+    "com.zomato.delivery",
+    "com.shadowfax.partner",
+    "com.loadshare.deliveryapp",
+    "com.blinkit.delivery",
+    "com.zepto.rider",
+    "in.porter.partner",
+    "com.eatclub.delivery"
   ],
   "platform_names": {
     "com.ubercab.driver": "Uber",
@@ -16,7 +34,15 @@
     "com.olacabs.driver": "Ola",
     "com.grabtaxi.driver2": "Grab",
     "sinet.startup.inDriver": "inDrive",
-    "in.juspay.nammayatri.partner": "Namma Yatri"
+    "in.juspay.nammayatri.partner": "Namma Yatri",
+    "in.swiggy.deliveryapp": "Swiggy",
+    "com.zomato.delivery": "Zomato",
+    "com.shadowfax.partner": "Shadowfax",
+    "com.loadshare.deliveryapp": "LoadShare",
+    "com.blinkit.delivery": "Blinkit",
+    "com.zepto.rider": "Zepto",
+    "in.porter.partner": "Porter",
+    "com.eatclub.delivery": "EatClub"
   },
   "offer_trigger_words": [
     "accept",
@@ -46,7 +72,21 @@
     "bike saver",
     "bike boost",
     "moto",
-    "uber go"
+    "uber go",
+    "expected earnings",
+    "estimated earning",
+    "2 pickup",
+    "orders near you",
+    "choose order",
+    "accept order",
+    "prepaid",
+    "high wait time",
+    "instamart",
+    "pickup food",
+    "delivery",
+    "parcel",
+    "deny",
+    "reject"
   ],
   "ignore_ui_labels": [
     "accept",
@@ -87,7 +127,27 @@
     "pick-up",
     "drop",
     "drop-off",
-    "dropoff"
+    "dropoff",
+    "new order",
+    "new order!",
+    "expected earnings",
+    "estimated earning",
+    "2 pickup earnings",
+    "2 pickup details",
+    "pickup food",
+    "pickup order",
+    "accept order",
+    "choose order",
+    "orders near you",
+    "prepaid",
+    "cod",
+    "high wait time",
+    "includes",
+    "surge",
+    "instamart order",
+    "deny",
+    "reject",
+    "help"
   ],
   "prefix_fare_regex": "(?i)(₹|rs\\.?|inr|rm|s\\$|sgd|thb|฿|php|₱|rp|idr|\\$|€|£)\\s*(\\d{1,3}(?:,\\d{3})*(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,3})?)",
   "suffix_fare_regex": "(?i)(\\d{1,3}(?:,\\d{3})*(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,3})?)\\s*(₹|inr|฿|₫|vnd|đ|rm|€|£)",
@@ -115,7 +175,8 @@
     "maybe_detour_multiplier": 1.8,
     "tomtom_decline_multiplier": 1.4,
     "bottom_overlay_platforms": [
-      "rapido"
+      "rapido",
+      "shadowfax"
     ],
     "default_settings": {
       "currency_symbol": "₹",
@@ -127,7 +188,13 @@
       "max_pickup_km": 3.5,
       "max_trip_km": 25.0,
       "max_duration_min": 45,
-      "max_extra_target_min": 5
+      "max_extra_target_min": 5,
+      "delivery_commission_pct": 0.0,
+      "delivery_min_net_per_km": 10.0,
+      "delivery_min_net_per_hour": 140.0,
+      "delivery_max_pickup_km": 3.5,
+      "delivery_max_trip_km": 12.0,
+      "delivery_avg_wait_min": 8
     }
   },
   "billing": {
