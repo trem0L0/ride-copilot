@@ -20,6 +20,8 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.view.accessibility.AccessibilityManager
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -364,6 +366,19 @@ class MainActivity : AppCompatActivity() {
         etTomTomApiKey = findViewById(R.id.etTomTomApiKey)
         tvProfitCalcPreview = findViewById(R.id.tvProfitCalcPreview)
 
+        findViewById<Button>(R.id.btnApplyDest).setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            applyManualDestination()
+        }
+        etTargetDest.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                applyManualDestination()
+                true
+            } else {
+                false
+            }
+        }
+
         findViewById<Button>(R.id.btnClearDest).setOnClickListener {
             etTargetDest.setText("")
             config.targetDestination = ""
@@ -683,6 +698,33 @@ class MainActivity : AppCompatActivity() {
         tvSettingsProfileSummary.text = "$namePart (${config.driverPhone.ifBlank { "No phone" }}) · $modelPart ($fuelPart)"
     }
 
+    private fun applyManualDestination() {
+        val dest = etTargetDest.text.toString().trim()
+        config.targetDestination = dest
+        config.targetLat = null
+        config.targetLng = null
+        config.currentEta = ""
+        config.currentEtaMinutes = 0
+        config.lastMapsUpdatedMs = if (dest.isNotBlank()) System.currentTimeMillis() else 0L
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.hideSoftInputFromWindow(etTargetDest.windowToken, 0)
+        etTargetDest.clearFocus()
+        if (dest.isNotBlank()) {
+            executor.execute {
+                val point = GeoHelper.geocodeAddress(applicationContext, dest)
+                if (point != null && config.targetDestination == dest) {
+                    config.targetLat = point.lat
+                    config.targetLng = point.lng
+                    runOnUiThread { refreshStatuses() }
+                }
+            }
+            Toast.makeText(this, "Destination set: $dest", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(this, "Destination cleared", Toast.LENGTH_SHORT).show()
+        }
+        refreshStatuses()
+    }
+
     private fun saveFields() {
         config.testerAlias = etTesterAlias.text.toString()
         config.logWebhookUrl = etLogWebhook.text.toString()
@@ -946,6 +988,10 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnEditVehicleProfile).text = AppStrings.btnEditProfile(lang)
         findViewById<Button>(R.id.btnClearHistory).text = AppStrings.btnClear(lang)
         btnFixSetup.text = AppStrings.btnCompleteSetup(lang)
+
+        if (!etTargetDest.hasFocus() && etTargetDest.text.toString() != config.targetDestination) {
+            etTargetDest.setText(config.targetDestination)
+        }
 
         val spLang = findViewById<Spinner>(R.id.spinnerAppLanguage)
         val wantIdx = AppStrings.indexOfLang(lang)
