@@ -1,0 +1,233 @@
+package com.ridecopilot
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.UUID
+
+data class RideLogEntry(
+    val id: String,
+    val timestampMs: Long,
+    val platform: String,
+    val grossFare: Double,
+    val netProfit: Double,
+    val totalKm: Double,
+    val netPerKm: Double,
+    val currencySymbol: String,
+    val verdict: String,
+    val dropLocation: String,
+    val accepted: Boolean,
+    val pickupLocation: String = "",
+    val mapsDestination: String = "",
+    val destToPickupKm: Double? = null,
+    val bannerShown: Boolean = true,
+    val filterNote: String = ""
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("id", id)
+        put("timestamp_ms", timestampMs)
+        put("platform", platform)
+        put("gross_fare", grossFare)
+        put("net_profit", netProfit)
+        put("total_km", totalKm)
+        put("net_per_km", netPerKm)
+        put("currency", currencySymbol)
+        put("verdict", verdict)
+        put("drop_location", dropLocation)
+        put("accepted", accepted)
+        put("pickup_location", pickupLocation)
+        put("maps_destination", mapsDestination)
+        if (destToPickupKm != null) put("dest_to_pickup_km", destToPickupKm) else put("dest_to_pickup_km", JSONObject.NULL)
+        put("banner_shown", bannerShown)
+        put("filter_note", filterNote)
+    }
+
+    companion object {
+        fun fromJson(obj: JSONObject): RideLogEntry? = runCatching {
+            val dpk = if (obj.has("dest_to_pickup_km") && !obj.isNull("dest_to_pickup_km")) {
+                obj.optDouble("dest_to_pickup_km")
+            } else null
+            RideLogEntry(
+                id = obj.optString("id", UUID.randomUUID().toString()),
+                timestampMs = obj.optLong("timestamp_ms", System.currentTimeMillis()),
+                platform = obj.optString("platform", "Ride"),
+                grossFare = obj.optDouble("gross_fare", 0.0),
+                netProfit = obj.optDouble("net_profit", 0.0),
+                totalKm = obj.optDouble("total_km", 0.0),
+                netPerKm = obj.optDouble("net_per_km", 0.0),
+                currencySymbol = obj.optString("currency", "₹"),
+                verdict = obj.optString("verdict", "MAYBE"),
+                dropLocation = obj.optString("drop_location", ""),
+                accepted = obj.optBoolean("accepted", false),
+                pickupLocation = obj.optString("pickup_location", ""),
+                mapsDestination = obj.optString("maps_destination", ""),
+                destToPickupKm = dpk,
+                bannerShown = obj.optBoolean("banner_shown", true),
+                filterNote = obj.optString("filter_note", "")
+            )
+        }.getOrNull()
+    }
+}
+
+data class RideDashboardStats(
+    val seenCount: Int,
+    val acceptedCount: Int,
+    val declinedCount: Int,
+    val totalGross: Double,
+    val totalNet: Double,
+    val totalKm: Double,
+    val avgNetPerKm: Double,
+    val byPlatform: Map<String, Pair<Int, Double>>,
+    val shownCount: Int = 0,
+    val filteredOutCount: Int = 0
+)
+
+class RideHistoryStore(context: Context) {
+
+    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun getAll(): List<RideLogEntry> {
+        val raw = prefs.getString(KEY_HISTORY_JSON, "[]") ?: "[]"
+        val arr = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
+        val out = mutableListOf<RideLogEntry>()
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            RideLogEntry.fromJson(obj)?.let { out.add(it) }
+        }
+        return out
+    }
+
+    fun recordOffer(
+        eval: OfferEvaluation,
+        dropLocation: String,
+        currencySymbol: String,
+        accepted: Boolean = false,
+        pickupLocation: String = "",
+        mapsDestination: String = "",
+        bannerShown: Boolean = true,
+        filterNote: String = ""
+    ): RideLogEntry {
+        val entry = RideLogEntry(
+            id = UUID.randomUUID().toString(),
+            timestampMs = System.currentTimeMillis(),
+            platform = eval.platform,
+            grossFare = eval.grossFare,
+            netProfit = eval.netProfit,
+            totalKm = eval.totalKm,
+            netPerKm = eval.netPerKm,
+            currencySymbol = currencySymbol,
+            verdict = eval.verdict.name,
+            dropLocation = dropLocation.ifBlank { "Destination" },
+            accepted = accepted,
+            pickupLocation = pickupLocation,
+            mapsDestination = mapsDestination,
+            destToPickupKm = eval.detourKm,
+            bannerShown = bannerShown,
+            filterNote = filterNote
+        )
+        val updated = buildList {
+            add(entry)
+            addAll(getAll().take(MAX_ENTRIES - 1))
+        }
+        saveAll(updated)
+        return entry
+    }
+
+    fun updateEntryFilterNote(id: String, verdict: String, filterNote: String) {
+        val list = getAll().map { entry ->
+            if (entry.id == id) entry.copy(verdict = verdict, filterNote = filterNote) else entry
+        }
+        saveAll(list)
+    }
+
+    fun markLastAccepted(): Boolean {
+        val list = getAll().toMutableList()
+        if (list.isEmpty()) return false
+        list[0] = list[0].copy(accepted = true)
+        saveAll(list)
+        return true
+    }
+
+    fun markAcceptedById(id: String?): Boolean {
+        if (id.isNullOrBlank()) return markLastAccepted()
+        var found = false
+        val updated = getAll().map { entry ->
+            if (entry.id == id) {
+                found = true
+                entry.copy(accepted = true)
+            } else {
+                entry
+            }
+        }
+        return if (found) {
+            saveAll(updated)
+            true
+        } else {
+            markLastAccepted()
+        }
+    }
+
+    fun toggleAccepted(id: String) {
+        val list = getAll().map { entry ->
+            if (entry.id == id) entry.copy(accepted = !entry.accepted) else entry
+        }
+        saveAll(list)
+    }
+
+    fun clearAll() {
+        prefs.edit().putString(KEY_HISTORY_JSON, "[]").apply()
+    }
+
+    private fun saveAll(entries: List<RideLogEntry>) {
+        val arr = JSONArray()
+        entries.take(MAX_ENTRIES).forEach { arr.put(it.toJson()) }
+        prefs.edit().putString(KEY_HISTORY_JSON, arr.toString()).apply()
+    }
+
+    companion object {
+        private const val PREFS_NAME = "ride_copilot_history"
+        private const val KEY_HISTORY_JSON = "history_json"
+        private const val MAX_ENTRIES = 100
+        private val TIME_FMT = DateTimeFormatter.ofPattern("HH:mm")
+
+        fun startOfTodayMs(): Long =
+            LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+        fun formatTime(timestampMs: Long): String =
+            Instant.ofEpochMilli(timestampMs).atZone(ZoneId.systemDefault()).format(TIME_FMT)
+
+        fun computeStats(entries: List<RideLogEntry>, sinceMs: Long = 0L): RideDashboardStats {
+            val filtered = entries.filter { it.timestampMs >= sinceMs }
+            val accepted = filtered.filter { it.accepted }
+            val totalGross = accepted.sumOf { it.grossFare }
+            val totalNet = accepted.sumOf { it.netProfit }
+            val totalKm = accepted.sumOf { it.totalKm }
+            val avgNetKm = if (totalKm > 0.0) totalNet / totalKm else 0.0
+
+            val byPlatform = linkedMapOf<String, Pair<Int, Double>>()
+            for (item in accepted) {
+                val prev = byPlatform[item.platform] ?: (0 to 0.0)
+                byPlatform[item.platform] = (prev.first + 1) to (prev.second + item.netProfit)
+            }
+
+            val shownCount = filtered.count { it.bannerShown }
+            val filteredOutCount = filtered.size - shownCount
+            return RideDashboardStats(
+                seenCount = filtered.size,
+                acceptedCount = accepted.size,
+                declinedCount = filtered.size - accepted.size,
+                totalGross = totalGross,
+                totalNet = totalNet,
+                totalKm = totalKm,
+                avgNetPerKm = avgNetKm,
+                byPlatform = byPlatform,
+                shownCount = shownCount,
+                filteredOutCount = filteredOutCount
+            )
+        }
+    }
+}

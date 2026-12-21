@@ -1,50 +1,38 @@
-name: Build Ride Copilot APK
+name: Build Tafer APK
 
 on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Unzip project
-        run: unzip -o maps-eta-copilot-android.zip
-
-      - name: Publish parser_config.json to repo root
-        run: |
-          if [ ! -f parser_config.json ]; then
-            cp maps-eta-copilot-android/parser_config.json parser_config.json
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add parser_config.json
-            git commit -m "Add parser_config.json" || true
-            git push || true
-          fi
-
-      - uses: actions/setup-java@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
 
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
-      - name: Build Debug APK
-        working-directory: maps-eta-copilot-android
+      - name: Run unit tests and build Debug APK
         run: gradle testDebugUnitTest assembleDebug
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload Tafer APK
+        uses: actions/upload-artifact@v4
         with:
-          name: RideCopilot-APK
-          path: maps-eta-copilot-android/app/build/outputs/apk/debug/app-debug.apk
+          name: Tafer-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

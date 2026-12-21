@@ -1,0 +1,239 @@
+package com.ridecopilot
+
+import android.content.Context
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
+import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+enum class SubscriptionState {
+    PRO,
+    TRIAL,
+    EXPIRED
+}
+
+data class AccessStatus(
+    val state: SubscriptionState,
+    val daysRemaining: Int,
+    val label: String
+)
+
+data class PromoResult(
+    val ok: Boolean,
+    val message: String,
+    val unlockedPro: Boolean = false,
+    val discountPercent: Int = 0
+)
+
+data class LicenseResult(
+    val ok: Boolean,
+    val message: String
+)
+
+object BillingManager {
+
+    private const val DAY_MS = 24L * 60L * 60L * 1000L
+
+    fun normalizePhoneDigits(raw: String): String =
+        raw.filter { it.isDigit() }
+
+    fun isPhoneBlocked(driverPhone: String, blockedPhones: Set<String>): Boolean {
+        if (blockedPhones.isEmpty()) return false
+        val d = normalizePhoneDigits(driverPhone)
+        if (d.length < 7) return false
+        val dLast10 = if (d.length >= 10) d.takeLast(10) else d
+        return blockedPhones.any { entry ->
+            val b = normalizePhoneDigits(entry)
+            if (b.length < 7) false
+            else {
+                val bLast10 = if (b.length >= 10) b.takeLast(10) else b
+                d == b || dLast10 == bLast10
+            }
+        }
+    }
+
+    fun getAccessStatus(
+        config: ConfigStore,
+        billingConfig: BillingConfig,
+        nowMs: Long = System.currentTimeMillis()
+    ): AccessStatus {
+        if (isPhoneBlocked(config.driverPhone, billingConfig.blockedPhones)) {
+            val msg = billingConfig.killMessage.ifBlank {
+                "ACCESS PAUSED · Free trial ended — upgrade to continue"
+            }
+            return AccessStatus(
+                state = SubscriptionState.EXPIRED,
+                daysRemaining = 0,
+                label = msg
+            )
+        }
+
+        val activePaidKey = config.lastPaymentUtr.trim().uppercase()
+        val hasVerifiedPaidKey = activePaidKey.isNotEmpty() && activePaidKey in billingConfig.validLicenseKeys
+        if (!billingConfig.betaEnabled && !hasVerifiedPaidKey) {
+            val msg = billingConfig.killMessage.ifBlank {
+                "FREE BETA ENDED · Upgrade to Pro to continue"
+            }
+            return AccessStatus(
+                state = SubscriptionState.EXPIRED,
+                daysRemaining = 0,
+                label = msg
+            )
+        }
+
+        val proExp = config.proExpiresAtMs
+        if (proExp > nowMs) {
+            val days = ceil((proExp - nowMs).toDouble() / DAY_MS).toInt().coerceAtLeast(1)
+            val promoTag = config.appliedPromoCode.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""
+            return AccessStatus(
+                state = SubscriptionState.PRO,
+                daysRemaining = days,
+                label = "PRO ACTIVE · $days days left$promoTag"
+            )
+        }
+
+        val trialEnd = config.firstLaunchMs + billingConfig.trialDays * DAY_MS
+        if (trialEnd > nowMs) {
+            val days = ceil((trialEnd - nowMs).toDouble() / DAY_MS).toInt().coerceAtLeast(1)
+            return AccessStatus(
+                state = SubscriptionState.TRIAL,
+                daysRemaining = days,
+                label = "FREE TRIAL · $days days left"
+            )
+        }
+
+        return AccessStatus(
+            state = SubscriptionState.EXPIRED,
+            daysRemaining = 0,
+            label = "TRIAL EXPIRED · Upgrade or enter promo code"
+        )
+    }
+
+    fun hasActiveAccess(
+        config: ConfigStore,
+        billingConfig: BillingConfig,
+        nowMs: Long = System.currentTimeMillis()
+    ): Boolean = getAccessStatus(config, billingConfig, nowMs).state != SubscriptionState.EXPIRED
+
+    fun discountedPrice(basePrice: Int, discountPercent: Int): Int {
+        val pct = discountPercent.coerceIn(0, 100)
+        return max(0, (basePrice * (100 - pct) / 100.0).roundToInt())
+    }
+
+    fun applyPromoCode(
+        context: Context,
+        rawCode: String,
+        config: ConfigStore,
+        billingConfig: BillingConfig,
+        nowMs: Long = System.currentTimeMillis()
+    ): PromoResult {
+        val normalized = rawCode.trim().uppercase()
+        if (normalized.isEmpty()) {
+            return PromoResult(false, "Please enter a promo code")
+        }
+
+        val rule = billingConfig.promoCodes[normalized]
+            ?: return PromoResult(false, "Invalid promo code: $normalized")
+
+        config.appliedPromoCode = normalized
+        return if (rule.type == "free_days" && rule.days > 0) {
+            val baseStart = max(nowMs, config.proExpiresAtMs)
+            config.proExpiresAtMs = baseStart + rule.days * DAY_MS
+            config.discountPercent = 100
+            RemoteLogUploader.sendBillingEvent(
+                context,
+                "PromoRedeemed",
+                mapOf("promo_code" to normalized, "type" to "free_days", "days" to rule.days)
+            )
+            PromoResult(
+                ok = true,
+                message = "Unlocked! ${rule.label.ifBlank { "${rule.days} days free Pro" }}",
+                unlockedPro = true,
+                discountPercent = 100
+            )
+        } else {
+            val pct = rule.percent.coerceIn(1, 100)
+            config.discountPercent = pct
+            RemoteLogUploader.sendBillingEvent(
+                context,
+                "PromoApplied",
+                mapOf("promo_code" to normalized, "type" to "percent_off", "percent" to pct)
+            )
+            PromoResult(
+                ok = true,
+                message = "Promo applied: ${rule.label.ifBlank { "$pct% off" }}",
+                unlockedPro = false,
+                discountPercent = pct
+            )
+        }
+    }
+
+    fun activateLicenseKeyDetailed(
+        context: Context,
+        rawKey: String,
+        planName: String,
+        amountInr: Int,
+        durationDays: Int,
+        config: ConfigStore,
+        nowMs: Long = System.currentTimeMillis(),
+        validLicenseKeys: Set<String> = emptySet()
+    ): LicenseResult {
+        val key = rawKey.trim().uppercase()
+        if (key.length < 6) {
+            return LicenseResult(false, "Key is too short — enter at least 6 characters from your receipt.")
+        }
+        if (validLicenseKeys.isEmpty()) {
+            return LicenseResult(false, "No license keys configured during Beta. Use promo code RAPIDO100 above for 90 days free!")
+        }
+        if (key !in validLicenseKeys) {
+            return LicenseResult(false, "License key not recognized. Double-check your receipt email.")
+        }
+
+        val baseStart = max(nowMs, config.proExpiresAtMs)
+        config.proExpiresAtMs = baseStart + durationDays * DAY_MS
+        config.lastPaymentUtr = key
+
+        RemoteLogUploader.sendBillingEvent(
+            context,
+            "LicenseActivated",
+            mapOf(
+                "plan" to planName,
+                "amount_inr" to amountInr,
+                "license_key" to key,
+                "promo_code" to config.appliedPromoCode,
+                "duration_days" to durationDays
+            )
+        )
+        return LicenseResult(true, "License activated! Pro unlocked for $durationDays days.")
+    }
+
+    fun activateLicenseKey(
+        context: Context,
+        rawKey: String,
+        planName: String,
+        amountInr: Int,
+        durationDays: Int,
+        config: ConfigStore,
+        nowMs: Long = System.currentTimeMillis(),
+        validLicenseKeys: Set<String> = emptySet()
+    ): Boolean = activateLicenseKeyDetailed(
+        context, rawKey, planName, amountInr, durationDays, config, nowMs, validLicenseKeys
+    ).ok
+
+    fun buildCheckoutUrl(
+        baseUrl: String,
+        promoCode: String,
+        testerAlias: String
+    ): String {
+        val trimmed = baseUrl.trim()
+        if (trimmed.isBlank()) return ""
+        val sep = if (trimmed.contains("?")) "&" else "?"
+        val enc = { s: String -> URLEncoder.encode(s, StandardCharsets.UTF_8.name()) }
+        val params = mutableListOf("metadata_driver=${enc(testerAlias.ifBlank { "driver" })}")
+        if (promoCode.isNotBlank()) {
+            params.add("discount_code=${enc(promoCode.trim().uppercase())}")
+        }
+        return "$trimmed$sep${params.joinToString("&")}"
+    }
+}

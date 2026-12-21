@@ -1,0 +1,3 @@
+-keep class com.ridecopilot.CopilotNotificationListenerService { *; }
+-keep class com.ridecopilot.RideOfferAccessibilityService { *; }
+-keep class com.ridecopilot.OfferOverlayService { *; }

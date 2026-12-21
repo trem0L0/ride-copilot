@@ -1,5 +1,5 @@
 {
-  "config_version": "1.2.1",
+  "config_version": "2.3.0",
   "driver_packages": [
     "com.ubercab.driver",
     "com.rapido.captain",
@@ -17,6 +17,7 @@
     "pickup",
     "pick-up",
     "drop",
+    "drop-off",
     "dropoff",
     "away",
     "ride",
@@ -29,7 +30,14 @@
     "justgrab",
     "cash",
     "upi",
-    "wallet"
+    "wallet",
+    "confirm",
+    "exclusive",
+    "cash payment",
+    "bike saver",
+    "bike boost",
+    "moto",
+    "uber go"
   ],
   "ignore_ui_labels": [
     "accept",
@@ -49,9 +57,57 @@
     "upi",
     "wallet",
     "online",
-    "rating"
+    "rating",
+    "bike boost",
+    "bike",
+    "auto",
+    "cab",
+    "parcel",
+    "delivery",
+    "(cash)",
+    "(upi)",
+    "(online)",
+    "confirm",
+    "exclusive",
+    "cash payment",
+    "online payment",
+    "bike saver",
+    "uber go",
+    "moto",
+    "pickup",
+    "pick-up",
+    "drop",
+    "drop-off",
+    "dropoff"
   ],
-  "prefix_fare_regex": "(?i)(₹|rs\\.?|inr|rm|s\\$|sgd|thb|฿|php|₱|rp|idr|\\$|€)\\s*(\\d+(?:[.,]\\d{1,3})?)",
-  "suffix_fare_regex": "(?i)(\\d+(?:[.,]\\d{1,3})?)\\s*(₹|inr|฿|₫|vnd|đ|rm|€)",
-  "distance_regex": "(?i)(\\d+(?:[.,]\\d+)?)\\s*(km|m)\\b"
+  "prefix_fare_regex": "(?i)(₹|rs\\.?|inr|rm|s\\$|sgd|thb|฿|php|₱|rp|idr|\\$|€)\\s*(\\d{1,3}(?:,\\d{3})*(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,3})?)",
+  "suffix_fare_regex": "(?i)(\\d{1,3}(?:,\\d{3})*(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,3})?)\\s*(₹|inr|฿|₫|vnd|đ|rm|€)",
+  "distance_regex": "(?i)(\\d+(?:[.,]\\d+)?)\\s*(kms?|m)\\b",
+  "tomtom_api_key": "",
+  "billing": {
+    "beta_enabled": true,
+    "trial_days": 7,
+    "blocked_phones": [],
+    "valid_license_keys": [],
+    "kill_message": "",
+    "quarterly_price_inr": 179,
+    "yearly_price_inr": 699,
+    "checkout_provider": "Dodo Payments",
+    "payment_link_quarterly": "",
+    "payment_link_yearly": "",
+    "promo_codes": {
+      "RAPIDO100": { "type": "free_days", "days": 90, "label": "Beta Tester — 90 days free" },
+      "FREE30": { "type": "free_days", "days": 30, "label": "30 days free access" },
+      "LAUNCH50": { "type": "percent_off", "percent": 50, "label": "50% off subscription" }
+    }
+  },
+  "announcement": {
+    "enabled": false,
+    "id": "beta_msg_1",
+    "title": "Tafer Beta",
+    "body": "Free beta ends in 90 days! Install Tafer on Google Play to keep your access.",
+    "cta_label": "Open Play Store",
+    "cta_url": "",
+    "dismissible": true
+  }
 }
