@@ -14,7 +14,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- TOP ROW: SIGNAL + VERDICT + LOG + CLOSE (48dp targets, zero rounded pills) -->
+        <!-- TOP ROW: UBER VERDICT PILL + CLOSE -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -27,104 +27,73 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
-                android:text="Accept, Rapido"
-                android:textColor="@color/plate_figure"
-                android:textSize="17sp"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btnLogOverlayRide"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:backgroundTint="@color/primary"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minWidth="0dp"
-                android:minHeight="48dp"
-                android:paddingStart="16dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="8dp"
-                android:text="Log ride"
-                android:textAllCaps="false"
-                android:textColor="@color/on_primary"
-                android:textSize="13sp"
+                android:text="Accept · Rapido"
+                android:textColor="@color/verdict_green_text"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <ImageButton
                 android:id="@+id/btnCloseOverlay"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:layout_marginStart="4dp"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Close offer banner"
+                android:contentDescription="Close offer card"
                 android:padding="12dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_close"
-                android:tint="@color/plate_muted" />
+                android:tint="@color/overlay_subtext" />
         </LinearLayout>
 
-        <!-- 3-COLUMN WAYFIND DEPARTURE READOUT (Sentence-case untracked labels) -->
+        <!-- HUGE UBER TRIP RADAR FARE HERO -->
+        <TextView
+            android:id="@+id/tvOverlayMetricNet"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum"
+            android:letterSpacing="-0.02"
+            android:text="₹176"
+            android:textColor="@color/overlay_text"
+            android:textSize="34sp"
+            android:textStyle="bold" />
+
+        <!-- SECONDARY METRICS ROW (Flat Uber tonal tiles) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="10dp"
             android:orientation="horizontal">
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1.15"
-                android:background="@drawable/bg_metric_pill_dark"
-                android:orientation="vertical"
-                android:padding="10dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Net profit"
-                    android:textColor="@color/plate_muted"
-                    android:textSize="11sp" />
-
-                <TextView
-                    android:id="@+id/tvOverlayMetricNet"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:fontFeatureSettings="tnum"
-                    android:text="₹176"
-                    android:textColor="@color/plate_figure"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_metric_pill_dark"
                 android:orientation="vertical"
-                android:padding="10dp">
+                android:paddingStart="12dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="8dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Net / km"
-                    android:textColor="@color/plate_muted"
-                    android:textSize="11sp" />
+                    android:textColor="@color/overlay_subtext"
+                    android:textSize="11.5sp" />
 
                 <TextView
                     android:id="@+id/tvOverlayMetricPerKm"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="sans-serif-medium"
                     android:fontFeatureSettings="tnum"
                     android:text="₹19.3"
                     android:textColor="@color/overlay_text"
-                    android:textSize="18sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -135,25 +104,29 @@
                 android:layout_weight="1"
                 android:background="@drawable/bg_metric_pill_dark"
                 android:orientation="vertical"
-                android:padding="10dp">
+                android:paddingStart="12dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="8dp">
 
                 <TextView
                     android:id="@+id/tvOverlayMetricThirdLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Distance"
-                    android:textColor="@color/plate_muted"
-                    android:textSize="11sp" />
+                    android:textColor="@color/overlay_subtext"
+                    android:textSize="11.5sp" />
 
                 <TextView
                     android:id="@+id/tvOverlayMetricThird"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="sans-serif-medium"
                     android:fontFeatureSettings="tnum"
                     android:text="9.1 km"
                     android:textColor="@color/overlay_text"
-                    android:textSize="18sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -168,7 +141,24 @@
             android:maxLines="2"
             android:text="Pickup near Maps destination (0.4 km)"
             android:textColor="@color/overlay_subtext"
-            android:textSize="12.5sp" />
+            android:textSize="13sp" />
+
+        <!-- FULL-WIDTH UBER SOLID ACTION BUTTON (8dp radius, 50dp tall) -->
+        <Button
+            android:id="@+id/btnLogOverlayRide"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/primary"
+            android:fontFamily="sans-serif-medium"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="50dp"
+            android:text="Log ride"
+            android:textAllCaps="false"
+            android:textColor="@color/on_primary"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
         <!-- COUNTDOWN BAR -->
         <ProgressBar
@@ -176,10 +166,10 @@
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
             android:layout_height="4dp"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="10dp"
             android:max="1000"
             android:progress="1000"
             android:progressBackgroundTint="@color/overlay_progress_bg"
-            android:progressTint="@color/plate_figure" />
+            android:progressTint="@color/verdict_green" />
     </LinearLayout>
 </LinearLayout>

@@ -7,7 +7,7 @@
     </item>
     <item android:bottom="1dp">
         <shape android:shape="rectangle">
-            <solid android:color="@color/surface_card" />
+            <solid android:color="@color/surface_bg" />
         </shape>
     </item>
 </layer-list>

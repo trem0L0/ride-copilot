@@ -49,6 +49,11 @@ object BannerPreviewDialog {
             DecisionVerdict.MAYBE -> R.drawable.bg_overlay_orange
             DecisionVerdict.DECLINE -> R.drawable.bg_overlay_red
         }
+        val headlineColor = when (eval.verdict) {
+            DecisionVerdict.ACCEPT -> ContextCompat.getColor(activity, R.color.verdict_green_text)
+            DecisionVerdict.MAYBE -> ContextCompat.getColor(activity, R.color.verdict_amber_text)
+            DecisionVerdict.DECLINE -> ContextCompat.getColor(activity, R.color.verdict_red_text)
+        }
         val signalColor = when (eval.verdict) {
             DecisionVerdict.ACCEPT -> ContextCompat.getColor(activity, R.color.verdict_green)
             DecisionVerdict.MAYBE -> ContextCompat.getColor(activity, R.color.verdict_amber)
@@ -58,7 +63,7 @@ object BannerPreviewDialog {
         container.setBackgroundResource(bgRes)
         cardWrapper.findViewById<TextView>(R.id.tvOverlayHeadline).apply {
             text = eval.headline
-            setTextColor(ContextCompat.getColor(activity, R.color.plate_figure))
+            setTextColor(headlineColor)
         }
 
         val netPerKmR = (eval.netPerKm * 10.0).roundToInt() / 10.0

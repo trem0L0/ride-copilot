@@ -3,153 +3,128 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Offline interactive driver profit copilot preview for Tafer on Android." />
-  <title>Tafer v2.3.0, Driver Copilot Preview</title>
+  <meta name="description" content="Interactive Uber-inspired driver profit copilot preview for Tafer on Android." />
+  <title>Tafer v2.3.0, Driver Preview</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@400;500;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    /* Hallmark · shape: app screen · genre: modern-minimal · theme: Wayfind (dealt 1/3, seed rideshare-driver-profit-calculator-7431·bc490780·2026-12-21·r0) · wayfind: platform · modes: light+dark · redesign: full · v2.0.0
-     * Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · cut all rounded pills, shadows and eyebrows to keep pure transit signage
-     * Hallmark · waive 64 · Chivo Mono is the Wayfind theme material across every surface · departure-board monospace is Tafer's primary signage face */
     :root {
       color-scheme: light dark;
-      --color-paper: oklch(95.5% 0.006 250);
-      --color-paper-2: oklch(91% 0.009 250);
-      --color-paper-3: oklch(99.5% 0.005 250);
-      --color-ink: oklch(16% 0.014 262);
-      --color-ink-2: oklch(29% 0.014 262);
-      --color-muted: oklch(44% 0.016 260);
-      --color-rule: oklch(80% 0.011 250);
-      --color-ink-rule: oklch(34% 0.014 262);
-      --color-accent: oklch(51% 0.22 264);
-      --color-accent-2: oklch(81% 0.16 82);
-      --color-accent-ink: oklch(99.5% 0.003 250);
-      --color-focus: oklch(51% 0.22 264);
-      --color-plate-bg: oklch(16% 0.014 262);
-      --color-plate-ink: oklch(96% 0.005 250);
-      --color-plate-muted: oklch(72% 0.012 255);
-      --color-plate-cell: oklch(22% 0.016 262);
-      --color-green: oklch(49% 0.14 148);
-      --color-green-bg: oklch(95% 0.03 148);
-      --color-green-ink: oklch(34% 0.11 148);
-      --color-amber: oklch(81% 0.16 82);
-      --color-amber-bg: oklch(96% 0.05 85);
-      --color-amber-ink: oklch(16% 0.014 262);
-      --color-red: oklch(52% 0.19 25);
-      --color-red-bg: oklch(95% 0.03 25);
-      --color-red-ink: oklch(39% 0.15 25);
-      --font-body: "Chivo Mono", ui-monospace, monospace;
-      --rule-hair: 1px;
-      --rule-bar: 2px;
-      --dur-micro: 90ms;
-      --space-xs: 4px;
-      --space-sm: 8px;
-      --space-md: 12px;
-      --space-lg: 16px;
-      --space-xl: 20px;
+      --bg: #f6f6f6;
+      --surface: #ffffff;
+      --tonal: #f6f6f6;
+      --elev: #eeeeee;
+      --ink: #000000;
+      --on-ink: #ffffff;
+      --ink-2: #545454;
+      --muted: #6b6b6b;
+      --rule: #e2e2e2;
+      --blue: #276ef1;
+      --green: #05944f;
+      --green-bg: #e6f4ec;
+      --green-ink: #057a40;
+      --amber: #ffc043;
+      --amber-bg: #fff6df;
+      --amber-ink: #996500;
+      --red: #e11900;
+      --red-bg: #ffefed;
+      --red-ink: #c41600;
+      --font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+      --r-btn: 8px;
+      --r-card: 12px;
+      --r-hud: 16px;
+      --r-pill: 999px;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --color-paper: oklch(15% 0.012 262);
-        --color-paper-2: oklch(19% 0.014 262);
-        --color-paper-3: oklch(22% 0.015 262);
-        --color-ink: oklch(96% 0.005 250);
-        --color-ink-2: oklch(82% 0.01 255);
-        --color-muted: oklch(68% 0.012 255);
-        --color-rule: oklch(31% 0.014 262);
-        --color-ink-rule: oklch(36% 0.015 262);
-        --color-accent: oklch(62% 0.2 264);
-        --color-accent-2: oklch(84% 0.15 84);
-        --color-accent-ink: oklch(13% 0.012 262);
-        --color-focus: oklch(62% 0.2 264);
-        --color-plate-bg: oklch(21% 0.015 262);
-        --color-plate-ink: oklch(96% 0.005 250);
-        --color-plate-muted: oklch(72% 0.012 255);
-        --color-plate-cell: oklch(26% 0.016 262);
-        --color-green: oklch(70% 0.17 148);
-        --color-green-bg: oklch(22% 0.04 148);
-        --color-green-ink: oklch(82% 0.14 148);
-        --color-amber: oklch(84% 0.15 84);
-        --color-amber-bg: oklch(24% 0.05 84);
-        --color-amber-ink: oklch(86% 0.14 84);
-        --color-red: oklch(68% 0.18 25);
-        --color-red-bg: oklch(22% 0.05 25);
-        --color-red-ink: oklch(78% 0.14 25);
+        --bg: #000000;
+        --surface: #0d0d0d;
+        --tonal: #1a1a1a;
+        --elev: #292929;
+        --ink: #ffffff;
+        --on-ink: #000000;
+        --ink-2: #afafaf;
+        --muted: #8c8c8c;
+        --rule: #2e2e2e;
+        --blue: #5b91f5;
+        --green: #3aa76d;
+        --green-bg: #11261b;
+        --green-ink: #5ce09a;
+        --amber: #ffc043;
+        --amber-bg: #29200a;
+        --amber-ink: #ffd275;
+        --red: #f25138;
+        --red-bg: #2b120e;
+        --red-ink: #ff7a66;
       }
     }
-    * { box-sizing: border-box; font-family: var(--font-body); }
-    html, body { margin: 0; overflow-x: clip; background: var(--color-paper); color: var(--color-ink); font-variant-numeric: tabular-nums; caret-color: var(--color-accent); scrollbar-color: var(--color-rule) var(--color-paper); }
-    [hidden] { display: none !important; }
-    body { padding: var(--space-lg); }
-    ::selection { background: var(--color-accent-2); color: var(--color-plate-bg); }
-    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-    button:disabled, input:disabled, select:disabled, textarea:disabled { opacity: 0.45; cursor: not-allowed; }
-    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-lg); }
-    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); background: var(--color-paper-3); color: var(--color-ink); border: var(--rule-bar) solid var(--color-ink); padding: var(--space-md) var(--space-lg); }
-    .brand-mark { width: 36px; height: 36px; background: var(--color-plate-bg); color: var(--color-accent-2); border: var(--rule-bar) solid var(--color-ink); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; }
-    .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); align-items: start; }
+    * { box-sizing: border-box; font-family: var(--font); }
+    html, body { margin: 0; overflow-x: clip; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; caret-color: var(--blue); }
+    body { padding: 16px; }
+    [hidden], .hidden { display: none !important; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); border-radius: var(--r-card); padding: 14px 18px; }
+    .brand-mark { width: 36px; height: 36px; border-radius: var(--r-btn); background: var(--ink); color: var(--on-ink); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; letter-spacing: -0.03em; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
     @media (min-width: 960px) { .grid { grid-template-columns: 388px minmax(0, 1fr); } }
-    .phone-wrap { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); }
-    .phone { position: relative; width: 100%; max-width: 388px; background: var(--color-paper); color: var(--color-ink); border: var(--rule-bar) solid var(--color-ink); }
-    .screen { position: relative; overflow: hidden; background: var(--color-paper); color: var(--color-ink); height: 720px; display: flex; flex-direction: column; }
-    .statusbar { padding: var(--space-sm) var(--space-lg); display: flex; justify-content: space-between; font-size: 11px; font-weight: 500; color: var(--color-muted); background: var(--color-paper-3); border-bottom: var(--rule-hair) solid var(--color-rule); }
+    .phone-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .phone { position: relative; width: 100%; max-width: 388px; border-radius: 36px; background: var(--ink); padding: 10px; }
+    .screen { position: relative; border-radius: 26px; overflow: hidden; background: var(--surface); color: var(--ink); height: 720px; display: flex; flex-direction: column; }
+    .statusbar { padding: 8px 20px 6px; display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; color: var(--ink-2); background: var(--surface); }
     .scr-root { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-    .scroll { flex: 1; overflow-y: auto; padding: var(--space-md) var(--space-lg) var(--space-lg); display: flex; flex-direction: column; gap: var(--space-md); }
-    .card { background: var(--color-paper-3); color: var(--color-ink); border: var(--rule-bar) solid var(--color-ink); padding: var(--space-lg); }
-    .plate { background: var(--color-plate-bg); color: var(--color-plate-ink); border: var(--rule-bar) solid var(--color-ink); padding: var(--space-md); }
-    .btn { cursor: pointer; border: var(--rule-bar) solid var(--color-ink); font-weight: 800; font-size: 12px; padding: var(--space-sm) var(--space-md); min-height: 40px; white-space: nowrap; transition: background-color var(--dur-micro) steps(1), color var(--dur-micro) steps(1); }
-    .btn:active { transform: translateY(1px); }
-    .btn-primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
-    .btn-ghost { background: var(--color-paper-3); color: var(--color-ink); }
-    .sc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-sm); margin-top: var(--space-md); }
-    .sc-btn { text-align: left; background: var(--color-paper); color: var(--color-ink); border: var(--rule-bar) solid var(--color-rule); padding: var(--space-md); cursor: pointer; transition: border-color var(--dur-micro) steps(1); }
-    .sc-btn:hover { border-color: var(--color-ink); }
-    textarea, select, input[type=text], input[type=number] { width: 100%; border: var(--rule-bar) solid var(--color-ink); background: var(--color-paper-3); color: var(--color-ink); padding: var(--space-sm) var(--space-md); font-size: 12px; }
-    .mono { white-space: pre-wrap; font-size: 11.5px; }
-    .ov-slot { position: absolute; left: var(--space-md); right: var(--space-md); z-index: 40; }
+    .scroll { flex: 1; overflow-y: auto; padding: 14px 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+    .card { background: var(--surface); border-radius: var(--r-card); padding: 18px; }
+    .tonal { background: var(--tonal); border-radius: var(--r-card); padding: 16px; }
+    .btn { cursor: pointer; border: none; border-radius: var(--r-btn); font-weight: 600; font-size: 13.5px; padding: 10px 16px; min-height: 44px; white-space: nowrap; transition: opacity 120ms ease; }
+    .btn:active { opacity: 0.78; }
+    .btn-primary { background: var(--ink); color: var(--on-ink); }
+    .btn-ghost { background: var(--elev); color: var(--ink); }
+    .sc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-top: 12px; }
+    .sc-btn { text-align: left; background: var(--tonal); color: var(--ink); border: none; border-radius: 10px; padding: 12px; cursor: pointer; transition: background-color 120ms ease; }
+    .sc-btn:hover { background: var(--elev); }
+    textarea, select, input[type=text], input[type=number] { width: 100%; border: none; border-radius: var(--r-btn); background: var(--elev); color: var(--ink); padding: 11px 12px; font-size: 13.5px; }
+    .mono { font-family: var(--mono); white-space: pre-wrap; font-size: 11.5px; }
+    .ov-slot { position: absolute; left: 12px; right: 12px; z-index: 40; }
     .ov-top { top: 40px; } .ov-bot { bottom: 72px; }
-    .ov-card { padding: var(--space-md); color: var(--color-plate-ink); background: var(--color-plate-bg); border: var(--rule-bar) solid var(--color-accent-2); }
-    .ov-g { border-color: var(--color-green); }
-    .ov-o { border-color: var(--color-amber); }
-    .ov-r { border-color: var(--color-red); }
-    .pill3 { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: var(--space-sm); margin-top: var(--space-sm); }
-    .pill { background: var(--color-plate-cell); color: var(--color-plate-ink); border: var(--rule-hair) solid var(--color-ink-rule); padding: var(--space-sm); }
-    .toast { position: absolute; bottom: 72px; left: 50%; transform: translateX(-50%); background: var(--color-plate-bg); color: var(--color-accent-2); border: var(--rule-bar) solid var(--color-ink); font-size: 12px; font-weight: 800; padding: var(--space-sm) var(--space-md); z-index: 50; white-space: nowrap; }
-    .hidden { display: none !important; }
-    .p-card { background: var(--color-paper-3); color: var(--color-ink); border: var(--rule-bar) solid var(--color-ink); padding: var(--space-md); }
-    .p-btn { cursor: pointer; border: var(--rule-bar) solid var(--color-ink); font-weight: 800; white-space: nowrap; }
-    .p-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--color-paper-3); color: var(--color-ink); border: var(--rule-bar) solid var(--color-ink); padding: 2px; gap: 2px; }
-    .p-tab { border: none; padding: var(--space-sm) var(--space-xs); font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; }
-    .bnav { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--color-paper-3); color: var(--color-ink); border-top: var(--rule-bar) solid var(--color-ink); padding: var(--space-sm); }
-    .bnav-btn { background: transparent; border: none; display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); padding: var(--space-xs); cursor: pointer; font-size: 11px; font-weight: 800; white-space: nowrap; }
-    .ledger { background: var(--color-paper-3); color: var(--color-ink); border: var(--rule-bar) solid var(--color-ink); }
-    .ledger-row { padding: var(--space-md); border-bottom: var(--rule-hair) solid var(--color-rule); }
-    .ledger-row:last-child { border-bottom: none; }
-    .swatch { width: 10px; height: 10px; display: inline-block; flex-shrink: 0; }
-    .sw-g { background: var(--color-green); }
-    .sw-o { background: var(--color-amber); }
-    .sw-r { background: var(--color-red); }
-    .title-main { font-weight: 800; font-size: 15px; }
-    .sub-muted { font-size: 12px; color: var(--color-muted); }
-    .veh-tag { font-size: 11px; font-weight: 800; background: var(--color-paper-2); color: var(--color-ink); border: var(--rule-hair) solid var(--color-ink); padding: var(--space-xs) var(--space-sm); }
-    .insp-box { background: var(--color-paper); color: var(--color-ink-2); border: var(--rule-hair) solid var(--color-rule); padding: var(--space-md); }
+    .ov-card { border-radius: var(--r-hud); padding: 16px; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.22); }
+    .pill2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .pill { background: var(--tonal); border-radius: var(--r-btn); padding: 9px 12px; }
+    .toast { position: absolute; bottom: 74px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--on-ink); font-size: 12.5px; font-weight: 600; padding: 9px 16px; border-radius: var(--r-pill); z-index: 50; white-space: nowrap; }
+    .p-btn { cursor: pointer; border: none; font-weight: 600; white-space: nowrap; }
+    .p-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--elev); padding: 4px; border-radius: var(--r-btn); gap: 4px; }
+    .p-tab { border: none; border-radius: 6px; padding: 9px 4px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .bnav { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface); border-top: 1px solid var(--rule); padding: 6px 8px 8px; }
+    .bnav-btn { background: transparent; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px; cursor: pointer; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+    .list-row { padding: 13px 0; border-bottom: 1px solid var(--rule); }
+    .list-row:last-child { border-bottom: none; }
+    .dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; flex-shrink: 0; }
+    .dot-g { background: var(--green); }
+    .dot-o { background: var(--amber); }
+    .dot-r { background: var(--red); }
+    .title-main { font-weight: 700; font-size: 15.5px; letter-spacing: -0.01em; }
+    .sub-muted { font-size: 12.5px; color: var(--ink-2); }
+    .veh-tag { font-size: 12px; font-weight: 600; background: var(--elev); color: var(--ink); padding: 6px 12px; border-radius: var(--r-pill); }
+    .insp-box { background: var(--tonal); color: var(--ink-2); border-radius: var(--r-btn); padding: 12px; }
     @media (prefers-reduced-motion: reduce) {
-      * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+      * { transition-duration: 0.01ms !important; }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header class="topbar">
-      <div style="display:flex;align-items:center;gap:var(--space-md)">
+      <div style="display:flex;align-items:center;gap:12px">
         <div class="brand-mark" aria-hidden="true">T</div>
         <div>
-          <div class="title-main">Tafer v2.3.0, Wayfind preview</div>
-          <div class="sub-muted">System light and dark departure board with live Web Audio chimes.</div>
+          <div class="title-main">Tafer v2.3.0, Uber Base preview</div>
+          <div class="sub-muted">System light and dark mode with flat tonal surfaces and live audio chimes.</div>
         </div>
       </div>
-      <div style="display:flex;gap:var(--space-sm);flex-wrap:wrap">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button id="mApp" class="btn btn-primary">Main app</button>
         <button id="mOnb" class="btn btn-ghost">Onboarding</button>
         <button id="mSnd" class="btn btn-ghost">Sound: on</button>
@@ -166,15 +141,15 @@
             <div id="scr" class="scr-root"></div>
           </div>
         </div>
-        <div class="sub-muted" style="text-align:center">Tap Log ride on any floating HUD or ledger row to update today’s total.</div>
+        <div class="sub-muted" style="text-align:center">Tap Log ride on any offer card or list row to update today’s earnings.</div>
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:var(--space-lg)">
+      <div style="display:flex;flex-direction:column;gap:16px">
         <section class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-sm);flex-wrap:wrap">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <div>
               <div class="title-main">1. Simulate ride offers</div>
-              <div class="sub-muted">Runs the parser, profit rules, alert filter and audio chimes.</div>
+              <div class="sub-muted">Runs the parser, profit rules, alert filter and chimes.</div>
             </div>
             <span id="vehPill" class="veh-tag">Honda Activa 6G / 125</span>
           </div>
@@ -182,23 +157,23 @@
         </section>
 
         <section class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-sm);flex-wrap:wrap;margin-bottom:var(--space-md)">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
             <div>
               <div class="title-main">2. Google Maps and TomTom traffic</div>
               <div class="sub-muted">Stage 1 GPS detour plus Stage 2 TomTom live traffic check.</div>
             </div>
-            <label style="font-size:12px;font-weight:800;display:flex;align-items:center;gap:var(--space-xs)"><input id="mapsOn" type="checkbox" checked /> Maps active</label>
+            <label style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px"><input id="mapsOn" type="checkbox" checked /> Maps active</label>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--space-md);font-size:12px">
-            <label>Destination<input id="mapsDest" type="text" value="Koramangala 4th Block" style="margin-top:var(--space-xs)" /></label>
-            <label>Dest to pickup: <b id="dVal">0.4 km</b><input id="dRange" type="range" min="0.1" max="5" step="0.1" value="0.4" style="width:100%;margin-top:var(--space-sm)" /></label>
-            <label>TomTom ETA: <b id="tVal">3 min</b><input id="tRange" type="range" min="0" max="20" step="1" value="3" style="width:100%;margin-top:var(--space-sm)" /></label>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;font-size:12.5px">
+            <label>Destination<input id="mapsDest" type="text" value="Koramangala 4th Block" style="margin-top:4px" /></label>
+            <label>Dest to pickup: <b id="dVal">0.4 km</b><input id="dRange" type="range" min="0.1" max="5" step="0.1" value="0.4" style="width:100%;margin-top:8px" /></label>
+            <label>TomTom ETA: <b id="tVal">3 min</b><input id="tRange" type="range" min="0" max="20" step="1" value="3" style="width:100%;margin-top:8px" /></label>
           </div>
-          <label style="font-size:12px;display:flex;align-items:center;gap:var(--space-xs);margin-top:var(--space-sm);color:var(--color-muted)"><input id="useTT" type="checkbox" checked /> Enable Stage 2 TomTom traffic check on Accept offers</label>
+          <label style="font-size:12.5px;display:flex;align-items:center;gap:6px;margin-top:10px;color:var(--ink-2)"><input id="useTT" type="checkbox" checked /> Enable Stage 2 TomTom traffic check on Accept offers</label>
         </section>
 
         <section class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-sm);flex-wrap:wrap;margin-bottom:var(--space-sm)">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
             <div>
               <div class="title-main">3. Raw offer text parser lab</div>
               <div class="sub-muted">Paste Uber, Rapido, Ola or Grab offer lines.</div>
@@ -220,12 +195,12 @@ Indiranagar, Bengaluru
 Koramangala 4th Block, Bengaluru
 22 mins
 Accept</textarea>
-          <div style="display:flex;flex-wrap:wrap;gap:var(--space-sm);margin:var(--space-md) 0">
-            <button id="btnParse" class="btn btn-primary">Parse and trigger HUD</button>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">
+            <button id="btnParse" class="btn btn-primary">Parse and show offer</button>
             <button id="btnJU" class="btn btn-ghost">Load Jaipur Uber</button>
             <button id="btnAO" class="btn btn-ghost">Load Airport ₹1,250.50</button>
           </div>
-          <div id="insp" class="mono insp-box">Choose a scenario or press “Parse and trigger HUD”.</div>
+          <div id="insp" class="mono insp-box">Choose a scenario or press “Parse and show offer”.</div>
         </section>
       </div>
     </main>
@@ -246,24 +221,24 @@ const MODELS=[
 ];
 const LANGS=[{c:"en",l:"English"},{c:"fr",l:"Français"},{c:"hi",l:"हिन्दी"},{c:"ta",l:"தமிழ்"},{c:"te",l:"తెలుగు"},{c:"kn",l:"ಕನ್ನಡ"},{c:"ml",l:"മലയാളം"}];
 const TR={
-  en:{dash:"Dashboard",set:"Settings",pro:"Pro",on:"Active",off:"Paused",active:"Tafer active, Uber and Rapido",perf:"Today's performance",log:"Log ride",logged:"Logged"},
-  fr:{dash:"Tableau",set:"Réglages",pro:"Pro",on:"Actif",off:"Pause",active:"Tafer actif, Uber et Rapido",perf:"Performances du jour",log:"Noter",logged:"Notée"},
-  hi:{dash:"डैशबोर्ड",set:"सेटिंग्स",pro:"प्रो",on:"चालू",off:"बंद",active:"Tafer चालू, Uber और Rapido",perf:"आज का प्रदर्शन",log:"सेव",logged:"सेव है"}
+  en:{dash:"Home",set:"Settings",pro:"Pro",on:"Online",off:"Paused",active:"Tafer active, watching Uber and Rapido",perf:"Today’s earnings",log:"Log ride",logged:"Logged"},
+  fr:{dash:"Accueil",set:"Réglages",pro:"Pro",on:"En ligne",off:"Pause",active:"Tafer actif, Uber et Rapido",perf:"Gains du jour",log:"Noter",logged:"Notée"},
+  hi:{dash:"होम",set:"सेटिंग्स",pro:"प्रो",on:"ऑनलाइन",off:"बंद",active:"Tafer चालू, Uber और Rapido",perf:"आज की कमाई",log:"सेव",logged:"सेव है"}
 };
 const tr=k=>(TR[S.lang]||TR.en)[k]||TR.en[k];
 const S={mode:"app",step:1,tab:"dashboard",ff:"ALL",on:true,snd:true,af:"ALL",lang:"en",name:"Rahul",vid:"activa_6g",cat:"BIKE_SCOOTER",fuel:"PETROL",cur:"₹",fc:2.1,cm:10,mk:5,mh:120,det:1,mp:3,mt:18,md:45,tm:5,perms:{notif:true,a11y:true,overlay:true,loc:true},yr:false,promo:"",disc:0,proDays:0,pMsg:"",hist:[],ovT:null,ovP:null};
 const SC=[
-  {title:"Accept, Rapido High-Profit",sw:"sw-g",sub:"₹260, 8.2 km, near Maps",pkg:"com.rapido.captain",d:0.4,tm:3,lines:["Rapido Captain","₹260","0.4 km away","Indiranagar, Bengaluru","8.2 km","Koramangala 4th Block, Bengaluru","22 mins","Accept"]},
-  {title:"Accept, Jaipur Uber Bike",sw:"sw-g",sub:"₹45.04, 5.2 km, 13 min",pkg:"com.ubercab.driver",d:0.2,tm:2,lines:["Bike Saver - 0% Tax","Exclusive","₹45.04","Cash payment","★ 4.81","2 min (0.2 km)","New Dhani, Shanti Nagar, Civil Lines, Jaipur, 302006","11 mins (5.2 km)","C54 Sarojini Marg, Ashok Nagar, Jaipur, 302001","Confirm"]},
-  {title:"Maybe, Jaipur Rapido Boost",sw:"sw-o",sub:"₹19, 1.4 km (Cash)",pkg:"com.rapido.captain",d:0.7,tm:4,lines:["Bike Boost","₹19 (Cash)","0.7 km","Swej Farm_JAI - Mahatma Jyoti Rao Phoole University, Jaipur","1.4 km","Swej Farm_JAI - PANKHWALA SWEETS, Jaipur","Accept"]},
-  {title:"Maybe, TomTom Slight Delay",sw:"sw-o",sub:"₹148, 6.8 km, 7 min jam",pkg:"com.olacabs.driver",d:0.8,tm:7,lines:["Ola Driver","₹148","0.8 km away","HSR Layout, Bengaluru","6.8 km","BTM Layout, Bengaluru","24 mins","Accept"]},
-  {title:"Skip, Low Pay / Far Pickup",sw:"sw-r",sub:"₹42, 2.8 km away",pkg:"com.ubercab.driver",d:2.8,tm:14,lines:["Uber Go","₹42","2.8 km away","MG Road, Bengaluru","7.6 km","Yelahanka, Bengaluru","38 mins","Accept"]},
-  {title:"Skip, Heavy Traffic (55 min)",sw:"sw-r",sub:"₹180, 5 km, 55 min",pkg:"com.olacabs.driver",d:0.5,tm:16,lines:["Ola Driver","₹180","0.5 km away","Whitefield, Bengaluru","5.0 km","Marathahalli, Bengaluru","55 mins","Accept"]}
+  {title:"Accept, Rapido High-Profit",dot:"dot-g",sub:"₹260, 8.2 km, near Maps",pkg:"com.rapido.captain",d:0.4,tm:3,lines:["Rapido Captain","₹260","0.4 km away","Indiranagar, Bengaluru","8.2 km","Koramangala 4th Block, Bengaluru","22 mins","Accept"]},
+  {title:"Accept, Jaipur Uber Bike",dot:"dot-g",sub:"₹45.04, 5.2 km, 13 min",pkg:"com.ubercab.driver",d:0.2,tm:2,lines:["Bike Saver - 0% Tax","Exclusive","₹45.04","Cash payment","★ 4.81","2 min (0.2 km)","New Dhani, Shanti Nagar, Civil Lines, Jaipur, 302006","11 mins (5.2 km)","C54 Sarojini Marg, Ashok Nagar, Jaipur, 302001","Confirm"]},
+  {title:"Maybe, Jaipur Rapido Boost",dot:"dot-o",sub:"₹19, 1.4 km (Cash)",pkg:"com.rapido.captain",d:0.7,tm:4,lines:["Bike Boost","₹19 (Cash)","0.7 km","Swej Farm_JAI - Mahatma Jyoti Rao Phoole University, Jaipur","1.4 km","Swej Farm_JAI - PANKHWALA SWEETS, Jaipur","Accept"]},
+  {title:"Maybe, TomTom Slight Delay",dot:"dot-o",sub:"₹148, 6.8 km, 7 min jam",pkg:"com.olacabs.driver",d:0.8,tm:7,lines:["Ola Driver","₹148","0.8 km away","HSR Layout, Bengaluru","6.8 km","BTM Layout, Bengaluru","24 mins","Accept"]},
+  {title:"Skip, Low Pay / Far Pickup",dot:"dot-r",sub:"₹42, 2.8 km away",pkg:"com.ubercab.driver",d:2.8,tm:14,lines:["Uber Go","₹42","2.8 km away","MG Road, Bengaluru","7.6 km","Yelahanka, Bengaluru","38 mins","Accept"]},
+  {title:"Skip, Heavy Traffic (55 min)",dot:"dot-r",sub:"₹180, 5 km, 55 min",pkg:"com.olacabs.driver",d:0.5,tm:16,lines:["Ola Driver","₹180","0.5 km away","Whitefield, Bengaluru","5.0 km","Marathahalli, Bengaluru","55 mins","Accept"]}
 ];
 const ICONS={
-  dashboard:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 13h8V3H3v10zM3 21h8v-6H3v6zM13 21h8V11h-8v10zM13 3v6h8V3h-8z"/></svg>`,
-  settings:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><rect x="6" y="4" width="4" height="4" fill="currentColor"/><rect x="14" y="10" width="4" height="4" fill="currentColor"/><rect x="8" y="16" width="4" height="4" fill="currentColor"/></svg>`,
-  billing:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>`
+  dashboard:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>`,
+  settings:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg>`,
+  billing:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>`
 };
 let ac=null;
 function chime(v){if(!S.snd)return;try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();const t0=ac.currentTime;const st=v==="ACCEPT"?[[880,.115,.02],[1318.5,.215,0]]:v==="MAYBE"?[[698.5,.11,.045],[698.5,.135,0]]:[[370,.125,.03],[261.6,.195,0]];let o=0;for(const[f,d,g]of st){const os=ac.createOscillator(),gn=ac.createGain();os.frequency.value=f;gn.gain.setValueAtTime(.0001,t0+o);gn.gain.linearRampToValueAtTime(.2,t0+o+.01);gn.gain.exponentialRampToValueAtTime(.0001,t0+o+d);os.connect(gn);gn.connect(ac.destination);os.start(t0+o);os.stop(t0+o+d+.02);o+=d+g;}}catch(_){}}
@@ -299,11 +274,11 @@ function toast(m){const el=document.getElementById("tst");el.textContent=m;el.cl
 function hideOv(){clearTimeout(S.ovT);clearInterval(S.ovP);document.getElementById("ovSlot").classList.add("hidden");}
 function showOv(ev,id){
   hideOv();const sl=document.getElementById("ovSlot");
-  const c=ev.v==="ACCEPT"?"ov-g":ev.v==="MAYBE"?"ov-o":"ov-r";
-  const bar=ev.v==="ACCEPT"?"var(--color-green)":ev.v==="MAYBE"?"var(--color-amber)":"var(--color-red)";
+  const col=ev.v==="ACCEPT"?"var(--green-ink)":ev.v==="MAYBE"?"var(--amber-ink)":"var(--red-ink)";
+  const bar=ev.v==="ACCEPT"?"var(--green)":ev.v==="MAYBE"?"var(--amber)":"var(--red)";
   const lbl=ev.v==="ACCEPT"?"Accept":ev.v==="MAYBE"?"Maybe":"Skip";
   sl.className=`ov-slot ${ev.plat==="Rapido"?"ov-bot":"ov-top"}`;
-  sl.innerHTML=`<div class="ov-card ${c}"><div style="display:flex;align-items:center;gap:var(--space-sm)"><div style="flex:1;font-weight:800;font-size:14px;color:var(--color-accent-2)">${lbl}, ${ev.plat}</div><button id="ovL" class="btn btn-primary" style="min-height:36px;padding:var(--space-xs) var(--space-md)">${tr("log")}</button><button id="ovX" class="p-btn" style="background:transparent;border-color:transparent;color:var(--color-plate-muted);font-size:15px;padding:var(--space-xs)" aria-label="Close">✕</button></div><div class="pill3"><div class="pill"><div style="font-size:10px;color:var(--color-plate-muted)">Net profit</div><div style="font-weight:800;font-size:17px;color:var(--color-accent-2);margin-top:var(--space-xs)">${ev.cur}${Math.round(ev.net)}</div></div><div class="pill"><div style="font-size:10px;color:var(--color-plate-muted)">Net / km</div><div style="font-weight:800;font-size:15px;margin-top:var(--space-xs)">${ev.cur}${fk(ev.npk)}</div></div><div class="pill"><div style="font-size:10px;color:var(--color-plate-muted)">${ev.nph?"Net / hr":"Distance"}</div><div style="font-weight:800;font-size:15px;margin-top:var(--space-xs)">${ev.nph?ev.cur+Math.round(ev.nph):fk(ev.tot)+" km"}</div></div></div><div style="font-size:11.5px;color:var(--color-plate-muted);margin-top:var(--space-sm)">${ev.reason}</div><div style="height:4px;background:var(--color-ink-rule);margin-top:var(--space-sm);overflow:hidden"><div id="ovB" style="height:100%;background:${bar};width:100%"></div></div></div>`;
+  sl.innerHTML=`<div class="ov-card"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;font-weight:700;font-size:14px;color:${col}">${lbl} · ${ev.plat}</div><button id="ovX" class="p-btn" style="background:transparent;color:var(--ink-2);font-size:16px;padding:4px 6px" aria-label="Close">✕</button></div><div style="font-size:32px;font-weight:800;letter-spacing:-0.03em;margin-top:2px">${ev.cur}${Math.round(ev.net)}</div><div class="pill2"><div class="pill"><div style="font-size:11px;color:var(--ink-2)">Net / km</div><div style="font-weight:700;font-size:15px;margin-top:2px">${ev.cur}${fk(ev.npk)}</div></div><div class="pill"><div style="font-size:11px;color:var(--ink-2)">${ev.nph?"Net / hr":"Distance"}</div><div style="font-weight:700;font-size:15px;margin-top:2px">${ev.nph?ev.cur+Math.round(ev.nph):fk(ev.tot)+" km"}</div></div></div><div style="font-size:12.5px;color:var(--ink-2);margin-top:10px">${ev.reason}</div><button id="ovL" class="btn btn-primary" style="width:100%;margin-top:12px">${tr("log")}</button><div style="height:4px;background:var(--elev);border-radius:99px;margin-top:10px;overflow:hidden"><div id="ovB" style="height:100%;background:${bar};width:100%"></div></div></div>`;
   document.getElementById("ovX").onclick=hideOv;
   document.getElementById("ovL").onclick=()=>{const h=S.hist.find(x=>x.id===id);if(h)h.acc=true;hideOv();toast("Ride logged");render();};
   const st=Date.now();S.ovP=setInterval(()=>{const b=document.getElementById("ovB");if(b)b.style.width=Math.max(0,100-(Date.now()-st)/120)+"%";},100);
@@ -323,7 +298,7 @@ function runSim(pkg,lines,od,ot){
   const show=S.on&&S.perms.overlay&&(S.af==="GREEN_ONLY"?ev.v==="ACCEPT":S.af==="GOOD_ONLY"?ev.v!=="DECLINE":true);
   const ent={id:"e"+Date.now()+Math.random(),time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),...ev,acc:false,shown:show};
   S.hist.unshift(ent);
-  ins.textContent=`Parsed: ${o.platform} | ${ev.cur}${o.fare} | pick ${fk(o.pk)} km | trip ${fk(o.tk)} km | dur ${o.dur??"none"} min\nMath: comm -${ev.cur}${ev.cm.toFixed(1)} | fuel -${ev.cur}${ev.fl.toFixed(1)} | net ${ev.cur}${ev.net.toFixed(1)} (${fk(ev.npk)}/km)\n${tt}\nHUD: ${show?"shown + chime":"filtered"}`;
+  ins.textContent=`Parsed: ${o.platform} | ${ev.cur}${o.fare} | pick ${fk(o.pk)} km | trip ${fk(o.tk)} km | dur ${o.dur??"none"} min\nMath: comm -${ev.cur}${ev.cm.toFixed(1)} | fuel -${ev.cur}${ev.fl.toFixed(1)} | net ${ev.cur}${ev.net.toFixed(1)} (${fk(ev.npk)}/km)\n${tt}\nOffer card: ${show?"shown + chime":"filtered"}`;
   if(show){chime(ev.v);showOv(ev,ent.id);}else toast(`Filtered (${ev.v})`);
   render();
 }
@@ -334,18 +309,18 @@ function render(){
   const scr=document.getElementById("scr");
   if(S.mode==="onb"){
     const v=curM();
-    scr.innerHTML=`<div style="padding:var(--space-md) var(--space-lg);background:var(--color-paper-3);border-bottom:var(--rule-bar) solid var(--color-ink)">
-      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:13px;font-weight:800">Tafer</span><span style="font-size:11px;font-weight:800;color:var(--color-muted)">Step ${S.step} of 4</span></div>
-      <div style="height:4px;background:var(--color-rule);margin-top:var(--space-sm);overflow:hidden"><div style="height:100%;background:var(--color-accent);width:${S.step*25}%"></div></div>
-      <div style="font-size:20px;font-weight:800;margin-top:var(--space-md)">${["","Welcome to Tafer","Select your vehicle","Three permissions","Signal guide"][S.step]}</div>
+    scr.innerHTML=`<div style="padding:12px 18px 14px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:16px;font-weight:800">Tafer</span><span style="font-size:12px;font-weight:600;color:var(--ink-2)">Step ${S.step} of 4</span></div>
+      <div style="height:3px;background:var(--elev);margin-top:12px;overflow:hidden"><div style="height:100%;background:var(--ink);width:${S.step*25}%"></div></div>
+      <div style="font-size:24px;font-weight:800;letter-spacing:-0.02em;margin-top:16px">${["","Welcome to Tafer","Select your vehicle","Three permissions","Signal guide"][S.step]}</div>
     </div>
     <div class="scroll">
-      ${S.step===1?`<label style="font-size:12px;font-weight:800;color:var(--color-ink-2)">Language<select id="oL" style="margin-top:var(--space-xs)">${LANGS.map(x=>`<option value="${x.c}" ${x.c===S.lang?"selected":""}>${x.l}</option>`).join("")}</select></label><div class="p-card" style="font-size:12px;color:var(--color-ink-2)">Stored locally on your device. No OTP, no password, no access to Uber or Rapido login.</div>`
-      :S.step===2?`<label style="font-size:12px;font-weight:800;color:var(--color-ink-2)">Model preset<select id="oM" style="margin-top:var(--space-xs)">${MODELS.map(m=>`<option value="${m.id}" ${m.id===S.vid?"selected":""}>${m.name} (${m.mil})</option>`).join("")}</select></label><div class="plate" style="font-size:12px"><div style="font-weight:800;margin-bottom:var(--space-sm)">${v.name}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-sm);border-top:var(--rule-hair) solid var(--color-ink-rule);padding-top:var(--space-sm)"><div><div style="font-size:10px;color:var(--color-plate-muted)">Fuel / km</div><b>${S.cur}${v.fc}</b></div><div><div style="font-size:10px;color:var(--color-plate-muted)">Commission</div><b>${v.cm}%</b></div><div><div style="font-size:10px;color:var(--color-plate-muted)">Accept net / km</div><b style="color:var(--color-accent-2)">≥ ${S.cur}${v.mk}</b></div><div><div style="font-size:10px;color:var(--color-plate-muted)">Accept net / hr</div><b style="color:var(--color-accent-2)">≥ ${S.cur}${v.mh}/h</b></div></div></div>`
-      :S.step===3?["notif","a11y","overlay"].map(k=>`<div class="p-card" style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:12px">${k==="notif"?"1. Google Maps access":k==="a11y"?"2. Offer reader":"3. Floating HUD"}</b><button data-p="${k}" class="p-btn" style="padding:var(--space-xs) var(--space-sm);font-size:11px;background:${S.perms[k]?"var(--color-green-bg)":"var(--color-red-bg)"};border-color:${S.perms[k]?"var(--color-green)":"var(--color-red)"};color:${S.perms[k]?"var(--color-green-ink)":"var(--color-red-ink)"}">${S.perms[k]?"On":"Off"}</button></div>`).join("")
-      :`<div class="ledger"><div class="ledger-row" style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-sm)"><div style="display:flex;align-items:center;gap:var(--space-sm)"><span class="swatch sw-g"></span><div><b style="font-size:12px">Accept, strong ride</b><div class="sub-muted">High net profit, near Maps</div></div></div><button data-ch="ACCEPT" class="btn btn-ghost">Test</button></div><div class="ledger-row" style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-sm)"><div style="display:flex;align-items:center;gap:var(--space-sm)"><span class="swatch sw-o"></span><div><b style="font-size:12px">Maybe, borderline</b><div class="sub-muted">Decent fare or slight detour</div></div></div><button data-ch="MAYBE" class="btn btn-ghost">Test</button></div><div class="ledger-row" style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-sm)"><div style="display:flex;align-items:center;gap:var(--space-sm)"><span class="swatch sw-r"></span><div><b style="font-size:12px">Skip, unprofitable</b><div class="sub-muted">Low net or far off-route</div></div></div><button data-ch="DECLINE" class="btn btn-ghost">Test</button></div></div>`}
+      ${S.step===1?`<label style="font-size:13px;font-weight:600">Language<select id="oL" style="margin-top:6px">${LANGS.map(x=>`<option value="${x.c}" ${x.c===S.lang?"selected":""}>${x.l}</option>`).join("")}</select></label><div class="tonal" style="font-size:12.5px;color:var(--ink-2)">Stored locally on your device. No OTP, no password, no access to Uber or Rapido login.</div>`
+      :S.step===2?`<label style="font-size:13px;font-weight:600">Model preset<select id="oM" style="margin-top:6px">${MODELS.map(m=>`<option value="${m.id}" ${m.id===S.vid?"selected":""}>${m.name} (${m.mil})</option>`).join("")}</select></label><div class="tonal" style="font-size:12.5px"><div style="font-weight:700;margin-bottom:8px">${v.name}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid var(--rule);padding-top:10px"><div><div style="font-size:11px;color:var(--ink-2)">Fuel / km</div><b>${S.cur}${v.fc}</b></div><div><div style="font-size:11px;color:var(--ink-2)">Commission</div><b>${v.cm}%</b></div><div><div style="font-size:11px;color:var(--ink-2)">Accept net / km</div><b style="color:var(--green-ink)">≥ ${S.cur}${v.mk}</b></div><div><div style="font-size:11px;color:var(--ink-2)">Accept net / hr</div><b style="color:var(--green-ink)">≥ ${S.cur}${v.mh}/h</b></div></div></div>`
+      :S.step===3?["notif","a11y","overlay"].map(k=>`<div class="tonal" style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">${k==="notif"?"1. Google Maps access":k==="a11y"?"2. Offer reader":"3. Floating offer card"}</b><button data-p="${k}" class="p-btn" style="padding:6px 12px;border-radius:999px;font-size:12px;background:${S.perms[k]?"var(--green-bg)":"var(--red-bg)"};color:${S.perms[k]?"var(--green-ink)":"var(--red-ink)"}">${S.perms[k]?"On":"Off"}</button></div>`).join("")
+      :`<div class="tonal" style="padding:4px 14px"><div class="list-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="display:flex;align-items:center;gap:10px"><span class="dot dot-g"></span><div><b style="font-size:13px">Accept, strong ride</b><div class="sub-muted">High net profit, near Maps</div></div></div><button data-ch="ACCEPT" class="btn btn-ghost" style="min-height:36px;padding:6px 12px">Test</button></div><div class="list-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="display:flex;align-items:center;gap:10px"><span class="dot dot-o"></span><div><b style="font-size:13px">Maybe, borderline</b><div class="sub-muted">Decent fare or slight detour</div></div></div><button data-ch="MAYBE" class="btn btn-ghost" style="min-height:36px;padding:6px 12px">Test</button></div><div class="list-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="display:flex;align-items:center;gap:10px"><span class="dot dot-r"></span><div><b style="font-size:13px">Skip, unprofitable</b><div class="sub-muted">Low net or far off-route</div></div></div><button data-ch="DECLINE" class="btn btn-ghost" style="min-height:36px;padding:6px 12px">Test</button></div></div>`}
     </div>
-    <div style="display:flex;gap:var(--space-sm);padding:var(--space-md) var(--space-lg);background:var(--color-paper-3);border-top:var(--rule-bar) solid var(--color-ink)">${S.step>1?`<button id="oBk" class="btn btn-ghost" style="flex:1">Back</button>`:""}<button id="oNx" class="btn btn-primary" style="flex:2">${S.step<4?"Continue":"Start driving"}</button></div>`;
+    <div style="display:flex;gap:8px;padding:12px 16px 14px;background:var(--surface);border-top:1px solid var(--rule)">${S.step>1?`<button id="oBk" class="btn btn-ghost" style="flex:1">Back</button>`:""}<button id="oNx" class="btn btn-primary" style="flex:2">${S.step<4?"Continue":"Start driving"}</button></div>`;
     const ol=document.getElementById("oL");if(ol)ol.onchange=e=>{S.lang=e.target.value;render();};
     const om=document.getElementById("oM");if(om)om.onchange=e=>{const m=MODELS.find(x=>x.id===e.target.value);if(m){S.vid=m.id;S.fc=m.fc;S.cm=m.cm;S.mk=m.mk;S.mh=m.mh;}render();};
     scr.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{S.perms[b.dataset.p]=!S.perms[b.dataset.p];render();});
@@ -358,31 +333,31 @@ function render(){
   const fList=S.ff==="ALL"?S.hist:S.ff==="LOG"?S.hist.filter(h=>h.acc):S.hist.filter(h=>h.v===S.ff);
   let body="";
   if(S.tab==="dashboard"){
-    body=`<div class="plate">
-      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;font-weight:800">${tr("perf")}</span><span style="font-size:11px;color:var(--color-plate-muted)">Net profit</span></div>
-      <div style="font-size:36px;font-weight:800;color:var(--color-accent-2);margin-top:var(--space-xs)">${S.cur}${Math.round(net)}</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-md);border-top:var(--rule-hair) solid var(--color-ink-rule);margin-top:var(--space-md);padding-top:var(--space-md)">
-        <div><div style="font-size:10.5px;color:var(--color-plate-muted)">Avg net / km</div><div style="font-size:15px;font-weight:800;margin-top:var(--space-xs)">${S.cur}${km?fk(net/km):"0.0"}/km</div></div>
-        <div style="border-left:var(--rule-hair) solid var(--color-ink-rule);padding-left:var(--space-md)"><div style="font-size:10.5px;color:var(--color-plate-muted)">Accepted rides</div><div style="font-size:13.5px;font-weight:800;margin-top:var(--space-xs)">${acc.length} rides, ${fk(km)} km</div></div>
+    body=`<div class="tonal">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:13px;font-weight:600;color:var(--ink-2)">${tr("perf")}</span><span style="font-size:11.5px;color:var(--muted)">Net profit</span></div>
+      <div style="font-size:38px;font-weight:800;letter-spacing:-0.03em;margin-top:2px">${S.cur}${Math.round(net)}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid var(--rule);margin-top:12px;padding-top:12px">
+        <div><div style="font-size:11.5px;color:var(--ink-2)">Avg net / km</div><div style="font-size:16px;font-weight:700;margin-top:2px">${S.cur}${km?fk(net/km):"0.0"}/km</div></div>
+        <div style="border-left:1px solid var(--rule);padding-left:12px"><div style="font-size:11.5px;color:var(--ink-2)">Accepted rides</div><div style="font-size:14.5px;font-weight:700;margin-top:2px">${acc.length} rides, ${fk(km)} km</div></div>
       </div>
     </div>
-    <div class="p-card" style="background:${S.on?"var(--color-green-bg)":"var(--color-paper-3)"};border-color:${S.on?"var(--color-green)":"var(--color-ink)"}"><div style="font-size:12px;font-weight:800;color:${S.on?"var(--color-green-ink)":"var(--color-ink-2)"}">${S.on?tr("active"):"Tafer paused"}</div><div style="font-size:11.5px;color:var(--color-ink);margin-top:var(--space-xs)">Maps: ${document.getElementById("mapsDest").value}</div></div>
-    <div style="display:flex;align-items:center;gap:var(--space-sm)"><span style="font-size:11.5px;font-weight:800;color:var(--color-ink-2)">Simulate</span><button id="qg" class="p-btn" style="flex:1;padding:var(--space-sm) var(--space-xs);background:var(--color-green-bg);border-color:var(--color-green);color:var(--color-green-ink);font-size:11px">Accept</button><button id="qo" class="p-btn" style="flex:1;padding:var(--space-sm) var(--space-xs);background:var(--color-amber-bg);border-color:var(--color-ink);color:var(--color-amber-ink);font-size:11px">Maybe</button><button id="qr" class="p-btn" style="flex:1;padding:var(--space-sm) var(--space-xs);background:var(--color-red-bg);border-color:var(--color-red);color:var(--color-red-ink);font-size:11px">Skip</button></div>
-    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13.5px">Live offer feed (${S.hist.length})</b><button id="clrF" class="p-btn" style="background:transparent;border-color:transparent;color:var(--color-muted);font-size:11.5px">Clear</button></div>
-    <div class="ledger">${fList.length?fList.map(h=>`<div class="ledger-row"><div style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-sm)"><div style="display:flex;align-items:center;gap:var(--space-sm)"><span class="swatch ${h.v==="ACCEPT"?"sw-g":h.v==="MAYBE"?"sw-o":"sw-r"}"></span><b style="font-size:11.5px">${h.v==="ACCEPT"?"Accept":h.v==="MAYBE"?"Maybe":"Skip"} ${h.plat} ${h.time}</b></div><button data-l="${h.id}" class="p-btn" style="padding:var(--space-xs) var(--space-sm);font-size:11px;background:${h.acc?"var(--color-ink)":"var(--color-paper-3)"};color:${h.acc?"var(--color-paper-3)":"var(--color-ink)"}">${h.acc?tr("logged"):tr("log")}</button></div><div style="font-size:11.5px;margin-top:var(--space-xs);color:var(--color-muted)">Gross ${h.cur}${Math.round(h.fare)}, <b style="color:var(--color-ink)">Net ${h.cur}${Math.round(h.net)}</b> (${fk(h.npk)}/km), ${h.reason}</div></div>`).join(""):`<div class="ledger-row" style="text-align:center;color:var(--color-muted);font-size:12px">Tap a simulate button above or choose a scenario on the right.</div>`}</div>`;
+    <div class="tonal" style="background:${S.on?"var(--green-bg)":"var(--tonal)"};padding:12px 14px"><div style="font-size:13px;font-weight:700;color:${S.on?"var(--green-ink)":"var(--ink-2)"}">${S.on?tr("active"):"Tafer paused"}</div><div style="font-size:12px;color:var(--ink);margin-top:2px">Maps: ${document.getElementById("mapsDest").value}</div></div>
+    <div style="display:flex;align-items:center;gap:6px"><span style="font-size:12px;font-weight:600;color:var(--ink-2)">Simulate</span><button id="qg" class="p-btn" style="flex:1;padding:9px 4px;border-radius:999px;background:var(--green-bg);color:var(--green-ink);font-size:12px">Accept</button><button id="qo" class="p-btn" style="flex:1;padding:9px 4px;border-radius:999px;background:var(--amber-bg);color:var(--amber-ink);font-size:12px">Maybe</button><button id="qr" class="p-btn" style="flex:1;padding:9px 4px;border-radius:999px;background:var(--red-bg);color:var(--red-ink);font-size:12px">Skip</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><b style="font-size:16px">Recent offers (${S.hist.length})</b><button id="clrF" class="p-btn" style="background:transparent;color:var(--blue);font-size:13px">Clear</button></div>
+    <div>${fList.length?fList.map(h=>`<div class="list-row"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="display:flex;align-items:center;gap:8px"><span class="dot ${h.v==="ACCEPT"?"dot-g":h.v==="MAYBE"?"dot-o":"dot-r"}"></span><b style="font-size:13px">${h.v==="ACCEPT"?"Accept":h.v==="MAYBE"?"Maybe":"Skip"} ${h.plat}</b><span style="font-size:11.5px;color:var(--muted)">${h.time}</span></div><button data-l="${h.id}" class="p-btn" style="padding:6px 12px;border-radius:999px;font-size:12px;background:${h.acc?"var(--ink)":"var(--elev)"};color:${h.acc?"var(--on-ink)":"var(--ink)"}">${h.acc?tr("logged"):tr("log")}</button></div><div style="font-size:12.5px;margin-top:4px;color:var(--ink-2)">Gross ${h.cur}${Math.round(h.fare)}, <b style="color:var(--ink)">Net ${h.cur}${Math.round(h.net)}</b> (${fk(h.npk)}/km), ${h.reason}</div></div>`).join(""):`<div class="tonal" style="text-align:center;color:var(--ink-2);font-size:13px">Tap a simulate button above or choose a scenario on the right.</div>`}</div>`;
   } else if(S.tab==="settings"){
     const sn=150*(1-S.cm/100)-7*S.fc,sk=sn/7;
-    body=`<div class="p-card" style="display:flex;flex-direction:column;gap:var(--space-md)"><b style="font-size:13px">Banner and chime filter</b><div class="p-tabs">${[["ALL","All"],["GOOD_ONLY","Accept + Maybe"],["GREEN_ONLY","Accept only"]].map(([k,l])=>`<button data-af="${k}" class="p-tab" style="background:${S.af===k?"var(--color-ink)":"transparent"};color:${S.af===k?"var(--color-paper-3)":"var(--color-ink-2)"}">${l}</button>`).join("")}</div><select id="sL" aria-label="Language">${LANGS.map(x=>`<option value="${x.c}" ${x.c===S.lang?"selected":""}>${x.l}</option>`).join("")}</select><div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-sm);font-size:11px;color:var(--color-ink-2)"><label>Fuel / km<input id="sf" type="number" step="0.1" value="${S.fc}" style="margin-top:var(--space-xs)"/></label><label>Commission %<input id="sc" type="number" value="${S.cm}" style="margin-top:var(--space-xs)"/></label><label>Min net / km<input id="sm" type="number" step="0.5" value="${S.mk}" style="margin-top:var(--space-xs)"/></label><label>Max traffic (min)<input id="st" type="number" value="${S.tm}" style="margin-top:var(--space-xs)"/></label></div><div class="plate" style="font-size:11.5px;font-weight:800;color:var(--color-accent-2)">Live check: ₹150, 7 km gives net ₹${Math.round(sn)} (₹${fk(sk)}/km)</div><button id="svS" class="btn btn-primary">Save settings</button></div>`;
+    body=`<div class="tonal" style="display:flex;flex-direction:column;gap:12px"><b style="font-size:15px">Banner and chime filter</b><div class="p-tabs">${[["ALL","All"],["GOOD_ONLY","Accept + Maybe"],["GREEN_ONLY","Accept only"]].map(([k,l])=>`<button data-af="${k}" class="p-tab" style="background:${S.af===k?"var(--ink)":"transparent"};color:${S.af===k?"var(--on-ink)":"var(--ink)"}">${l}</button>`).join("")}</div><select id="sL" aria-label="Language">${LANGS.map(x=>`<option value="${x.c}" ${x.c===S.lang?"selected":""}>${x.l}</option>`).join("")}</select><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;color:var(--ink-2)"><label>Fuel / km<input id="sf" type="number" step="0.1" value="${S.fc}" style="margin-top:4px"/></label><label>Commission %<input id="sc" type="number" value="${S.cm}" style="margin-top:4px"/></label><label>Min net / km<input id="sm" type="number" step="0.5" value="${S.mk}" style="margin-top:4px"/></label><label>Max traffic (min)<input id="st" type="number" value="${S.tm}" style="margin-top:4px"/></label></div><div style="background:var(--elev);padding:10px 12px;border-radius:8px;font-size:12.5px;font-weight:600">Live check: ₹150, 7 km gives net ₹${Math.round(sn)} (₹${fk(sk)}/km)</div><button id="svS" class="btn btn-primary">Save settings</button></div>`;
   } else {
     const q=Math.max(0,Math.round(179*(100-S.disc)/100)),y=Math.max(0,Math.round(699*(100-S.disc)/100));
-    body=`<div class="p-card" style="display:flex;flex-direction:column;gap:var(--space-md)"><b style="font-size:16px">${S.proDays>0?`Pro active, ${S.proDays} days`:"Free trial, 7 days left"}</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-sm)"><button id="pQ" class="p-card" style="cursor:pointer;border-color:${!S.yr?"var(--color-ink)":"var(--color-rule)"}"><b>3 Months ₹${q}</b></button><button id="pY" class="p-card" style="cursor:pointer;border-color:${S.yr?"var(--color-ink)":"var(--color-rule)"}"><b>Yearly ₹${y}</b></button></div><div style="display:flex;gap:var(--space-sm)"><input id="inP" placeholder="RAPIDO100" aria-label="Promo code"/><button id="apP" class="btn btn-ghost">Apply</button></div>${S.pMsg?`<div style="font-size:11.5px;font-weight:800;color:var(--color-green-ink)">${S.pMsg}</div>`:""}<button class="btn btn-primary">Pay ₹${S.yr?y:q} (UPI / Card)</button></div>`;
+    body=`<div class="tonal" style="display:flex;flex-direction:column;gap:12px"><b style="font-size:18px">${S.proDays>0?`Pro active, ${S.proDays} days`:"Free trial, 7 days left"}</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button id="pQ" class="btn" style="background:var(--surface);color:var(--ink);border:${!S.yr?"2px solid var(--ink)":"1px solid var(--rule)"}">3 Months ₹${q}</button><button id="pY" class="btn" style="background:var(--surface);color:var(--ink);border:${S.yr?"2px solid var(--ink)":"1px solid var(--rule)"}">Yearly ₹${y}</button></div><div style="display:flex;gap:8px"><input id="inP" placeholder="RAPIDO100" aria-label="Promo code"/><button id="apP" class="btn btn-ghost">Apply</button></div>${S.pMsg?`<div style="font-size:12.5px;font-weight:600;color:var(--green-ink)">${S.pMsg}</div>`:""}<button class="btn btn-primary">Pay ₹${S.yr?y:q} (UPI / Card)</button></div>`;
   }
-  scr.innerHTML=`<div style="padding:var(--space-sm) var(--space-lg);background:var(--color-paper-3);border-bottom:var(--rule-bar) solid var(--color-ink);display:flex;justify-content:space-between;align-items:center">
-    <div><b style="font-size:18px">Tafer</b><div style="font-size:11px;color:var(--color-muted)">${S.name}, ${curM().name}</div></div>
-    <button id="hTog" class="p-btn" style="padding:var(--space-sm) var(--space-md);font-size:11px;background:${S.on?"var(--color-green-bg)":"var(--color-amber-bg)"};border-color:${S.on?"var(--color-green)":"var(--color-ink)"};color:${S.on?"var(--color-green-ink)":"var(--color-amber-ink)"}">${S.on?tr("on"):tr("off")}</button>
+  scr.innerHTML=`<div style="padding:10px 16px 12px;background:var(--surface);border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center">
+    <div><b style="font-size:21px;letter-spacing:-0.02em">Tafer</b><div style="font-size:12px;color:var(--ink-2)">${S.name}, ${curM().name}</div></div>
+    <button id="hTog" class="p-btn" style="border-radius:999px;padding:9px 16px;font-size:12.5px;background:${S.on?"var(--green-bg)":"var(--amber-bg)"};color:${S.on?"var(--green-ink)":"var(--amber-ink)"}">${S.on?tr("on"):tr("off")}</button>
   </div>
   <div class="scroll">${body}</div>
-  <nav class="bnav" aria-label="Primary">${[["dashboard",tr("dash")],["settings",tr("set")],["billing",tr("pro")]].map(([k,l])=>`<button data-t="${k}" class="bnav-btn" style="color:${S.tab===k?"var(--color-accent)":"var(--color-muted)"}">${ICONS[k]}<span>${l}</span></button>`).join("")}</nav>`;
+  <nav class="bnav" aria-label="Primary">${[["dashboard",tr("dash")],["settings",tr("set")],["billing",tr("pro")]].map(([k,l])=>`<button data-t="${k}" class="bnav-btn" style="color:${S.tab===k?"var(--ink)":"var(--muted)"}">${ICONS[k]}<span>${l}</span></button>`).join("")}</nav>`;
   document.getElementById("hTog").onclick=()=>{S.on=!S.on;render();};
   scr.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;render();});
   scr.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{const h=S.hist.find(x=>x.id===b.dataset.l);if(h)h.acc=!h.acc;render();});
@@ -402,7 +377,7 @@ document.getElementById("mOnb").onclick=()=>{S.mode="onb";S.step=1;render();};
 document.getElementById("mSnd").onclick=()=>{S.snd=!S.snd;render();};
 document.getElementById("dRange").oninput=e=>document.getElementById("dVal").textContent=fk(parseFloat(e.target.value))+" km";
 document.getElementById("tRange").oninput=e=>document.getElementById("tVal").textContent=e.target.value+" min";
-SC.forEach(s=>{const b=document.createElement("button");b.className="sc-btn";b.innerHTML=`<div style="display:flex;align-items:center;gap:var(--space-sm);font-weight:800;font-size:12px"><span class="swatch ${s.sw}"></span><span>${s.title}</span></div><div class="sub-muted" style="margin-top:var(--space-xs)">${s.sub}</div>`;b.onclick=()=>{S.mode="app";S.tab="dashboard";document.getElementById("dRange").value=s.d;document.getElementById("dVal").textContent=fk(s.d)+" km";document.getElementById("tRange").value=s.tm;document.getElementById("tVal").textContent=s.tm+" min";runSim(s.pkg,s.lines,s.d,s.tm);};document.getElementById("scGrid").appendChild(b);});
+SC.forEach(s=>{const b=document.createElement("button");b.className="sc-btn";b.innerHTML=`<div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px"><span class="dot ${s.dot}"></span><span>${s.title}</span></div><div class="sub-muted" style="margin-top:3px">${s.sub}</div>`;b.onclick=()=>{S.mode="app";S.tab="dashboard";document.getElementById("dRange").value=s.d;document.getElementById("dVal").textContent=fk(s.d)+" km";document.getElementById("tRange").value=s.tm;document.getElementById("tVal").textContent=s.tm+" min";runSim(s.pkg,s.lines,s.d,s.tm);};document.getElementById("scGrid").appendChild(b);});
 document.getElementById("btnParse").onclick=()=>{S.mode="app";S.tab="dashboard";runSim(document.getElementById("rawPkg").value,document.getElementById("rawTxt").value.split("\n"));};
 document.getElementById("btnJU").onclick=()=>{document.getElementById("rawPkg").value="com.ubercab.driver";document.getElementById("rawTxt").value=SC[1].lines.join("\n");};
 document.getElementById("btnAO").onclick=()=>{document.getElementById("rawPkg").value="com.olacabs.driver";document.getElementById("rawTxt").value="Ola Driver\n₹1,250.50\n500 m away\n1 hr 15 min\nPickup\nKempegowda International Airport, Bengaluru\nDrop\nElectronic City Phase 1, Bengaluru\n42.5 kms\nAccept";};

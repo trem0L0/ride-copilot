@@ -1,56 +1,60 @@
 <resources>
-    <!-- Hallmark Wayfind (platform · light) — cool grey paper, blue-black ink, cobalt live, transit amber on ink -->
-    <color name="primary">#2553E8</color>
-    <color name="primary_dark">#151822</color>
-    <color name="on_primary">#FBFBFD</color>
-    <color name="accent">#2553E8</color>
-    <color name="ic_launcher_bg">#151822</color>
+    <!-- Uber Base Inspired Palette (System Light Mode) — Achromatic Black/White + Uber Blue + Semantic Signals -->
+    <color name="primary">#000000</color>
+    <color name="primary_dark">#000000</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="accent">#276EF1</color>
+    <color name="ic_launcher_bg">#000000</color>
 
-    <!-- Wayfind Surfaces (Zero pure #FFFFFF / #000000) -->
-    <color name="surface_bg">#EEF0F4</color>
-    <color name="surface_card">#FBFBFD</color>
-    <color name="surface_elevated">#E1E4EB</color>
-    <color name="surface_nav">#FBFBFD</color>
-    <color name="surface_track">#E1E4EB</color>
-    <color name="border_subtle">#BFC4CF</color>
-    <color name="border_strong">#151822</color>
+    <!-- Flat Tonal Surfaces (No heavy borders or drop shadows) -->
+    <color name="surface_bg">#FFFFFF</color>
+    <color name="surface_card">#F6F6F6</color>
+    <color name="surface_elevated">#EEEEEE</color>
+    <color name="surface_nav">#FFFFFF</color>
+    <color name="surface_track">#EEEEEE</color>
+    <color name="border_subtle">#E2E2E2</color>
+    <color name="border_strong">#000000</color>
 
-    <!-- Wayfind Ink Plate (Departure Board Band) -->
-    <color name="plate_bg">#151822</color>
-    <color name="plate_ink">#F4F6FA</color>
-    <color name="plate_muted">#9EA6B8</color>
-    <color name="plate_rule">#33394A</color>
-    <color name="plate_figure">#F2B705</color>
+    <!-- Secondary Button Fill (Uber flat light-grey button) -->
+    <color name="btn_secondary_bg">#EEEEEE</color>
+    <color name="btn_secondary_ink">#000000</color>
 
-    <!-- Wayfind Typography -->
-    <color name="text_primary">#151822</color>
-    <color name="text_secondary">#343947</color>
-    <color name="text_muted">#5B6273</color>
+    <!-- Uber High-Contrast Typography -->
+    <color name="text_primary">#000000</color>
+    <color name="text_secondary">#545454</color>
+    <color name="text_muted">#6B6B6B</color>
 
-    <!-- Network Line Swatches & Verdict Signals -->
-    <color name="verdict_green">#15803D</color>
-    <color name="verdict_green_text">#14532D</color>
-    <color name="verdict_green_sub">#166534</color>
+    <!-- Uber Semantic Verdicts -->
+    <color name="verdict_green">#05944F</color>
+    <color name="verdict_green_text">#057A40</color>
+    <color name="verdict_green_sub">#066636</color>
     <color name="verdict_green_bg">#E6F4EC</color>
-    <color name="verdict_green_stroke">#15803D</color>
+    <color name="verdict_green_stroke">#B7E4CA</color>
 
-    <color name="verdict_amber">#F2B705</color>
-    <color name="verdict_amber_text">#151822</color>
-    <color name="verdict_amber_sub">#343947</color>
-    <color name="verdict_amber_bg">#FDF3D0</color>
-    <color name="verdict_amber_stroke">#151822</color>
+    <color name="verdict_amber">#FFC043</color>
+    <color name="verdict_amber_text">#996500</color>
+    <color name="verdict_amber_sub">#7A5000</color>
+    <color name="verdict_amber_bg">#FFF6DF</color>
+    <color name="verdict_amber_stroke">#F5D88E</color>
 
-    <color name="verdict_red">#C81E1E</color>
-    <color name="verdict_red_text">#991B1B</color>
-    <color name="verdict_red_sub">#7F1D1D</color>
-    <color name="verdict_red_bg">#FCE8E8</color>
-    <color name="verdict_red_stroke">#C81E1E</color>
+    <color name="verdict_red">#E11900</color>
+    <color name="verdict_red_text">#C41600</color>
+    <color name="verdict_red_sub">#9E1200</color>
+    <color name="verdict_red_bg">#FFEFED</color>
+    <color name="verdict_red_stroke">#F7C4BE</color>
 
-    <!-- Floating HUD Surface Tokens (Wayfind Ink Plate HUD) -->
-    <color name="overlay_surface">#151822</color>
-    <color name="overlay_metric_bg">#1E2332</color>
-    <color name="overlay_metric_stroke">#33394A</color>
-    <color name="overlay_text">#F4F6FA</color>
-    <color name="overlay_subtext">#C4CBD9</color>
-    <color name="overlay_progress_bg">#33394A</color>
+    <!-- Trip Radar Floating Offer HUD -->
+    <color name="overlay_surface">#FFFFFF</color>
+    <color name="overlay_metric_bg">#F6F6F6</color>
+    <color name="overlay_metric_stroke">#E2E2E2</color>
+    <color name="overlay_text">#000000</color>
+    <color name="overlay_subtext">#545454</color>
+    <color name="overlay_progress_bg">#EEEEEE</color>
+
+    <!-- Unused legacy aliases kept for resource safety -->
+    <color name="plate_bg">#000000</color>
+    <color name="plate_ink">#FFFFFF</color>
+    <color name="plate_muted">#AFAFAF</color>
+    <color name="plate_rule">#2E2E2E</color>
+    <color name="plate_figure">#FFFFFF</color>
 </resources>

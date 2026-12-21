@@ -470,7 +470,7 @@ class OnboardingActivity : AppCompatActivity() {
     private fun styleChip(btn: Button, selected: Boolean) {
         if (selected) {
             btn.setBackgroundResource(R.drawable.bg_chip_selected)
-            btn.setTextColor(ContextCompat.getColor(this, R.color.surface_card))
+            btn.setTextColor(ContextCompat.getColor(this, R.color.on_primary))
         } else {
             btn.setBackgroundResource(R.drawable.bg_chip_unselected)
             btn.setTextColor(ContextCompat.getColor(this, R.color.text_primary))

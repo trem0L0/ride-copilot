@@ -752,7 +752,7 @@ class MainActivity : AppCompatActivity() {
         for ((btn, key) in pills) {
             if (key == filter) {
                 btn.setBackgroundResource(R.drawable.bg_chip_selected)
-                btn.setTextColor(ContextCompat.getColor(this, R.color.surface_card))
+                btn.setTextColor(ContextCompat.getColor(this, R.color.on_primary))
             } else {
                 btn.setBackgroundResource(R.drawable.bg_chip_unselected)
                 btn.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
@@ -1030,7 +1030,7 @@ class MainActivity : AppCompatActivity() {
         sectionSettings.visibility = if (tab == "settings") View.VISIBLE else View.GONE
         sectionBilling.visibility = if (tab == "billing") View.VISIBLE else View.GONE
 
-        val activeColor = ContextCompat.getColor(this, R.color.primary)
+        val activeColor = ContextCompat.getColor(this, R.color.text_primary)
         val inactiveColor = ContextCompat.getColor(this, R.color.text_muted)
         val tabs = listOf(
             btnTabDashboard to (tab == "dashboard"),
@@ -1198,7 +1198,7 @@ class MainActivity : AppCompatActivity() {
                 minimumHeight = (44 * density).toInt()
                 if (entry.accepted) {
                     setBackgroundResource(R.drawable.bg_chip_selected)
-                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.surface_card))
+                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_primary))
                 } else {
                     setBackgroundResource(R.drawable.bg_chip_unselected)
                     setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
@@ -1299,7 +1299,7 @@ class MainActivity : AppCompatActivity() {
         for ((btn, key) in items) {
             if (key == mode) {
                 btn.setBackgroundResource(R.drawable.bg_pill_active)
-                btn.setTextColor(ContextCompat.getColor(this, R.color.surface_card))
+                btn.setTextColor(ContextCompat.getColor(this, R.color.on_primary))
             } else {
                 btn.setBackgroundColor(Color.TRANSPARENT)
                 btn.setTextColor(ContextCompat.getColor(this, R.color.text_primary))

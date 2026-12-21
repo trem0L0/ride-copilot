@@ -108,16 +108,17 @@ class OfferOverlayService : Service() {
         val btnLogRide = view.findViewById<Button>(R.id.btnLogOverlayRide)
         val progressCountdown = view.findViewById<ProgressBar>(R.id.progressOverlayCountdown)
 
-        val (bgRes, signalColorRes) = when (verdict) {
-            DecisionVerdict.ACCEPT -> R.drawable.bg_overlay_green to R.color.verdict_green
-            DecisionVerdict.MAYBE -> R.drawable.bg_overlay_orange to R.color.verdict_amber
-            DecisionVerdict.DECLINE -> R.drawable.bg_overlay_red to R.color.verdict_red
+        val (bgRes, headlineColorRes, barColorRes) = when (verdict) {
+            DecisionVerdict.ACCEPT -> Triple(R.drawable.bg_overlay_green, R.color.verdict_green_text, R.color.verdict_green)
+            DecisionVerdict.MAYBE -> Triple(R.drawable.bg_overlay_orange, R.color.verdict_amber_text, R.color.verdict_amber)
+            DecisionVerdict.DECLINE -> Triple(R.drawable.bg_overlay_red, R.color.verdict_red_text, R.color.verdict_red)
         }
-        val signalColor = ContextCompat.getColor(themedContext, signalColorRes)
         container.setBackgroundResource(bgRes)
         tvHeadline.text = headline
-        tvHeadline.setTextColor(ContextCompat.getColor(themedContext, R.color.plate_figure))
-        progressCountdown.progressTintList = android.content.res.ColorStateList.valueOf(signalColor)
+        tvHeadline.setTextColor(ContextCompat.getColor(themedContext, headlineColorRes))
+        progressCountdown.progressTintList = android.content.res.ColorStateList.valueOf(
+            ContextCompat.getColor(themedContext, barColorRes)
+        )
 
         val netRounded = netProfit.roundToInt()
         val perKmRounded = (netPerKm * 10.0).roundToInt() / 10.0
