@@ -9,6 +9,7 @@ import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -86,7 +87,8 @@ class OfferOverlayService : Service() {
     ) {
         removeOverlay()
 
-        val view = LayoutInflater.from(this).inflate(R.layout.overlay_offer_card, null)
+        val themedContext = ContextThemeWrapper(this, R.style.Theme_RideCopilot)
+        val view = LayoutInflater.from(themedContext).inflate(R.layout.overlay_offer_card, null)
         val container = view.findViewById<LinearLayout>(R.id.overlayContainer)
         val tvHeadline = view.findViewById<TextView>(R.id.tvOverlayHeadline)
         val tvMetricNet = view.findViewById<TextView>(R.id.tvOverlayMetricNet)
