@@ -1031,22 +1031,13 @@ class MainActivity : AppCompatActivity() {
             val hasDest = config.targetDestination.isNotBlank()
             val hasGps = config.targetLat != null && config.targetLng != null
             val etaPart = config.currentEta.takeIf { it.isNotBlank() }?.let { " (ETA $it)" } ?: ""
-            val agePart = if (config.lastMapsUpdatedMs > 0L) {
-                val sec = ((System.currentTimeMillis() - config.lastMapsUpdatedMs) / 1000L).coerceAtLeast(0L)
-                if (sec < 60L) " · ${sec}s" else " · ${sec / 60L}m"
-            } else ""
             tvLiveMapsDest.text = if (hasDest) {
                 val gpsTag = when {
                     hasGps -> AppStrings.gpsLocked(lang)
                     config.lastMapsGeocodeStatus == "failed" -> "GPS not found"
                     else -> "Geocoding..."
                 }
-                val chTag = when (config.lastMapsCaptureChannel) {
-                    "accessibility_ui" -> " [UI]"
-                    "notification" -> " [Notif]"
-                    else -> ""
-                }
-                "Maps: ${config.targetDestination}$etaPart · $gpsTag$chTag$agePart"
+                "Maps: ${config.targetDestination}$etaPart · $gpsTag"
             } else {
                 AppStrings.mapsWaiting(lang)
             }

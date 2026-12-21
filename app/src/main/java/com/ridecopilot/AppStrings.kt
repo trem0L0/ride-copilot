@@ -109,31 +109,31 @@ object AppStrings {
     }
 
     fun copilotActive(lang: String) = when (lang) {
-        "fr" -> "🟢 TAFER ACTIF · Uber, Rapido & Maps"
-        "hi" -> "🟢 Tafer चालू है · Uber, Rapido और Maps"
-        "bn" -> "🟢 Tafer চালু · Uber, Rapido ও Maps"
-        "mr" -> "🟢 Tafer सुरू आहे · Uber, Rapido आणि Maps"
-        "te" -> "🟢 Tafer యాక్టివ్ · Uber, Rapido & Maps"
-        "ta" -> "🟢 Tafer இயக்கத்தில் · Uber, Rapido & Maps"
-        "kn" -> "🟢 Tafer ಸಕ್ರಿಯವಾಗಿದೆ · Uber, Rapido & Maps"
-        "ml" -> "🟢 Tafer സജീവമാണ് · Uber, Rapido & Maps"
-        "gu" -> "🟢 Tafer ચાલુ છે · Uber, Rapido અને Maps"
-        "pa" -> "🟢 Tafer ਚਾਲੂ ਹੈ · Uber, Rapido ਅਤੇ Maps"
-        else -> "🟢 TAFER ACTIVE · Watching Uber, Rapido & Maps"
+        "fr" -> "TAFER ACTIF · Uber, Rapido & Maps"
+        "hi" -> "Tafer चालू है · Uber, Rapido और Maps"
+        "bn" -> "Tafer চালু · Uber, Rapido ও Maps"
+        "mr" -> "Tafer सुरू आहे · Uber, Rapido आणि Maps"
+        "te" -> "Tafer యాక్టివ్ · Uber, Rapido & Maps"
+        "ta" -> "Tafer இயக்கத்தில் · Uber, Rapido & Maps"
+        "kn" -> "Tafer ಸಕ್ರಿಯವಾಗಿದೆ · Uber, Rapido & Maps"
+        "ml" -> "Tafer സജീവമാണ് · Uber, Rapido & Maps"
+        "gu" -> "Tafer ચાલુ છે · Uber, Rapido અને Maps"
+        "pa" -> "Tafer ਚਾਲੂ ਹੈ · Uber, Rapido ਅਤੇ Maps"
+        else -> "TAFER ACTIVE · Watching Uber, Rapido & Maps"
     }
 
     fun copilotPaused(lang: String) = when (lang) {
-        "fr" -> "⏸ TAFER EN PAUSE"
-        "hi" -> "⏸ Tafer रुका हुआ है"
-        "bn" -> "⏸ Tafer বন্ধ আছে"
-        "mr" -> "⏸ Tafer थांबवले आहे"
-        "te" -> "⏸ Tafer ఆపబడింది"
-        "ta" -> "⏸ Tafer இடைநிறுத்தப்பட்டது"
-        "kn" -> "⏸ Tafer ವಿರಾಮದಲ್ಲಿದೆ"
-        "ml" -> "⏸ Tafer നിർത്തിവച്ചു"
-        "gu" -> "⏸ Tafer બંધ છે"
-        "pa" -> "⏸ Tafer ਰੁਕਿਆ ਹੋਇਆ ਹੈ"
-        else -> "⏸ TAFER PAUSED"
+        "fr" -> "TAFER EN PAUSE"
+        "hi" -> "Tafer रुका हुआ है"
+        "bn" -> "Tafer বন্ধ আছে"
+        "mr" -> "Tafer थांबवले आहे"
+        "te" -> "Tafer ఆపబడింది"
+        "ta" -> "Tafer இடைநிறுத்தப்பட்டது"
+        "kn" -> "Tafer ವಿರಾಮದಲ್ಲಿದೆ"
+        "ml" -> "Tafer നിർത്തിവച്ചു"
+        "gu" -> "Tafer બંધ છે"
+        "pa" -> "Tafer ਰੁਕਿਆ ਹੋਇਆ ਹੈ"
+        else -> "TAFER PAUSED"
     }
 
     fun copilotPausedDesc(lang: String) = when (lang) {
@@ -151,17 +151,17 @@ object AppStrings {
     }
 
     fun setupIncomplete(lang: String, count: Int) = when (lang) {
-        "fr" -> "⚠ CONFIGURATION INCOMPLÈTE ($count/3 autorisations)"
-        "hi" -> "⚠ सेटअप अधूरा ($count/3 अनुमतियाँ)"
-        "bn" -> "⚠ সেটআপ অসম্পূর্ণ ($count/3 অনুমতি)"
-        "mr" -> "⚠ सेटअप अपूर्ण ($count/3 परवानग्या)"
-        "te" -> "⚠ సెటప్ అసంపూర్ణం ($count/3 అనుమతులు)"
-        "ta" -> "⚠ அமைப்பு முழுமையடையவில்லை ($count/3 அனுமதிகள்)"
-        "kn" -> "⚠ ಸೆಟಪ್ ಅಪೂರ್ಣ ($count/3 ಅನುಮತಿಗಳು)"
-        "ml" -> "⚠ സെറ്റപ്പ് അപൂർണ്ണം ($count/3 അനുമതികൾ)"
-        "gu" -> "⚠ સેટઅપ અધૂરું ($count/3 પરવાનગીઓ)"
-        "pa" -> "⚠ ਸੈੱਟਅੱਪ ਅਧੂਰਾ ($count/3 ਇਜਾਜ਼ਤਾਂ)"
-        else -> "⚠ SETUP INCOMPLETE ($count/3 permissions enabled)"
+        "fr" -> "CONFIGURATION INCOMPLÈTE ($count/3 autorisations)"
+        "hi" -> "सेटअप अधूरा ($count/3 अनुमतियाँ)"
+        "bn" -> "সেটআপ অসম্পূর্ণ ($count/3 অনুমতি)"
+        "mr" -> "सेटअप अपूर्ण ($count/3 परवानग्या)"
+        "te" -> "సెటప్ అసంపూర్ణం ($count/3 అనుమతులు)"
+        "ta" -> "அமைப்பு முழுமையடையவில்லை ($count/3 அனுமதிகள்)"
+        "kn" -> "ಸೆಟಪ್ ಅಪೂರ್ಣ ($count/3 ಅನುಮತಿಗಳು)"
+        "ml" -> "സെറ്റപ്പ് അപൂർണ്ണം ($count/3 അനുമതികൾ)"
+        "gu" -> "સેટઅપ અધૂરું ($count/3 પરવાનગીઓ)"
+        "pa" -> "ਸੈੱਟਅੱਪ ਅਧੂਰਾ ($count/3 ਇਜਾਜ਼ਤਾਂ)"
+        else -> "SETUP INCOMPLETE ($count/3 permissions enabled)"
     }
 
     fun setupIncompleteDesc(lang: String) = when (lang) {
@@ -193,31 +193,31 @@ object AppStrings {
     }
 
     fun accessPaused(lang: String) = when (lang) {
-        "fr" -> "🔒 ACCÈS SUSPENDU"
-        "hi" -> "🔒 एक्सेस रुका हुआ है"
-        "bn" -> "🔒 অ্যাক্সেস বন্ধ আছে"
-        "mr" -> "🔒 प्रवेश थांबवला आहे"
-        "te" -> "🔒 యాక్సెస్ నిలిపివేయబడింది"
-        "ta" -> "🔒 அணுகல் நிறுத்தப்பட்டது"
-        "kn" -> "🔒 ಪ್ರವೇಶ ನಿಲ್ಲಿಸಲಾಗಿದೆ"
-        "ml" -> "🔒 ആക്സസ് നിർത്തിവച്ചു"
-        "gu" -> "🔒 એક્સેસ બંધ છે"
-        "pa" -> "🔒 ਐਕਸੈੱਸ ਰੋਕਿਆ ਗਿਆ ਹੈ"
-        else -> "🔒 ACCESS PAUSED"
+        "fr" -> "ACCÈS SUSPENDU"
+        "hi" -> "एक्सेस रुका हुआ है"
+        "bn" -> "অ্যাক্সেস বন্ধ আছে"
+        "mr" -> "प्रवेश थांबवला आहे"
+        "te" -> "యాక్సెస్ నిలిపివేయబడింది"
+        "ta" -> "அணுகல் நிறுத்தப்பட்டது"
+        "kn" -> "ಪ್ರವೇಶ ನಿಲ್ಲಿಸಲಾಗಿದೆ"
+        "ml" -> "ആക്സസ് നിർത്തിവച്ചു"
+        "gu" -> "એક્સેસ બંધ છે"
+        "pa" -> "ਐਕਸੈੱਸ ਰੋਕਿਆ ਗਿਆ ਹੈ"
+        else -> "ACCESS PAUSED"
     }
 
     fun mapsWaiting(lang: String) = when (lang) {
-        "fr" -> "📍 Google Maps : aucun trajet actif — lancez la navigation"
-        "hi" -> "📍 Google Maps: अभी कोई रूट नहीं — नेविगेशन शुरू करें"
-        "bn" -> "📍 Google Maps: কোনো রুট চালু নেই — নেভিগেশন শুরু করুন"
-        "mr" -> "📍 Google Maps: कोणताही मार्ग नाही — नेव्हिगेशन सुरू करा"
-        "te" -> "📍 Google Maps: యాక్టివ్ రూట్ లేదు — నావిగేషన్ ప్రారంభించండి"
-        "ta" -> "📍 Google Maps: பாதை இல்லை — வழிசெலுத்தலைத் தொடங்குங்கள்"
-        "kn" -> "📍 Google Maps: ಸಕ್ರಿಯ ರೂಟ್ ಇಲ್ಲ — ನ್ಯಾವಿಗೇಷನ್ ಪ್ರಾರಂಭಿಸಿ"
-        "ml" -> "📍 Google Maps: റൂട്ട് ഇല്ല — നാവിഗേഷൻ ആരംഭിക്കുക"
-        "gu" -> "📍 Google Maps: કોઈ રૂટ નથી — નેવિગેશન શરૂ કરો"
-        "pa" -> "📍 Google Maps: ਕੋਈ ਰੂਟ ਨਹੀਂ — ਨੈਵੀਗੇਸ਼ਨ ਸ਼ੁਰੂ ਕਰੋ"
-        else -> "📍 Google Maps: No active route yet — start navigation in Google Maps"
+        "fr" -> "Google Maps : aucun trajet actif — lancez la navigation"
+        "hi" -> "Google Maps: अभी कोई रूट नहीं — नेविगेशन शुरू करें"
+        "bn" -> "Google Maps: কোনো রুট চালু নেই — নেভিগেশন শুরু করুন"
+        "mr" -> "Google Maps: कोणताही मार्ग नाही — नेव्हिगेशन सुरू करा"
+        "te" -> "Google Maps: యాక్టివ్ రూట్ లేదు — నావిగేషన్ ప్రారంభించండి"
+        "ta" -> "Google Maps: பாதை இல்லை — வழிசெலுத்தலைத் தொடங்குங்கள்"
+        "kn" -> "Google Maps: ಸಕ್ರಿಯ ರೂಟ್ ಇಲ್ಲ — ನ್ಯಾವಿಗೇಷನ್ ಪ್ರಾರಂಭಿಸಿ"
+        "ml" -> "Google Maps: റൂട്ട് ഇല്ല — നാവിഗേഷൻ ആരംഭിക്കുക"
+        "gu" -> "Google Maps: કોઈ રૂટ નથી — નેવિગેશન શરૂ કરો"
+        "pa" -> "Google Maps: ਕੋਈ ਰੂਟ ਨਹੀਂ — ਨੈਵੀਗੇਸ਼ਨ ਸ਼ੁਰੂ ਕਰੋ"
+        else -> "Google Maps: No active route yet — start navigation in Google Maps"
     }
 
     fun gpsLocked(lang: String) = when (lang) {
@@ -235,17 +235,17 @@ object AppStrings {
     }
 
     fun filterPrefix(lang: String, filterLabel: String, maxKm: Double, maxMin: Int) = when (lang) {
-        "fr" -> "🎯 Filtre : $filterLabel · Détour max ≤ $maxKm km (≤ $maxMin min)"
-        "hi" -> "🎯 फ़िल्टर: $filterLabel · अधिकतम दूरी ≤ $maxKm km (≤ $maxMin min)"
-        "bn" -> "🎯 ফিল্টার: $filterLabel · সর্বোচ্চ দূরত্ব ≤ $maxKm km (≤ $maxMin min)"
-        "mr" -> "🎯 फिल्टर: $filterLabel · कमाल अंतर ≤ $maxKm km (≤ $maxMin min)"
-        "te" -> "🎯 ఫిల్టర్: $filterLabel · గరిష్ట దూరం ≤ $maxKm km (≤ $maxMin min)"
-        "ta" -> "🎯 வடிகட்டி: $filterLabel · அதிகபட்ச தூரம் ≤ $maxKm km (≤ $maxMin min)"
-        "kn" -> "🎯 ಫಿಲ್ಟರ್: $filterLabel · ಗರಿಷ್ಠ ದೂರ ≤ $maxKm km (≤ $maxMin min)"
-        "ml" -> "🎯 ഫിൽട്ടർ: $filterLabel · പരമാവധി ദൂരം ≤ $maxKm km (≤ $maxMin min)"
-        "gu" -> "🎯 ફિલ્ટર: $filterLabel · મહત્તમ અંતર ≤ $maxKm km (≤ $maxMin min)"
-        "pa" -> "🎯 ਫਿਲਟਰ: $filterLabel · ਵੱਧ ਤੋਂ ਵੱਧ ਦੂਰੀ ≤ $maxKm km (≤ $maxMin min)"
-        else -> "🎯 Filter: $filterLabel · Max detour ≤ $maxKm km (≤ $maxMin min) from Maps dest"
+        "fr" -> "Filtre : $filterLabel · Détour max ≤ $maxKm km (≤ $maxMin min)"
+        "hi" -> "फ़िल्टर: $filterLabel · अधिकतम दूरी ≤ $maxKm km (≤ $maxMin min)"
+        "bn" -> "ফিল্টার: $filterLabel · সর্বোচ্চ দূরত্ব ≤ $maxKm km (≤ $maxMin min)"
+        "mr" -> "फिल्टर: $filterLabel · कमाल अंतर ≤ $maxKm km (≤ $maxMin min)"
+        "te" -> "ఫిల్టర్: $filterLabel · గరిష్ట దూరం ≤ $maxKm km (≤ $maxMin min)"
+        "ta" -> "வடிகட்டி: $filterLabel · அதிகபட்ச தூரம் ≤ $maxKm km (≤ $maxMin min)"
+        "kn" -> "ಫಿಲ್ಟರ್: $filterLabel · ಗರಿಷ್ಠ ದೂರ ≤ $maxKm km (≤ $maxMin min)"
+        "ml" -> "ഫിൽട്ടർ: $filterLabel · പരമാവധി ദൂരം ≤ $maxKm km (≤ $maxMin min)"
+        "gu" -> "ફિલ્ટર: $filterLabel · મહત્તમ અંતર ≤ $maxKm km (≤ $maxMin min)"
+        "pa" -> "ਫਿਲਟਰ: $filterLabel · ਵੱਧ ਤੋਂ ਵੱਧ ਦੂਰੀ ≤ $maxKm km (≤ $maxMin min)"
+        else -> "Filter: $filterLabel · Max detour ≤ $maxKm km (≤ $maxMin min) from Maps dest"
     }
 
     fun dashboardSectionTitle(lang: String) = when (lang) {
@@ -340,17 +340,17 @@ object AppStrings {
 
     fun verdictBadge(lang: String, verdict: String) = when (verdict) {
         "ACCEPT" -> when (lang) {
-            "fr" -> "🟢 ACCEPTER"
-            "hi" -> "🟢 लें (ACCEPT)"
-            "bn" -> "🟢 নিন (ACCEPT)"
-            "mr" -> "🟢 घ्या (ACCEPT)"
-            "te" -> "🟢 తీసుకోండి"
-            "ta" -> "🟢 ஏற்கவும்"
-            "kn" -> "🟢 ತೆಗೆದುಕೊಳ್ಳಿ"
-            "ml" -> "🟢 എടുക്കാം"
-            "gu" -> "🟢 લો (ACCEPT)"
-            "pa" -> "🟢 ਲਓ (ACCEPT)"
-            else -> "🟢 ACCEPT"
+            "fr" -> "ACCEPTER"
+            "hi" -> "लें (ACCEPT)"
+            "bn" -> "নিন (ACCEPT)"
+            "mr" -> "घ्या (ACCEPT)"
+            "te" -> "తీసుకోండి"
+            "ta" -> "ஏற்கவும்"
+            "kn" -> "ತೆಗೆದುಕೊಳ್ಳಿ"
+            "ml" -> "എടുക്കാം"
+            "gu" -> "લો (ACCEPT)"
+            "pa" -> "ਲਓ (ACCEPT)"
+            else -> "ACCEPT"
         }
         "MAYBE" -> when (lang) {
             "fr" -> "🟠 MOYEN"
