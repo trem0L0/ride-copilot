@@ -47,6 +47,7 @@ class MainActivity : AppCompatActivity() {
     private val executor = Executors.newSingleThreadExecutor()
     private lateinit var historyStore: RideHistoryStore
     private lateinit var feedbackStore: FeedbackStore
+    private lateinit var powerFeaturesUi: CopilotPowerFeaturesUi
 
     private lateinit var switchHeroToggle: SwitchMaterial
     private lateinit var btnTabDashboard: Button
@@ -104,7 +105,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnPosAuto: Button
     private lateinit var btnPosTop: Button
     private lateinit var btnPosBottom: Button
+    private lateinit var btnModeAuto: Button
+    private lateinit var btnModeDelivery: Button
+    private lateinit var btnModeRide: Button
     private lateinit var etOverlayDurationSec: EditText
+    private lateinit var etDeliveryMinNetKm: EditText
+    private lateinit var etDeliveryMinNetHour: EditText
+    private lateinit var etDeliveryAvgWaitMin: EditText
+    private lateinit var etDeliveryMaxTripKm: EditText
 
     private lateinit var tvNotifStatus: TextView
     private lateinit var tvNotifPill: TextView
@@ -255,6 +263,7 @@ class MainActivity : AppCompatActivity() {
             if (!checked) {
                 OfferOverlayService.dismiss(applicationContext, "copilot_paused")
             }
+            BubbleService.sync(applicationContext)
             RemoteLogUploader.sendUserActionEvent(
                 applicationContext,
                 "CopilotToggled",
@@ -327,7 +336,14 @@ class MainActivity : AppCompatActivity() {
         btnPosAuto = findViewById(R.id.btnPosAuto)
         btnPosTop = findViewById(R.id.btnPosTop)
         btnPosBottom = findViewById(R.id.btnPosBottom)
+        btnModeAuto = findViewById(R.id.btnModeAuto)
+        btnModeDelivery = findViewById(R.id.btnModeDelivery)
+        btnModeRide = findViewById(R.id.btnModeRide)
         etOverlayDurationSec = findViewById(R.id.etOverlayDurationSec)
+        etDeliveryMinNetKm = findViewById(R.id.etDeliveryMinNetKm)
+        etDeliveryMinNetHour = findViewById(R.id.etDeliveryMinNetHour)
+        etDeliveryAvgWaitMin = findViewById(R.id.etDeliveryAvgWaitMin)
+        etDeliveryMaxTripKm = findViewById(R.id.etDeliveryMaxTripKm)
 
         tvNotifStatus = findViewById(R.id.tvNotifStatus)
         tvNotifPill = findViewById(R.id.tvNotifPill)
@@ -358,6 +374,9 @@ class MainActivity : AppCompatActivity() {
         tvLiveMapsDest = findViewById(R.id.tvLiveMapsDest)
         tvLiveFilterRule = findViewById(R.id.tvLiveFilterRule)
         btnFixSetup = findViewById(R.id.btnFixSetup)
+        powerFeaturesUi = CopilotPowerFeaturesUi(this, config) { refreshStatuses() }
+        powerFeaturesUi.attachToDashboard(sectionDashboard, cardLiveStatus)
+        powerFeaturesUi.attachToSettings(sectionSettings)
 
         val sectionAdvancedDev = findViewById<LinearLayout>(R.id.sectionAdvancedDev)
         val btnToggleAdvancedDev = findViewById<Button>(R.id.btnToggleAdvancedDev)
@@ -373,7 +392,7 @@ class MainActivity : AppCompatActivity() {
         btnFixSetup.setOnClickListener {
             val intent = Intent(this, OnboardingActivity::class.java)
             intent.putExtra(OnboardingActivity.EXTRA_EDIT_MODE, true)
-            intent.putExtra(OnboardingActivity.EXTRA_START_STEP, 4)
+            intent.putExtra(OnboardingActivity.EXTRA_START_STEP, 5)
             profileEditLauncher.launch(intent)
         }
 
@@ -406,6 +425,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnEditVehicleProfile).setOnClickListener {
             val intent = Intent(this, OnboardingActivity::class.java)
             intent.putExtra(OnboardingActivity.EXTRA_EDIT_MODE, true)
+            intent.putExtra(OnboardingActivity.EXTRA_START_STEP, 2)
             profileEditLauncher.launch(intent)
         }
 
@@ -461,6 +481,10 @@ class MainActivity : AppCompatActivity() {
         btnPosAuto.setOnClickListener { setOverlayPositionMode("AUTO") }
         btnPosTop.setOnClickListener { setOverlayPositionMode("TOP") }
         btnPosBottom.setOnClickListener { setOverlayPositionMode("BOTTOM") }
+
+        btnModeAuto.setOnClickListener { setWorkMode(ConfigStore.WORK_MODE_AUTO) }
+        btnModeDelivery.setOnClickListener { setWorkMode(ConfigStore.WORK_MODE_DELIVERY) }
+        btnModeRide.setOnClickListener { setWorkMode(ConfigStore.WORK_MODE_RIDE) }
 
         attachLiveSettingsWatchers()
 
@@ -595,6 +619,7 @@ class MainActivity : AppCompatActivity() {
             if (!checked) {
                 OfferOverlayService.dismiss(applicationContext, "copilot_paused")
             }
+            BubbleService.sync(applicationContext)
             RemoteLogUploader.sendUserActionEvent(
                 applicationContext,
                 "CopilotToggled",
@@ -751,6 +776,7 @@ class MainActivity : AppCompatActivity() {
         }
         RemoteConfigManager.getActiveConfig(applicationContext, foreground = true)
         RemoteLogUploader.flushQueueAsync(applicationContext)
+        BubbleService.sync(applicationContext)
         refreshStatuses()
         liveRefreshHandler.removeCallbacks(liveRefreshRunnable)
         liveRefreshHandler.postDelayed(liveRefreshRunnable, 2_000L)
@@ -783,6 +809,31 @@ class MainActivity : AppCompatActivity() {
         updateOverlayPositionUi()
     }
 
+    private fun setWorkMode(mode: String) {
+        config.workMode = mode
+        RemoteLogUploader.sendUserActionEvent(applicationContext, "WorkModeChanged", mapOf("work_mode" to mode))
+        updateWorkModeUi()
+        refreshStatuses()
+    }
+
+    private fun updateWorkModeUi() {
+        val active = config.workMode
+        val pills = listOf(
+            btnModeAuto to ConfigStore.WORK_MODE_AUTO,
+            btnModeDelivery to ConfigStore.WORK_MODE_DELIVERY,
+            btnModeRide to ConfigStore.WORK_MODE_RIDE
+        )
+        for ((btn, key) in pills) {
+            if (key == active) {
+                btn.setBackgroundResource(R.drawable.bg_pill_active)
+                btn.setTextColor(ContextCompat.getColor(this, R.color.on_primary))
+            } else {
+                btn.setBackgroundResource(android.R.color.transparent)
+                btn.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            }
+        }
+    }
+
     private fun attachLiveSettingsWatchers() {
         val liveWatcher = object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -797,7 +848,8 @@ class MainActivity : AppCompatActivity() {
         listOf(
             etCurrency, etFuelCost, etCommission, etMinNetKm, etMinNetHour,
             etMaxDetour, etMaxExtraTargetMin, etMaxPickupKm, etMaxTripKm, etMaxDurationMin,
-            etOverlayDurationSec, etTomTomApiKey, etTesterAlias, etLogWebhook, etRemoteConfigUrl
+            etOverlayDurationSec, etTomTomApiKey, etTesterAlias, etLogWebhook, etRemoteConfigUrl,
+            etDeliveryMinNetKm, etDeliveryMinNetHour, etDeliveryAvgWaitMin, etDeliveryMaxTripKm
         ).forEach { it.addTextChangedListener(liveWatcher) }
     }
 
@@ -834,6 +886,10 @@ class MainActivity : AppCompatActivity() {
         etMaxDurationMin.text.toString().toIntOrNull()?.let { if (it >= 5) config.maxDurationMin = it }
         etMaxExtraTargetMin.text.toString().toIntOrNull()?.let { if (it >= 1) config.maxExtraTargetMin = it }
         etOverlayDurationSec.text.toString().toIntOrNull()?.let { if (it in 4..45) config.overlayDurationSec = it }
+        etDeliveryMinNetKm.text.toString().toDoubleOrNull()?.let { if (it >= 0.5) config.deliveryMinNetPerKm = it }
+        etDeliveryMinNetHour.text.toString().toDoubleOrNull()?.let { if (it >= 0.0) config.deliveryMinNetPerHour = it }
+        etDeliveryAvgWaitMin.text.toString().toIntOrNull()?.let { if (it in 0..40) config.deliveryAvgWaitMin = it }
+        etDeliveryMaxTripKm.text.toString().toDoubleOrNull()?.let { if (it >= 1.0) config.deliveryMaxTripKm = it }
         config.tomtomApiKey = etTomTomApiKey.text.toString().trim()
 
         if (includeDest) {
@@ -881,9 +937,14 @@ class MainActivity : AppCompatActivity() {
             etMaxDurationMin.setText(config.maxDurationMin.toString())
             etMaxExtraTargetMin.setText(config.maxExtraTargetMin.toString())
             etOverlayDurationSec.setText(config.overlayDurationSec.toString())
+            etDeliveryMinNetKm.setText(config.deliveryMinNetPerKm.toString())
+            etDeliveryMinNetHour.setText(config.deliveryMinNetPerHour.toString())
+            etDeliveryAvgWaitMin.setText(config.deliveryAvgWaitMin.toString())
+            etDeliveryMaxTripKm.setText(config.deliveryMaxTripKm.toString())
             etTomTomApiKey.setText(config.tomtomApiKey)
             updateAlertFilterUi()
             updateOverlayPositionUi()
+            updateWorkModeUi()
             updateProfitExamplePreview()
             updateTelemetryHealthUi()
             tvLastDecision.text = config.lastDecisionSummary
@@ -1028,7 +1089,13 @@ class MainActivity : AppCompatActivity() {
         syncSettingsFromInputs(includeDest = false)
         val activeCfg = RemoteConfigManager.getActiveConfig(applicationContext)
         val cur = config.currencySymbol
-        val commFactor = (1.0 - config.commissionPercent / 100.0).coerceAtLeast(0.25)
+        val isSimDelivery = config.workMode == ConfigStore.WORK_MODE_DELIVERY
+        val effectiveComm = if (isSimDelivery) config.deliveryCommissionPercent else config.commissionPercent
+        val effectiveMinKm = if (isSimDelivery) config.deliveryMinNetPerKm else config.minNetPerKm
+        val effectiveMinHr = if (isSimDelivery) config.deliveryMinNetPerHour else config.minNetPerHour
+        val effectiveMaxPickup = if (isSimDelivery) config.deliveryMaxPickupKm else config.maxPickupKm
+        val effectiveMaxTrip = if (isSimDelivery) config.deliveryMaxTripKm else config.maxTripKm
+        val commFactor = (1.0 - effectiveComm / 100.0).coerceAtLeast(0.25)
 
         val baseTarget = if (config.targetLat != null && config.targetLng != null) {
             LatLngPoint(config.targetLat!!, config.targetLng!!)
@@ -1038,70 +1105,112 @@ class MainActivity : AppCompatActivity() {
         val current = LatLngPoint(baseTarget.lat + 0.015, baseTarget.lng - 0.012)
 
         val desiredPickupKm = when (scenario) {
-            "GREEN" -> min(config.maxDetourKm * 0.4, config.maxPickupKm * 0.4).coerceIn(0.2, 1.5)
-            "ORANGE" -> min(config.maxDetourKm * 1.35, config.maxPickupKm * 0.85).coerceAtLeast(0.4)
+            "GREEN" -> min(config.maxDetourKm * 0.4, effectiveMaxPickup * 0.4).coerceIn(0.2, 1.5)
+            "ORANGE" -> min(config.maxDetourKm * 1.35, effectiveMaxPickup * 0.85).coerceAtLeast(0.4)
             else -> max(config.maxDetourKm * 2.4, 2.5)
         }
         val degOffset = desiredPickupKm / 111.0
         val pickupPoint = LatLngPoint(baseTarget.lat + degOffset, baseTarget.lng)
 
         val tripKm = when (scenario) {
-            "GREEN" -> min(8.0, (config.maxTripKm * 0.6).coerceAtLeast(2.0))
-            "ORANGE" -> min(6.5, (config.maxTripKm * 0.55).coerceAtLeast(2.0))
-            else -> min(7.5, (config.maxTripKm * 0.7).coerceAtLeast(3.0))
+            "GREEN" -> min(if (isSimDelivery) 4.0 else 8.0, (effectiveMaxTrip * 0.6).coerceAtLeast(2.0))
+            "ORANGE" -> min(if (isSimDelivery) 5.0 else 6.5, (effectiveMaxTrip * 0.55).coerceAtLeast(2.0))
+            else -> min(if (isSimDelivery) 6.5 else 7.5, (effectiveMaxTrip * 0.7).coerceAtLeast(3.0))
         }
         val durationMin = when (scenario) {
-            "GREEN" -> min(20, (config.maxDurationMin * 0.5).roundToInt().coerceAtLeast(8))
-            "ORANGE" -> min(24, (config.maxDurationMin * 0.65).roundToInt().coerceAtLeast(10))
+            "GREEN" -> min(if (isSimDelivery) 14 else 20, (config.maxDurationMin * 0.5).roundToInt().coerceAtLeast(8))
+            "ORANGE" -> min(if (isSimDelivery) 18 else 24, (config.maxDurationMin * 0.65).roundToInt().coerceAtLeast(10))
             else -> min(38, (config.maxDurationMin * 0.9).roundToInt().coerceAtLeast(15))
         }
         val totalKm = max(0.5, desiredPickupKm + tripKm)
+        val totalMinWithWait = durationMin + if (isSimDelivery) config.deliveryAvgWaitMin else 0
 
         val targetNetProfit = when (scenario) {
-            "GREEN" -> max(totalKm * config.minNetPerKm * 1.28, config.minNetPerHour * (durationMin / 60.0) * 1.25)
-            "ORANGE" -> max(totalKm * config.minNetPerKm * 0.85, config.minNetPerHour * (durationMin / 60.0) * 0.88)
-            else -> totalKm * config.minNetPerKm * 0.42
+            "GREEN" -> max(totalKm * effectiveMinKm * 1.28, effectiveMinHr * (totalMinWithWait / 60.0) * 1.25)
+            "ORANGE" -> max(totalKm * effectiveMinKm * 0.85, effectiveMinHr * (totalMinWithWait / 60.0) * 0.88)
+            else -> totalKm * effectiveMinKm * 0.42
         }
         val fareAmount = (((targetNetProfit + totalKm * config.fuelCostPerKm) / commFactor).coerceAtLeast(15.0)).roundToInt().toDouble()
 
-        val offer = when (scenario) {
-            "GREEN" -> ParsedRideOffer(
-                platform = "Rapido",
-                fareAmount = fareAmount,
-                currencySymbol = cur,
-                pickupKm = desiredPickupKm,
-                tripKm = tripKm,
-                pickupLocation = "Indiranagar",
-                dropLocation = config.targetDestination.ifBlank { "Koramangala" },
-                durationMin = durationMin
-            )
-            "ORANGE" -> ParsedRideOffer(
-                platform = "Ola",
-                fareAmount = fareAmount,
-                currencySymbol = cur,
-                pickupKm = desiredPickupKm,
-                tripKm = tripKm,
-                pickupLocation = "HSR Layout",
-                dropLocation = "BTM Layout",
-                durationMin = durationMin
-            )
-            else -> ParsedRideOffer(
-                platform = "Uber",
-                fareAmount = fareAmount,
-                currencySymbol = cur,
-                pickupKm = desiredPickupKm,
-                tripKm = tripKm,
-                pickupLocation = "MG Road",
-                dropLocation = "Yelahanka",
-                durationMin = durationMin
-            )
+        val offer = if (isSimDelivery) {
+            when (scenario) {
+                "GREEN" -> ParsedRideOffer(
+                    platform = "Swiggy",
+                    fareAmount = fareAmount,
+                    currencySymbol = cur,
+                    pickupKm = desiredPickupKm,
+                    tripKm = tripKm,
+                    pickupLocation = "Meghana Foods, Indiranagar",
+                    dropLocation = config.targetDestination.ifBlank { "Koramangala" },
+                    durationMin = durationMin,
+                    category = OfferCategory.FOOD_DELIVERY
+                )
+                "ORANGE" -> ParsedRideOffer(
+                    platform = "Zomato",
+                    fareAmount = fareAmount,
+                    currencySymbol = cur,
+                    pickupKm = desiredPickupKm,
+                    tripKm = tripKm,
+                    pickupLocation = "Fresh Box, HSR Layout",
+                    dropLocation = "BTM Layout",
+                    durationMin = durationMin,
+                    category = OfferCategory.FOOD_DELIVERY,
+                    isCod = true
+                )
+                else -> ParsedRideOffer(
+                    platform = "Shadowfax",
+                    fareAmount = fareAmount,
+                    currencySymbol = cur,
+                    pickupKm = desiredPickupKm,
+                    tripKm = tripKm,
+                    pickupLocation = "Wazwan Legacy (Toing)",
+                    dropLocation = "Yelahanka",
+                    durationMin = durationMin,
+                    category = OfferCategory.FOOD_DELIVERY,
+                    isHighWaitTime = true
+                )
+            }
+        } else {
+            when (scenario) {
+                "GREEN" -> ParsedRideOffer(
+                    platform = "Rapido",
+                    fareAmount = fareAmount,
+                    currencySymbol = cur,
+                    pickupKm = desiredPickupKm,
+                    tripKm = tripKm,
+                    pickupLocation = "Indiranagar",
+                    dropLocation = config.targetDestination.ifBlank { "Koramangala" },
+                    durationMin = durationMin
+                )
+                "ORANGE" -> ParsedRideOffer(
+                    platform = "Ola",
+                    fareAmount = fareAmount,
+                    currencySymbol = cur,
+                    pickupKm = desiredPickupKm,
+                    tripKm = tripKm,
+                    pickupLocation = "HSR Layout",
+                    dropLocation = "BTM Layout",
+                    durationMin = durationMin
+                )
+                else -> ParsedRideOffer(
+                    platform = "Uber",
+                    fareAmount = fareAmount,
+                    currencySymbol = cur,
+                    pickupKm = desiredPickupKm,
+                    tripKm = tripKm,
+                    pickupLocation = "MG Road",
+                    dropLocation = "Yelahanka",
+                    durationMin = durationMin
+                )
+            }
         }
 
         val settings = CopilotSettingsFactory.build(
             config = config,
             parserConfig = activeCfg,
             targetPoint = baseTarget,
-            targetDestinationOverride = config.targetDestination.ifBlank { "Koramangala" }
+            targetDestinationOverride = config.targetDestination.ifBlank { "Koramangala" },
+            isDelivery = isSimDelivery
         )
 
         val eval = RouteAndProfitCalculator.evaluate(offer, settings, current, pickupPoint)
@@ -1222,6 +1331,9 @@ class MainActivity : AppCompatActivity() {
 
         val batteryOk = RemoteLogUploader.isIgnoringBatteryOpt(applicationContext)
         tvBatteryStatus.text = "Battery unrestricted (background)"
+        if (::powerFeaturesUi.isInitialized) {
+            powerFeaturesUi.refreshDashboardCard()
+        }
         setPermBadge(tvBatteryPill, batteryOk, optional = true)
 
         if (switchHeroToggle.isChecked != config.copilotEnabled) {
@@ -1376,7 +1488,12 @@ class MainActivity : AppCompatActivity() {
             }
             tvLiveFilterRule.visibility = View.VISIBLE
             tvLiveFilterRule.setTextColor(ContextCompat.getColor(this, R.color.verdict_green_sub))
-            tvLiveFilterRule.text = AppStrings.filterPrefix(lang, filterLabel, config.maxDetourKm, config.maxExtraTargetMin)
+            val modeTag = when (config.workMode) {
+                ConfigStore.WORK_MODE_DELIVERY -> "Mode: Delivery"
+                ConfigStore.WORK_MODE_RIDE -> "Mode: Rides"
+                else -> "Mode: Auto (Rides + Delivery)"
+            }
+            tvLiveFilterRule.text = "$modeTag · ${AppStrings.filterPrefix(lang, filterLabel, config.maxDetourKm, config.maxExtraTargetMin)}"
             btnFixSetup.visibility = View.GONE
         }
 

@@ -38,7 +38,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
                 android:fontFeatureSettings="tnum"
-                android:text="Step 1 of 5"
+                android:text="Step 1 of 6"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -49,7 +49,7 @@
             android:layout_width="match_parent"
             android:layout_height="3dp"
             android:layout_marginTop="14dp"
-            android:max="5"
+            android:max="6"
             android:progress="1"
             android:progressBackgroundTint="@color/surface_elevated"
             android:progressTint="@color/primary" />
@@ -161,12 +161,170 @@
                     app:elevation="0dp" />
             </LinearLayout>
 
-            <!-- STEP 1: DRIVER ACCOUNT -->
+            <!-- STEP 1: WHAT TAFER DOES & CONSENT -->
             <LinearLayout
-                android:id="@+id/step1Account"
+                android:id="@+id/step1Consent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
+
+                <!-- CARD 1: WHAT TAFER DOES -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card_white"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="What Tafer does"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="✓  Reads each incoming ride offer in Uber, Ola, or Rapido"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13.5sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="✓  Calculates real net profit after fuel &amp; checks your Google Maps route"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13.5sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="✓  Shows a live Accept / Maybe / Skip card — 100% read-only, never taps Accept for you"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13.5sp" />
+                </LinearLayout>
+
+                <!-- CARD 2: BEFORE YOU START -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card_white"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_shield_check" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Before you start"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="Tafer uses Android's Accessibility service only to read ride offer cards and your active Google Maps destination. It does not read OTPs, messages, contacts, or other apps. Your ride details stay on your phone."
+                        android:textColor="@color/text_primary"
+                        android:textSize="13.5sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="Tafer is an independent driver helper and is not affiliated with Uber, Ola, Rapido, or Google. You always remain in full control of accepting or declining rides."
+                        android:textColor="@color/verdict_amber_text"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <!-- TERMS & PRIVACY BUTTONS -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnTermsOfUse"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minHeight="48dp"
+                        android:text="Terms of use"
+                        android:textAllCaps="false"
+                        android:textColor="@color/btn_secondary_ink"
+                        android:textSize="13.5sp"
+                        app:backgroundTint="@color/btn_secondary_bg"
+                        app:cornerRadius="8dp"
+                        app:elevation="0dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnPrivacyPolicy"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minHeight="48dp"
+                        android:text="Privacy policy"
+                        android:textAllCaps="false"
+                        android:textColor="@color/btn_secondary_ink"
+                        android:textSize="13.5sp"
+                        app:backgroundTint="@color/btn_secondary_bg"
+                        app:cornerRadius="8dp"
+                        app:elevation="0dp" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center"
+                    android:text="By tapping 'I agree' you accept the Terms of use and Privacy policy."
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- STEP 2: DRIVER ACCOUNT -->
+            <LinearLayout
+                android:id="@+id/step2Account"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
 
                 <TextView
                     android:layout_width="match_parent"
@@ -267,9 +425,9 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- STEP 2: VEHICLE & FUEL -->
+            <!-- STEP 3: VEHICLE & FUEL -->
             <LinearLayout
-                android:id="@+id/step2Vehicle"
+                android:id="@+id/step3Vehicle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
@@ -765,9 +923,9 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- STEP 3: HOW TAFER PICKS RIDES (DEFAULT ACCEPTANCE RULES) -->
+            <!-- STEP 4: HOW TAFER PICKS RIDES (DEFAULT ACCEPTANCE RULES) -->
             <LinearLayout
-                android:id="@+id/step3Rules"
+                android:id="@+id/step4Rules"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
@@ -1020,9 +1178,9 @@
                     android:textSize="12.5sp" />
             </LinearLayout>
 
-            <!-- STEP 4: 3-PERMISSION CHECKLIST -->
+            <!-- STEP 5: 3-PERMISSION CHECKLIST -->
             <LinearLayout
-                android:id="@+id/step4Permissions"
+                android:id="@+id/step5Permissions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
@@ -1255,6 +1413,129 @@
                         app:elevation="0dp" />
                 </LinearLayout>
 
+                <!-- CARD 4: RUN IN BACKGROUND (BATTERY UNRESTRICTED) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card_white"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="4. Run in background"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvPermBatteryBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_badge_amber"
+                            android:fontFamily="sans-serif-medium"
+                            android:paddingStart="10dp"
+                            android:paddingTop="4dp"
+                            android:paddingEnd="10dp"
+                            android:paddingBottom="4dp"
+                            android:text="Recommended"
+                            android:textColor="@color/verdict_amber_text"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Prevents Android from pausing Tafer while you drive."
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnPermBattery"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minHeight="48dp"
+                        android:text="Allow unrestricted battery"
+                        android:textAllCaps="false"
+                        android:textColor="@color/btn_secondary_ink"
+                        android:textSize="14sp"
+                        app:backgroundTint="@color/btn_secondary_bg"
+                        app:cornerRadius="8dp"
+                        app:elevation="0dp" />
+                </LinearLayout>
+
+                <!-- PHONE SETUP: LOCK TAFER IN RECENT APPS -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card_white"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Phone setup: Lock Tafer in recent apps"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnPermLockRecentDone"
+                            style="@style/Widget.MaterialComponents.Button.TextButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_chip_unselected"
+                            android:fontFamily="sans-serif-medium"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:minHeight="38dp"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            android:text="Done"
+                            android:textAllCaps="false"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12.5sp"
+                            app:backgroundTint="@null" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="Open recent apps (square / 3 lines), hold or swipe down on Tafer and tap the lock icon so 'Clear all' won't close it."
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
                 <!-- Android 13+ sideloaded beta APK restricted settings helper -->
                 <LinearLayout
                     android:id="@+id/cardRestrictedSettingsTip"
@@ -1293,9 +1574,9 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- STEP 5: SIGNAL & SOUND GUIDE -->
+            <!-- STEP 6: SIGNAL & SOUND GUIDE -->
             <LinearLayout
-                android:id="@+id/step5Guide"
+                android:id="@+id/step6Guide"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"

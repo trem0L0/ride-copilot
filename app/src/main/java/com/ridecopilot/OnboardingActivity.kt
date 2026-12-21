@@ -42,11 +42,12 @@ class OnboardingActivity : AppCompatActivity() {
     private lateinit var btnOnbAnnouncementCta: Button
     private lateinit var btnOnbDismissAnnouncement: Button
 
-    private lateinit var step1Container: LinearLayout
-    private lateinit var step2Container: LinearLayout
-    private lateinit var step3RulesContainer: LinearLayout
-    private lateinit var step4PermissionsContainer: LinearLayout
-    private lateinit var step5GuideContainer: LinearLayout
+    private lateinit var step1ConsentContainer: LinearLayout
+    private lateinit var step2AccountContainer: LinearLayout
+    private lateinit var step3VehicleContainer: LinearLayout
+    private lateinit var step4RulesContainer: LinearLayout
+    private lateinit var step5PermissionsContainer: LinearLayout
+    private lateinit var step6GuideContainer: LinearLayout
 
     private lateinit var etPhone: EditText
     private lateinit var etFirstName: EditText
@@ -89,9 +90,12 @@ class OnboardingActivity : AppCompatActivity() {
     private lateinit var tvPermNotifBadge: TextView
     private lateinit var tvPermA11yBadge: TextView
     private lateinit var tvPermOverlayBadge: TextView
+    private lateinit var tvPermBatteryBadge: TextView
     private lateinit var btnPermNotif: Button
     private lateinit var btnPermA11y: Button
     private lateinit var btnPermOverlay: Button
+    private lateinit var btnPermBattery: Button
+    private lateinit var btnPermLockRecentDone: Button
     private lateinit var cardRestrictedSettingsTip: LinearLayout
     private lateinit var tvRestrictedSettingsTip: TextView
     private lateinit var btnPermAppInfo: Button
@@ -126,7 +130,7 @@ class OnboardingActivity : AppCompatActivity() {
 
         config = ConfigStore(applicationContext)
         isEditMode = intent.getBooleanExtra(EXTRA_EDIT_MODE, false)
-        currentStep = intent.getIntExtra(EXTRA_START_STEP, 1).coerceIn(1, 5)
+        currentStep = intent.getIntExtra(EXTRA_START_STEP, 1).coerceIn(1, 6)
         onboardingStartMs = System.currentTimeMillis()
         RemoteLogUploader.sendOnboardingEvent(
             applicationContext,
@@ -146,11 +150,38 @@ class OnboardingActivity : AppCompatActivity() {
         btnOnbAnnouncementCta = findViewById(R.id.btnOnbAnnouncementCta)
         btnOnbDismissAnnouncement = findViewById(R.id.btnOnbDismissAnnouncement)
 
-        step1Container = findViewById(R.id.step1Account)
-        step2Container = findViewById(R.id.step2Vehicle)
-        step3RulesContainer = findViewById(R.id.step3Rules)
-        step4PermissionsContainer = findViewById(R.id.step4Permissions)
-        step5GuideContainer = findViewById(R.id.step5Guide)
+        step1ConsentContainer = findViewById(R.id.step1Consent)
+        step2AccountContainer = findViewById(R.id.step2Account)
+        step3VehicleContainer = findViewById(R.id.step3Vehicle)
+        step4RulesContainer = findViewById(R.id.step4Rules)
+        step5PermissionsContainer = findViewById(R.id.step5Permissions)
+        step6GuideContainer = findViewById(R.id.step6Guide)
+
+        findViewById<Button>(R.id.btnTermsOfUse).setOnClickListener {
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Terms of Use")
+                .setMessage(
+                    "Tafer is a read-only driver assistant.\n\n" +
+                        "• Tafer never taps Accept, Decline, or any button inside Uber, Ola, Rapido, or Google Maps.\n" +
+                        "• Fuel, mileage, and profit calculations are estimates to help you decide faster.\n" +
+                        "• You are solely responsible for your driving, road safety, and ride decisions."
+                )
+                .setPositiveButton("Close", null)
+                .show()
+        }
+
+        findViewById<Button>(R.id.btnPrivacyPolicy).setOnClickListener {
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Privacy Policy")
+                .setMessage(
+                    "Your data stays on your device.\n\n" +
+                        "• Accessibility & Notification access are used strictly to read ride offer cards and your active Google Maps destination.\n" +
+                        "• Tafer never reads OTPs, SMS, personal chats, contacts, or banking apps.\n" +
+                        "• Your vehicle profile and ride history are stored locally on your phone."
+                )
+                .setPositiveButton("Close", null)
+                .show()
+        }
 
         etPhone = findViewById(R.id.etOnboardPhone)
         etFirstName = findViewById(R.id.etOnboardFirstName)
@@ -193,9 +224,12 @@ class OnboardingActivity : AppCompatActivity() {
         tvPermNotifBadge = findViewById(R.id.tvPermNotifBadge)
         tvPermA11yBadge = findViewById(R.id.tvPermA11yBadge)
         tvPermOverlayBadge = findViewById(R.id.tvPermOverlayBadge)
+        tvPermBatteryBadge = findViewById(R.id.tvPermBatteryBadge)
         btnPermNotif = findViewById(R.id.btnPermNotif)
         btnPermA11y = findViewById(R.id.btnPermA11y)
         btnPermOverlay = findViewById(R.id.btnPermOverlay)
+        btnPermBattery = findViewById(R.id.btnPermBattery)
+        btnPermLockRecentDone = findViewById(R.id.btnPermLockRecentDone)
         cardRestrictedSettingsTip = findViewById(R.id.cardRestrictedSettingsTip)
         tvRestrictedSettingsTip = findViewById(R.id.tvRestrictedSettingsTip)
         btnPermAppInfo = findViewById(R.id.btnPermAppInfo)
@@ -293,6 +327,18 @@ class OnboardingActivity : AppCompatActivity() {
                 Uri.parse("package:$packageName")
             )
             startActivity(intent)
+        }
+        btnPermBattery.setOnClickListener {
+            RemoteLogUploader.sendOnboardingEvent(applicationContext, "PermissionClicked", currentStep, mapOf("permission" to "battery_unrestricted"))
+            runCatching {
+                startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+            }.onFailure {
+                runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+            }
+        }
+        btnPermLockRecentDone.setOnClickListener {
+            config.recentAppsLockedDone = !config.recentAppsLockedDone
+            refreshPermissionCards()
         }
         btnPermAppInfo.setOnClickListener {
             RemoteLogUploader.sendOnboardingEvent(applicationContext, "PermissionClicked", currentStep, mapOf("permission" to "app_info_restricted_settings"))
@@ -396,7 +442,9 @@ class OnboardingActivity : AppCompatActivity() {
 
         btnBack.setOnClickListener {
             tvOnboardError.visibility = View.GONE
-            if (currentStep > 1) {
+            if (currentStep == 1 && !isEditMode) {
+                finish()
+            } else if (currentStep > 1) {
                 currentStep -= 1
                 renderStep()
             } else if (isEditMode) {
@@ -434,7 +482,7 @@ class OnboardingActivity : AppCompatActivity() {
             activity = this,
             eval = eval,
             currencySymbol = config.currencySymbol,
-            noteText = "Preview mode — enable 'Floating Banner Over Apps' in Step 4 to show this live over Google Maps.",
+            noteText = "Preview mode — enable 'Floating Banner Over Apps' in Step 5 to show this live over Google Maps.",
             onLogClick = {
                 Toast.makeText(this, "Preview only — tap Log ✓ on live rides!", Toast.LENGTH_SHORT).show()
             }
@@ -452,6 +500,11 @@ class OnboardingActivity : AppCompatActivity() {
         tvOnboardError.visibility = View.GONE
         when (currentStep) {
             1 -> {
+                RemoteLogUploader.sendOnboardingEvent(applicationContext, "StepCompleted", 1)
+                currentStep = 2
+                renderStep()
+            }
+            2 -> {
                 val phone = etPhone.text.toString().trim()
                 val digitsOnly = phone.filter { it.isDigit() }
                 val firstName = etFirstName.text.toString().trim()
@@ -471,11 +524,11 @@ class OnboardingActivity : AppCompatActivity() {
                 if (cleanNameAlias.isNotEmpty() && config.testerAlias.startsWith("driver_")) {
                     config.testerAlias = cleanNameAlias
                 }
-                RemoteLogUploader.sendOnboardingEvent(applicationContext, "StepCompleted", 1)
-                currentStep = 2
+                RemoteLogUploader.sendOnboardingEvent(applicationContext, "StepCompleted", 2)
+                currentStep = 3
                 renderStep()
             }
-            2 -> {
+            3 -> {
                 val editedMileage = etOnbMileage.text.toString().trim().toDoubleOrNull()
                 val editedFuelPrice = etOnbFuelPrice.text.toString().trim().toDoubleOrNull()
                 val editedRentalCost = etOnbRentalCost.text.toString().trim().toDoubleOrNull()
@@ -498,7 +551,7 @@ class OnboardingActivity : AppCompatActivity() {
                 RemoteLogUploader.sendOnboardingEvent(
                     applicationContext,
                     "StepCompleted",
-                    2,
+                    3,
                     mapOf("vehicle_model" to config.vehicleModelName, "is_edit_mode" to isEditMode)
                 )
                 if (isEditMode) {
@@ -506,22 +559,22 @@ class OnboardingActivity : AppCompatActivity() {
                     finish()
                     return
                 }
-                currentStep = 3
-                renderStep()
-            }
-            3 -> {
-                RemoteLogUploader.sendOnboardingEvent(applicationContext, "StepCompleted", 3)
                 currentStep = 4
                 renderStep()
             }
             4 -> {
+                RemoteLogUploader.sendOnboardingEvent(applicationContext, "StepCompleted", 4)
+                currentStep = 5
+                renderStep()
+            }
+            5 -> {
                 val notifOk = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
                 val a11yOk = isAccessibilityEnabled()
                 val overlayOk = Settings.canDrawOverlays(this)
                 RemoteLogUploader.sendOnboardingEvent(
                     applicationContext,
                     "StepCompleted",
-                    4,
+                    5,
                     mapOf(
                         "perm_notif" to notifOk,
                         "perm_a11y" to a11yOk,
@@ -533,16 +586,16 @@ class OnboardingActivity : AppCompatActivity() {
                     finish()
                     return
                 }
-                currentStep = 5
+                currentStep = 6
                 renderStep()
             }
-            5 -> {
+            6 -> {
                 config.onboardingCompleted = true
                 val elapsedSec = ((System.currentTimeMillis() - onboardingStartMs) / 1000L).coerceAtLeast(0L)
                 RemoteLogUploader.sendOnboardingEvent(
                     applicationContext,
                     "OnboardingCompleted",
-                    5,
+                    6,
                     mapOf("duration_sec" to elapsedSec)
                 )
                 Toast.makeText(
@@ -557,30 +610,41 @@ class OnboardingActivity : AppCompatActivity() {
     }
 
     private fun renderStep() {
-        val totalSteps = if (isEditMode && currentStep <= 2) 2 else 5
+        val totalSteps = if (isEditMode && currentStep <= 3) 3 else 6
         progressSteps.max = totalSteps
         progressSteps.progress = currentStep.coerceAtMost(totalSteps)
         tvStepCounter.text = "Step $currentStep of $totalSteps"
 
-        step1Container.visibility = if (currentStep == 1) View.VISIBLE else View.GONE
-        step2Container.visibility = if (currentStep == 2) View.VISIBLE else View.GONE
-        step3RulesContainer.visibility = if (currentStep == 3) View.VISIBLE else View.GONE
-        step4PermissionsContainer.visibility = if (currentStep == 4) View.VISIBLE else View.GONE
-        step5GuideContainer.visibility = if (currentStep == 5) View.VISIBLE else View.GONE
+        step1ConsentContainer.visibility = if (currentStep == 1) View.VISIBLE else View.GONE
+        step2AccountContainer.visibility = if (currentStep == 2) View.VISIBLE else View.GONE
+        step3VehicleContainer.visibility = if (currentStep == 3) View.VISIBLE else View.GONE
+        step4RulesContainer.visibility = if (currentStep == 4) View.VISIBLE else View.GONE
+        step5PermissionsContainer.visibility = if (currentStep == 5) View.VISIBLE else View.GONE
+        step6GuideContainer.visibility = if (currentStep == 6) View.VISIBLE else View.GONE
 
-        btnBack.visibility = if (currentStep > 1 || isEditMode) View.VISIBLE else View.GONE
+        btnBack.visibility = View.VISIBLE
         val lang = config.appLanguage
-        btnBack.text = AppStrings.onbBackBtn(lang, currentStep == 1 && isEditMode)
-        tvOnboardTitle.text = AppStrings.onbTitle(lang, currentStep)
-        tvOnboardSubtitle.text = AppStrings.onbSubtitle(lang, currentStep)
-        btnNext.text = AppStrings.onbNextBtn(lang, currentStep, isEditMode)
-        if (currentStep == 4) refreshPermissionCards()
+        btnBack.text = if (currentStep == 1 && !isEditMode) "Exit" else AppStrings.onbBackBtn(lang, currentStep == 1 && isEditMode)
+        tvOnboardTitle.text = when (currentStep) {
+            1 -> "Welcome to Tafer"
+            else -> AppStrings.onbTitle(lang, currentStep - 1)
+        }
+        tvOnboardSubtitle.text = when (currentStep) {
+            1 -> "Read-only profit & route guidance for drivers."
+            else -> AppStrings.onbSubtitle(lang, currentStep - 1)
+        }
+        btnNext.text = when (currentStep) {
+            1 -> "I agree"
+            else -> AppStrings.onbNextBtn(lang, currentStep - 1, isEditMode)
+        }
+        if (currentStep == 5) refreshPermissionCards()
     }
 
     private fun refreshPermissionCards() {
         val notifOk = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
         val a11yOk = isAccessibilityEnabled()
         val overlayOk = Settings.canDrawOverlays(this)
+        val batteryOk = RemoteLogUploader.isIgnoringBatteryOpt(applicationContext)
         if (permsInitialized) {
             if (notifOk != lastPermNotif) {
                 RemoteLogUploader.sendOnboardingEvent(applicationContext, "PermissionChanged", currentStep, mapOf("permission" to "notification_listener", "granted" to notifOk))
@@ -596,17 +660,29 @@ class OnboardingActivity : AppCompatActivity() {
         lastPermA11y = a11yOk
         lastPermOverlay = overlayOk
         permsInitialized = true
-        val count = listOf(notifOk, a11yOk, overlayOk).count { it }
+        val count = listOf(notifOk, a11yOk, overlayOk, batteryOk).count { it }
 
-        tvPermProgressSummary.text = if (count == 3) {
-            "✓ All 3 permissions enabled — ready!"
+        tvPermProgressSummary.text = if (count == 4) {
+            "✓ All 4 permissions enabled — ready!"
         } else {
-            "$count / 3 enabled · 100% read-only"
+            "$count / 4 enabled · 100% read-only"
         }
 
         updateBadge(tvPermNotifBadge, btnPermNotif, notifOk)
         updateBadge(tvPermA11yBadge, btnPermA11y, a11yOk)
         updateBadge(tvPermOverlayBadge, btnPermOverlay, overlayOk)
+        updateBadge(tvPermBatteryBadge, btnPermBattery, batteryOk)
+
+        val lockDone = config.recentAppsLockedDone
+        if (lockDone) {
+            btnPermLockRecentDone.text = "Done ✓"
+            btnPermLockRecentDone.setBackgroundResource(R.drawable.bg_badge_green)
+            btnPermLockRecentDone.setTextColor(ContextCompat.getColor(this, R.color.verdict_green_text))
+        } else {
+            btnPermLockRecentDone.text = "Done"
+            btnPermLockRecentDone.setBackgroundResource(R.drawable.bg_chip_unselected)
+            btnPermLockRecentDone.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+        }
 
         val showRestrictedHelp = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && (!notifOk || !a11yOk)
         cardRestrictedSettingsTip.visibility = if (showRestrictedHelp) View.VISIBLE else View.GONE

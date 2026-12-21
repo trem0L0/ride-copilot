@@ -29,6 +29,66 @@ class ConfigStore(context: Context) {
         get() = prefs.getBoolean(KEY_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_ENABLED, value).apply()
 
+    /** "AUTO" (smart mixte), "DELIVERY" (food/parcel only), or "RIDE" (bike-taxi/cab/auto only). */
+    var workMode: String
+        get() = prefs.getString(KEY_WORK_MODE, WORK_MODE_AUTO)?.uppercase()?.takeIf {
+            it in setOf(WORK_MODE_AUTO, WORK_MODE_DELIVERY, WORK_MODE_RIDE)
+        } ?: WORK_MODE_AUTO
+        set(value) {
+            val norm = value.uppercase().takeIf {
+                it in setOf(WORK_MODE_AUTO, WORK_MODE_DELIVERY, WORK_MODE_RIDE)
+            } ?: WORK_MODE_AUTO
+            prefs.edit().putString(KEY_WORK_MODE, norm).apply()
+        }
+
+    var deliveryCommissionPercent: Double
+        get() = if (prefs.contains(KEY_DELIVERY_COMMISSION_PCT)) {
+            prefs.getFloat(KEY_DELIVERY_COMMISSION_PCT, 0f).toDouble()
+        } else {
+            cachedRemoteDefaults()?.deliveryCommissionPercent ?: 0.0
+        }
+        set(value) = prefs.edit().putFloat(KEY_DELIVERY_COMMISSION_PCT, value.toFloat().coerceIn(0f, 60f)).apply()
+
+    var deliveryMinNetPerKm: Double
+        get() = if (prefs.contains(KEY_DELIVERY_MIN_NET_PER_KM)) {
+            prefs.getFloat(KEY_DELIVERY_MIN_NET_PER_KM, 10.0f).toDouble()
+        } else {
+            cachedRemoteDefaults()?.deliveryMinNetPerKm ?: 10.0
+        }
+        set(value) = prefs.edit().putFloat(KEY_DELIVERY_MIN_NET_PER_KM, value.toFloat().coerceAtLeast(0.5f)).apply()
+
+    var deliveryMinNetPerHour: Double
+        get() = if (prefs.contains(KEY_DELIVERY_MIN_NET_PER_HOUR)) {
+            prefs.getFloat(KEY_DELIVERY_MIN_NET_PER_HOUR, 140.0f).toDouble()
+        } else {
+            cachedRemoteDefaults()?.deliveryMinNetPerHour ?: 140.0
+        }
+        set(value) = prefs.edit().putFloat(KEY_DELIVERY_MIN_NET_PER_HOUR, value.toFloat().coerceAtLeast(0f)).apply()
+
+    var deliveryMaxPickupKm: Double
+        get() = if (prefs.contains(KEY_DELIVERY_MAX_PICKUP_KM)) {
+            prefs.getFloat(KEY_DELIVERY_MAX_PICKUP_KM, 3.5f).toDouble()
+        } else {
+            cachedRemoteDefaults()?.deliveryMaxPickupKm ?: 3.5
+        }
+        set(value) = prefs.edit().putFloat(KEY_DELIVERY_MAX_PICKUP_KM, value.toFloat().coerceAtLeast(0.3f)).apply()
+
+    var deliveryMaxTripKm: Double
+        get() = if (prefs.contains(KEY_DELIVERY_MAX_TRIP_KM)) {
+            prefs.getFloat(KEY_DELIVERY_MAX_TRIP_KM, 12.0f).toDouble()
+        } else {
+            cachedRemoteDefaults()?.deliveryMaxTripKm ?: 12.0
+        }
+        set(value) = prefs.edit().putFloat(KEY_DELIVERY_MAX_TRIP_KM, value.toFloat().coerceAtLeast(1.0f)).apply()
+
+    var deliveryAvgWaitMin: Int
+        get() = if (prefs.contains(KEY_DELIVERY_AVG_WAIT_MIN)) {
+            prefs.getInt(KEY_DELIVERY_AVG_WAIT_MIN, 8).coerceIn(0, 40)
+        } else {
+            (cachedRemoteDefaults()?.deliveryAvgWaitMin ?: 8).coerceIn(0, 40)
+        }
+        set(value) = prefs.edit().putInt(KEY_DELIVERY_AVG_WAIT_MIN, value.coerceIn(0, 40)).apply()
+
     var voiceAlertsEnabled: Boolean
         get() = prefs.getBoolean(KEY_VOICE_ENABLED, false)
         set(value) = prefs.edit().putBoolean(KEY_VOICE_ENABLED, value).apply()
@@ -40,6 +100,10 @@ class ConfigStore(context: Context) {
     var debugModeEnabled: Boolean
         get() = prefs.getBoolean(KEY_DEBUG_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_DEBUG_ENABLED, value).apply()
+
+    var recentAppsLockedDone: Boolean
+        get() = prefs.getBoolean(KEY_RECENT_APPS_LOCKED_DONE, false)
+        set(value) = prefs.edit().putBoolean(KEY_RECENT_APPS_LOCKED_DONE, value).apply()
 
     var testerAlias: String
         get() {
@@ -483,8 +547,94 @@ class ConfigStore(context: Context) {
         "overlay_duration_sec" to overlayDurationSec,
         "sound_chimes_enabled" to soundChimesEnabled,
         "copilot_enabled" to copilotEnabled,
-        "app_language" to appLanguage
+        "work_mode" to workMode,
+        "delivery_commission_pct" to deliveryCommissionPercent,
+        "delivery_min_net_per_km" to deliveryMinNetPerKm,
+        "delivery_min_net_per_hour" to deliveryMinNetPerHour,
+        "delivery_avg_wait_min" to deliveryAvgWaitMin,
+        "app_language" to appLanguage,
+        "go_to_keywords" to goToKeywords,
+        "go_to_any_after_km" to goToAnyAfterKm,
+        "blocked_pickup_words" to blockedPickupWords,
+        "blocked_drop_words" to blockedDropWords,
+        "min_fare_amount" to minFareAmount,
+        "max_fare_amount" to maxFareAmount,
+        "accept_boost_offers" to acceptBoostOffers,
+        "payment_filter_mode" to paymentFilterMode,
+        "floating_bubble_enabled" to floatingBubbleEnabled,
+        "ocr_fallback_enabled" to ocrFallbackEnabled
     )
+
+    var goToKeywords: String
+        get() = prefs.getString(KEY_GO_TO_KEYWORDS, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_GO_TO_KEYWORDS, value.trim()).apply()
+
+    var goToAnyAfterKm: Double
+        get() = prefs.getFloat(KEY_GO_TO_ANY_AFTER_KM, 0f).toDouble()
+        set(value) = prefs.edit().putFloat(KEY_GO_TO_ANY_AFTER_KM, value.toFloat().coerceAtLeast(0f)).apply()
+
+    var blockedPickupWords: String
+        get() = prefs.getString(KEY_BLOCKED_PICKUP_WORDS, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_BLOCKED_PICKUP_WORDS, value.trim()).apply()
+
+    var blockedDropWords: String
+        get() = prefs.getString(KEY_BLOCKED_DROP_WORDS, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_BLOCKED_DROP_WORDS, value.trim()).apply()
+
+    var minFareAmount: Double
+        get() = prefs.getFloat(KEY_MIN_FARE_AMOUNT, 0f).toDouble()
+        set(value) = prefs.edit().putFloat(KEY_MIN_FARE_AMOUNT, value.toFloat().coerceAtLeast(0f)).apply()
+
+    var maxFareAmount: Double
+        get() = prefs.getFloat(KEY_MAX_FARE_AMOUNT, 0f).toDouble()
+        set(value) = prefs.edit().putFloat(KEY_MAX_FARE_AMOUNT, value.toFloat().coerceAtLeast(0f)).apply()
+
+    var acceptBoostOffers: Boolean
+        get() = prefs.getBoolean(KEY_ACCEPT_BOOST_OFFERS, true)
+        set(value) = prefs.edit().putBoolean(KEY_ACCEPT_BOOST_OFFERS, value).apply()
+
+    /** "ALL", "CASH_ONLY", or "ONLINE_ONLY" */
+    var paymentFilterMode: String
+        get() = prefs.getString(KEY_PAYMENT_FILTER_MODE, PAYMENT_FILTER_ALL)?.uppercase()?.takeIf {
+            it in setOf(PAYMENT_FILTER_ALL, PAYMENT_FILTER_CASH_ONLY, PAYMENT_FILTER_ONLINE_ONLY)
+        } ?: PAYMENT_FILTER_ALL
+        set(value) {
+            val norm = value.uppercase().takeIf {
+                it in setOf(PAYMENT_FILTER_ALL, PAYMENT_FILTER_CASH_ONLY, PAYMENT_FILTER_ONLINE_ONLY)
+            } ?: PAYMENT_FILTER_ALL
+            prefs.edit().putString(KEY_PAYMENT_FILTER_MODE, norm).apply()
+        }
+
+    var floatingBubbleEnabled: Boolean
+        get() = prefs.getBoolean(KEY_FLOATING_BUBBLE_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_FLOATING_BUBBLE_ENABLED, value).apply()
+
+    var ocrFallbackEnabled: Boolean
+        get() = prefs.getBoolean(KEY_OCR_FALLBACK_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_OCR_FALLBACK_ENABLED, value).apply()
+
+    var pausedUntilMs: Long
+        get() = prefs.getLong(KEY_PAUSED_UNTIL_MS, 0L)
+        set(value) = prefs.edit().putLong(KEY_PAUSED_UNTIL_MS, value.coerceAtLeast(0L)).apply()
+
+    fun isPausedNow(): Boolean = pausedUntilMs > System.currentTimeMillis()
+
+    fun pauseRemainingMinutes(): Int {
+        val remMs = pausedUntilMs - System.currentTimeMillis()
+        if (remMs <= 0L) return 0
+        return ((remMs + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
+    }
+
+    fun pauseForMinutes(minutes: Int) {
+        pausedUntilMs = System.currentTimeMillis() + minutes.coerceAtLeast(1) * 60_000L
+    }
+
+    fun resumeFromPause() {
+        pausedUntilMs = 0L
+    }
+
+    fun parseKeywordList(raw: String): List<String> =
+        raw.split(',', ';', '\n').map { it.trim() }.filter { it.length >= 2 }
 
     fun appendDebugCapture(source: String, packageName: String, lines: List<String>, force: Boolean = false) {
         if ((!debugModeEnabled && !force) || lines.isEmpty()) return
@@ -517,10 +667,26 @@ class ConfigStore(context: Context) {
         @Volatile private var memoRaw: String? = null
         @Volatile private var memoParsed: ParserConfig? = null
 
+        const val WORK_MODE_AUTO = "AUTO"
+        const val WORK_MODE_DELIVERY = "DELIVERY"
+        const val WORK_MODE_RIDE = "RIDE"
+
+        const val PAYMENT_FILTER_ALL = "ALL"
+        const val PAYMENT_FILTER_CASH_ONLY = "CASH_ONLY"
+        const val PAYMENT_FILTER_ONLINE_ONLY = "ONLINE_ONLY"
+
         private const val KEY_ENABLED = "copilot_enabled"
+        private const val KEY_WORK_MODE = "work_mode"
+        private const val KEY_DELIVERY_COMMISSION_PCT = "delivery_commission_pct"
+        private const val KEY_DELIVERY_MIN_NET_PER_KM = "delivery_min_net_per_km"
+        private const val KEY_DELIVERY_MIN_NET_PER_HOUR = "delivery_min_net_per_hour"
+        private const val KEY_DELIVERY_MAX_PICKUP_KM = "delivery_max_pickup_km"
+        private const val KEY_DELIVERY_MAX_TRIP_KM = "delivery_max_trip_km"
+        private const val KEY_DELIVERY_AVG_WAIT_MIN = "delivery_avg_wait_min"
         private const val KEY_VOICE_ENABLED = "voice_enabled"
         private const val KEY_SOUND_CHIMES = "sound_chimes_enabled"
         private const val KEY_DEBUG_ENABLED = "debug_enabled"
+        private const val KEY_RECENT_APPS_LOCKED_DONE = "recent_apps_locked_done"
         private const val KEY_TESTER_ALIAS = "tester_alias"
         private const val KEY_LOG_WEBHOOK = "log_webhook"
         private const val KEY_CUSTOM_LOG_WEBHOOK = "custom_log_webhook"
@@ -582,6 +748,17 @@ class ConfigStore(context: Context) {
         private const val KEY_TOTAL_LOGS_SENT = "total_logs_sent"
         private const val KEY_LAST_LOG_SYNC_STATUS = "last_log_sync_status"
         private const val KEY_LAST_PROMPTED_UPDATE_SIG = "last_prompted_update_sig"
+        private const val KEY_GO_TO_KEYWORDS = "go_to_keywords"
+        private const val KEY_GO_TO_ANY_AFTER_KM = "go_to_any_after_km"
+        private const val KEY_BLOCKED_PICKUP_WORDS = "blocked_pickup_words"
+        private const val KEY_BLOCKED_DROP_WORDS = "blocked_drop_words"
+        private const val KEY_MIN_FARE_AMOUNT = "min_fare_amount"
+        private const val KEY_MAX_FARE_AMOUNT = "max_fare_amount"
+        private const val KEY_ACCEPT_BOOST_OFFERS = "accept_boost_offers"
+        private const val KEY_PAYMENT_FILTER_MODE = "payment_filter_mode"
+        private const val KEY_FLOATING_BUBBLE_ENABLED = "floating_bubble_enabled"
+        private const val KEY_OCR_FALLBACK_ENABLED = "ocr_fallback_enabled"
+        private const val KEY_PAUSED_UNTIL_MS = "paused_until_ms"
         private const val KEY_LAST_NOTIFIED_UPDATE_SIG = "last_notified_update_sig"
         private const val MAX_DEBUG_ENTRIES = 80
         private val TIME_FMT = DateTimeFormatter.ofPattern("MM-dd HH:mm:ss.SSS")
