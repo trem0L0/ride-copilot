@@ -1,191 +1,107 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F5F8"
-    android:fillViewport="true">
+    android:background="@color/surface_bg"
+    android:orientation="vertical">
 
+    <!-- WAYFIND TOP BAR (2dp bottom ink rule, no decorative version pill) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:background="@color/surface_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="12dp">
 
-        <!-- ROYAL INDIGO HERO HEADER -->
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_hero_indigo"
-            android:orientation="vertical"
-            android:paddingStart="20dp"
-            android:paddingTop="22dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="34dp">
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-            <LinearLayout
-                android:layout_width="match_parent"
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Tafer"
-                    android:textColor="#FFFFFF"
-                    android:textSize="26sp"
-                    android:textStyle="bold" />
-
-                <Button
-                    android:id="@+id/btnHeroToggle"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_badge_green"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minWidth="0dp"
-                    android:minHeight="32dp"
-                    android:paddingStart="12dp"
-                    android:paddingTop="5dp"
-                    android:paddingEnd="12dp"
-                    android:paddingBottom="5dp"
-                    android:text="● ON"
-                    android:textAllCaps="false"
-                    android:textColor="#166534"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold"
-                    app:backgroundTint="@null" />
-
-                <TextView
-                    android:id="@+id/tvRemoteConfigVersion"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="#26FFFFFF"
-                    android:paddingStart="9dp"
-                    android:paddingTop="4dp"
-                    android:paddingEnd="9dp"
-                    android:paddingBottom="4dp"
-                    android:text="v2.3.0"
-                    android:textColor="#E8E8FF"
-                    android:textSize="10.5sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                android:text="Tafer"
+                android:textColor="@color/text_primary"
+                android:textSize="20sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvDriverProfileBanner"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="Driver · Vehicle profile ready"
-                android:textColor="#D8D9FF"
-                android:textSize="13sp" />
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Driver profile ready"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- ROUNDED SURFACE SHEET -->
+        <Button
+            android:id="@+id/btnHeroToggle"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:background="@drawable/bg_badge_green"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:minHeight="48dp"
+            android:paddingStart="14dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="8dp"
+            android:text="Active"
+            android:textAllCaps="false"
+            android:textColor="@color/verdict_green_text"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
+            app:backgroundTint="@null" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:background="@color/border_strong" />
+
+    <!-- SCROLLABLE WORKSPACE -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="-20dp"
-            android:background="@drawable/bg_sheet_surface"
             android:orientation="vertical"
             android:paddingStart="16dp"
-            android:paddingTop="18dp"
+            android:paddingTop="16dp"
             android:paddingEnd="16dp"
-            android:paddingBottom="28dp">
-
-            <!-- SEGMENTED PILL TAB BAR -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_pill_track"
-                android:orientation="horizontal"
-                android:padding="4dp">
-
-                <Button
-                    android:id="@+id/btnTabDashboard"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_pill_active"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minHeight="42dp"
-                    android:paddingStart="6dp"
-                    android:paddingTop="8dp"
-                    android:paddingEnd="6dp"
-                    android:paddingBottom="8dp"
-                    android:text="Dashboard"
-                    android:textAllCaps="false"
-                    android:textColor="#5956E9"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    app:backgroundTint="@null" />
-
-                <Button
-                    android:id="@+id/btnTabSettings"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:layout_weight="1"
-                    android:background="@android:color/transparent"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minHeight="42dp"
-                    android:paddingStart="6dp"
-                    android:paddingTop="8dp"
-                    android:paddingEnd="6dp"
-                    android:paddingBottom="8dp"
-                    android:text="Settings"
-                    android:textAllCaps="false"
-                    android:textColor="#6B7280"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    app:backgroundTint="@null" />
-
-                <Button
-                    android:id="@+id/btnTabBilling"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:layout_weight="1"
-                    android:background="@android:color/transparent"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minHeight="42dp"
-                    android:paddingStart="6dp"
-                    android:paddingTop="8dp"
-                    android:paddingEnd="6dp"
-                    android:paddingBottom="8dp"
-                    android:text="Pro"
-                    android:textAllCaps="false"
-                    android:textColor="#6B7280"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    app:backgroundTint="@null" />
-            </LinearLayout>
+            android:paddingBottom="24dp">
 
             <!-- TAB 1: DRIVER DASHBOARD -->
             <LinearLayout
                 android:id="@+id/sectionDashboard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
                 android:orientation="vertical">
 
-                <!-- REMOTE IN-APP ANNOUNCEMENT BANNER -->
+                <!-- REMOTE ANNOUNCEMENT -->
                 <LinearLayout
                     android:id="@+id/cardAnnouncement"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    android:background="@drawable/bg_card_indigo_soft"
-                    android:elevation="2dp"
+                    android:background="@drawable/bg_card_white"
                     android:orientation="vertical"
                     android:padding="14dp"
                     android:visibility="gone">
@@ -201,23 +117,23 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="📢 Update"
-                            android:textColor="#312E81"
-                            android:textSize="14sp"
+                            android:text="Update"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13.5sp"
                             android:textStyle="bold" />
 
                         <Button
                             android:id="@+id/btnDismissAnnouncement"
                             style="@style/Widget.MaterialComponents.Button.TextButton"
-                            android:layout_width="36dp"
-                            android:layout_height="32dp"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minWidth="0dp"
                             android:padding="0dp"
                             android:text="✕"
-                            android:textColor="#4643D0"
-                            android:textSize="14sp" />
+                            android:textColor="@color/text_secondary"
+                            android:textSize="15sp" />
                     </LinearLayout>
 
                     <TextView
@@ -225,54 +141,224 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:textColor="#18181B"
-                        android:textSize="13sp" />
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnAnnouncementCta"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="12dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:minHeight="44dp"
-                        android:paddingTop="10dp"
-                        android:paddingBottom="10dp"
-                        android:text="Open Link →"
+                        android:minHeight="48dp"
+                        android:text="Open link"
                         android:textAllCaps="false"
+                        android:textColor="@color/on_primary"
                         android:textStyle="bold"
                         android:visibility="gone"
-                        app:backgroundTint="#5956E9"
-                        app:cornerRadius="12dp" />
+                        app:backgroundTint="@color/primary"
+                        app:cornerRadius="0dp" />
                 </LinearLayout>
 
-                <!-- LIVE COPILOT & MAPS STATUS CARD -->
+                <!-- WAYFIND INK PLATE: TODAY'S PERFORMANCE (Signature board with amber figure) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:background="@drawable/bg_wayfind_plate"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvDashboardTitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Today's performance"
+                            android:textColor="@color/plate_ink"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvKpiLabelNet"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Net profit"
+                            android:textColor="@color/plate_muted"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvKpiNetToday"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:fontFeatureSettings="tnum"
+                        android:text="₹0"
+                        android:textColor="@color/plate_figure"
+                        android:textSize="40sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvRevenueBreakdown"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFeatureSettings="tnum"
+                        android:text="Gross ₹0, costs -₹0, all-time ₹0"
+                        android:textColor="@color/plate_muted"
+                        android:textSize="11.5sp" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="14dp"
+                        android:layout_marginBottom="12dp"
+                        android:background="@color/plate_rule" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvKpiLabelAvg"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Avg net / km"
+                                android:textColor="@color/plate_muted"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:id="@+id/tvKpiAvgNetKm"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:fontFeatureSettings="tnum"
+                                android:text="₹0.0/km"
+                                android:textColor="@color/plate_ink"
+                                android:textSize="17sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="1dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="12dp"
+                            android:background="@color/plate_rule" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1.15"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvKpiLabelAccepted"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Accepted rides"
+                                android:textColor="@color/plate_muted"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:id="@+id/tvKpiAcceptedRides"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:fontFeatureSettings="tnum"
+                                android:text="0 rides, 0.0 km"
+                                android:textColor="@color/plate_ink"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="12dp"
+                        android:layout_marginBottom="10dp"
+                        android:background="@color/plate_rule" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvKpiLabelFiltered"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Offers screened"
+                            android:textColor="@color/plate_muted"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/tvKpiOffersSeen"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:fontFeatureSettings="tnum"
+                            android:gravity="end"
+                            android:text="0 checked, 0 shown, 0 filtered"
+                            android:textColor="@color/plate_ink"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvPlatformBreakdown"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="No accepted rides logged today yet."
+                        android:textColor="@color/plate_muted"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <!-- LIVE COPILOT & MAPS SIGNAGE PLATE -->
                 <LinearLayout
                     android:id="@+id/cardLiveStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
                     android:background="@drawable/bg_card_green_soft"
-                    android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="15dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:id="@+id/tvLiveStatusTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="🟢 TAFER ACTIVE · Watching Uber &amp; Rapido"
-                        android:textColor="#065F46"
-                        android:textSize="13.5sp"
+                        android:text="Tafer active, watching Uber and Rapido"
+                        android:textColor="@color/verdict_green_text"
+                        android:textSize="13sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tvLiveMapsDest"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:text="📍 Google Maps: waiting for active route..."
-                        android:textColor="#18181B"
+                        android:layout_marginTop="4dp"
+                        android:text="Maps: waiting for active route"
+                        android:textColor="@color/text_primary"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
 
@@ -281,49 +367,42 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="🎯 Filter: All offers · Max detour ≤ 1.0 km"
-                        android:textColor="#047857"
+                        android:text="Filter: All offers, max detour ≤ 1.0 km"
+                        android:textColor="@color/verdict_green_sub"
                         android:textSize="11.5sp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnFixSetup"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="12dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:minHeight="46dp"
-                        android:paddingTop="10dp"
-                        android:paddingBottom="10dp"
-                        android:text="Complete Setup (Enable Permissions) →"
+                        android:minHeight="48dp"
+                        android:text="Complete setup"
                         android:textAllCaps="false"
+                        android:textColor="@color/on_primary"
                         android:textStyle="bold"
                         android:visibility="gone"
-                        app:backgroundTint="#5956E9"
-                        app:cornerRadius="14dp" />
+                        app:backgroundTint="@color/primary"
+                        app:cornerRadius="0dp" />
                 </LinearLayout>
 
-                <!-- QUICK TEST STRIP -->
+                <!-- QUICK SIMULATE BAR (Square Wayfind controls) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="14dp"
-                    android:background="@drawable/bg_card_white"
-                    android:elevation="1dp"
+                    android:layout_marginBottom="16dp"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="12dp"
-                    android:paddingTop="8dp"
-                    android:paddingEnd="10dp"
-                    android:paddingBottom="8dp">
+                    android:orientation="horizontal">
 
                     <TextView
                         android:id="@+id/tvQuickTestLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Quick Test:"
-                        android:textColor="#6B7280"
-                        android:textSize="11.5sp"
+                        android:text="Simulate"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
 
                     <Button
@@ -331,21 +410,17 @@
                         style="@style/Widget.MaterialComponents.Button.TextButton"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
+                        android:layout_marginStart="10dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_badge_green"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minWidth="0dp"
-                        android:minHeight="36dp"
-                        android:paddingStart="6dp"
-                        android:paddingTop="6dp"
-                        android:paddingEnd="6dp"
-                        android:paddingBottom="6dp"
-                        android:text="🟢 Good"
+                        android:minHeight="48dp"
+                        android:text="Accept"
                         android:textAllCaps="false"
-                        android:textColor="#166534"
-                        android:textSize="11.5sp"
+                        android:textColor="@color/verdict_green_text"
+                        android:textSize="12sp"
                         android:textStyle="bold"
                         app:backgroundTint="@null" />
 
@@ -360,15 +435,11 @@
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minWidth="0dp"
-                        android:minHeight="36dp"
-                        android:paddingStart="6dp"
-                        android:paddingTop="6dp"
-                        android:paddingEnd="6dp"
-                        android:paddingBottom="6dp"
-                        android:text="🟠 Maybe"
+                        android:minHeight="48dp"
+                        android:text="Maybe"
                         android:textAllCaps="false"
-                        android:textColor="#92400E"
-                        android:textSize="11.5sp"
+                        android:textColor="@color/verdict_amber_text"
+                        android:textSize="12sp"
                         android:textStyle="bold"
                         app:backgroundTint="@null" />
 
@@ -383,203 +454,19 @@
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minWidth="0dp"
-                        android:minHeight="36dp"
-                        android:paddingStart="6dp"
-                        android:paddingTop="6dp"
-                        android:paddingEnd="6dp"
-                        android:paddingBottom="6dp"
-                        android:text="🔴 Skip"
+                        android:minHeight="48dp"
+                        android:text="Skip"
                         android:textAllCaps="false"
-                        android:textColor="#B91C1C"
-                        android:textSize="11.5sp"
+                        android:textColor="@color/verdict_red_text"
+                        android:textSize="12sp"
                         android:textStyle="bold"
                         app:backgroundTint="@null" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/tvDashboardTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:text="Today's Performance"
-                    android:textColor="#18181B"
-                    android:textSize="16.5sp"
-                    android:textStyle="bold" />
-
-                <!-- KPI ROW 1 -->
+                <!-- DEPARTURE BOARD LEDGER HEADER -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_card_white"
-                        android:elevation="2dp"
-                        android:orientation="vertical"
-                        android:padding="15dp">
-
-                        <TextView
-                            android:id="@+id/tvKpiLabelNet"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:letterSpacing="0.05"
-                            android:text="NET PROFIT"
-                            android:textColor="#6B7280"
-                            android:textSize="10.5sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvKpiNetToday"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="5dp"
-                            android:fontFeatureSettings="tnum"
-                            android:text="₹0"
-                            android:textColor="#059669"
-                            android:textSize="26sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_card_white"
-                        android:elevation="2dp"
-                        android:orientation="vertical"
-                        android:padding="15dp">
-
-                        <TextView
-                            android:id="@+id/tvKpiLabelAvg"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:letterSpacing="0.05"
-                            android:text="AVG NET / KM"
-                            android:textColor="#6B7280"
-                            android:textSize="10.5sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvKpiAvgNetKm"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="5dp"
-                            android:fontFeatureSettings="tnum"
-                            android:text="₹0.0/km"
-                            android:textColor="#4F46E5"
-                            android:textSize="23sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- KPI ROW 2 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_card_white"
-                        android:elevation="2dp"
-                        android:orientation="vertical"
-                        android:padding="13dp">
-
-                        <TextView
-                            android:id="@+id/tvKpiLabelAccepted"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:letterSpacing="0.05"
-                            android:text="ACCEPTED RIDES"
-                            android:textColor="#6B7280"
-                            android:textSize="10sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvKpiAcceptedRides"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="0 rides · 0.0 km"
-                            android:textColor="#18181B"
-                            android:textSize="13.5sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_card_white"
-                        android:elevation="2dp"
-                        android:orientation="vertical"
-                        android:padding="13dp">
-
-                        <TextView
-                            android:id="@+id/tvKpiLabelFiltered"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:letterSpacing="0.05"
-                            android:text="OFFERS SCREENED"
-                            android:textColor="#6B7280"
-                            android:textSize="10sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvKpiOffersSeen"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="0 checked · 0 shown · 0 filtered"
-                            android:textColor="#18181B"
-                            android:textSize="11.5sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- REVENUE & PLATFORM SUMMARY CARD -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_card_white"
-                    android:elevation="2dp"
-                    android:orientation="vertical"
-                    android:padding="14dp">
-
-                    <TextView
-                        android:id="@+id/tvRevenueBreakdown"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Gross today: ₹0 · Comm &amp; fuel: -₹0 · All-time net: ₹0"
-                        android:textColor="#18181B"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvPlatformBreakdown"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:text="No accepted rides logged today yet."
-                        android:textColor="#6B7280"
-                        android:textSize="11.5sp" />
-                </LinearLayout>
-
-                <!-- TRACKED OFFERS HEADER -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -587,31 +474,31 @@
                         android:id="@+id/tvFeedTitle"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
                         android:layout_weight="1"
-                        android:text="Live Offer Feed"
-                        android:textColor="#18181B"
-                        android:textSize="16.5sp"
+                        android:text="Live offer feed"
+                        android:textColor="@color/text_primary"
+                        android:textSize="16sp"
                         android:textStyle="bold" />
 
                     <Button
                         android:id="@+id/btnClearHistory"
                         style="@style/Widget.MaterialComponents.Button.TextButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="34dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
                         android:text="Clear"
                         android:textAllCaps="false"
-                        android:textColor="#5956E9"
-                        android:textSize="13sp"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- OFFER FEED FILTER PILLS -->
+                <!-- SQUARE FILTER CELLS -->
                 <HorizontalScrollView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:layout_marginBottom="8dp"
+                    android:layout_marginBottom="10dp"
                     android:scrollbars="none">
 
                     <LinearLayout
@@ -623,17 +510,18 @@
                             android:id="@+id/btnFilterAll"
                             style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="wrap_content"
-                            android:layout_height="32dp"
+                            android:layout_height="wrap_content"
                             android:background="@drawable/bg_chip_selected"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minWidth="0dp"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="12dp"
+                            android:minHeight="44dp"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp"
                             android:text="All"
                             android:textAllCaps="false"
-                            android:textColor="#FFFFFF"
-                            android:textSize="11.5sp"
+                            android:textColor="@color/surface_card"
+                            android:textSize="12sp"
                             android:textStyle="bold"
                             app:backgroundTint="@null" />
 
@@ -641,18 +529,19 @@
                             android:id="@+id/btnFilterAccept"
                             style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="wrap_content"
-                            android:layout_height="32dp"
+                            android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:background="@drawable/bg_chip_unselected"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minWidth="0dp"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="12dp"
-                            android:text="🟢 Accept"
+                            android:minHeight="44dp"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp"
+                            android:text="Accept"
                             android:textAllCaps="false"
-                            android:textColor="#374151"
-                            android:textSize="11.5sp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp"
                             android:textStyle="bold"
                             app:backgroundTint="@null" />
 
@@ -660,18 +549,19 @@
                             android:id="@+id/btnFilterMaybe"
                             style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="wrap_content"
-                            android:layout_height="32dp"
+                            android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:background="@drawable/bg_chip_unselected"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minWidth="0dp"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="12dp"
-                            android:text="🟠 Maybe"
+                            android:minHeight="44dp"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp"
+                            android:text="Maybe"
                             android:textAllCaps="false"
-                            android:textColor="#374151"
-                            android:textSize="11.5sp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp"
                             android:textStyle="bold"
                             app:backgroundTint="@null" />
 
@@ -679,18 +569,19 @@
                             android:id="@+id/btnFilterDecline"
                             style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="wrap_content"
-                            android:layout_height="32dp"
+                            android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:background="@drawable/bg_chip_unselected"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minWidth="0dp"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="12dp"
-                            android:text="🔴 Skip"
+                            android:minHeight="44dp"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp"
+                            android:text="Skip"
                             android:textAllCaps="false"
-                            android:textColor="#374151"
-                            android:textSize="11.5sp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp"
                             android:textStyle="bold"
                             app:backgroundTint="@null" />
 
@@ -698,62 +589,65 @@
                             android:id="@+id/btnFilterLogged"
                             style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="wrap_content"
-                            android:layout_height="32dp"
+                            android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:background="@drawable/bg_chip_unselected"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minWidth="0dp"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="12dp"
-                            android:text="✓ Logged"
+                            android:minHeight="44dp"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp"
+                            android:text="Logged"
                             android:textAllCaps="false"
-                            android:textColor="#374151"
-                            android:textSize="11.5sp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp"
                             android:textStyle="bold"
                             app:backgroundTint="@null" />
                     </LinearLayout>
                 </HorizontalScrollView>
 
+                <!-- SINGLE BORDERED LEDGER CONTAINER (Rows separated by 1dp rules, zero card-soup) -->
                 <LinearLayout
                     android:id="@+id/llRideHistoryList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical" />
+                    android:background="@drawable/bg_card_white"
+                    android:orientation="vertical"
+                    android:padding="2dp" />
 
-                <!-- LAST OFFER ANALYSIS CARD -->
+                <!-- LAST DECISION -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_card_indigo_soft"
                     android:orientation="vertical"
-                    android:padding="13dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Last Decision Snapshot"
-                        android:textColor="#4643D0"
-                        android:textSize="11.5sp"
+                        android:text="Last decision"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tvLastDecision"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:textColor="#18181B"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/text_primary"
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- TAB 2: PRO & PROMO CODE -->
+            <!-- TAB 2: PRO & LICENSE -->
             <LinearLayout
                 android:id="@+id/sectionBilling"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
                 android:orientation="vertical"
                 android:visibility="gone">
 
@@ -761,31 +655,30 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_card_white"
-                    android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="16dp">
 
                     <TextView
                         android:id="@+id/tvSubscriptionStatus"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="FREE TRIAL · 7 days left"
-                        android:textColor="#5956E9"
-                        android:textSize="17sp"
+                        android:text="Free trial, 7 days left"
+                        android:textColor="@color/text_primary"
+                        android:textSize="19sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Unlimited live profit alerts, Google Maps route matching &amp; TomTom traffic checks."
-                        android:textColor="#6B7280"
-                        android:textSize="12sp" />
+                        android:layout_marginTop="6dp"
+                        android:text="Unlimited live profit HUD, Google Maps route matching, and TomTom live traffic checks."
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
+                        android:layout_marginTop="16dp"
                         android:orientation="horizontal">
 
                         <com.google.android.material.button.MaterialButton
@@ -796,12 +689,13 @@
                             android:layout_weight="1"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:minHeight="52dp"
-                            android:paddingTop="10dp"
-                            android:paddingBottom="10dp"
-                            android:text="✓ 3 Months ₹179"
+                            android:minHeight="56dp"
+                            android:text="3 Months ₹179"
                             android:textAllCaps="false"
-                            app:cornerRadius="12dp" />
+                            android:textColor="@color/text_primary"
+                            app:cornerRadius="0dp"
+                            app:strokeColor="@color/border_strong"
+                            app:strokeWidth="2dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnPlanYearly"
@@ -812,21 +706,22 @@
                             android:layout_weight="1"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:minHeight="52dp"
-                            android:paddingTop="10dp"
-                            android:paddingBottom="10dp"
+                            android:minHeight="56dp"
                             android:text="Yearly ₹699"
                             android:textAllCaps="false"
-                            app:cornerRadius="12dp" />
+                            android:textColor="@color/text_secondary"
+                            app:cornerRadius="0dp"
+                            app:strokeColor="@color/border_subtle"
+                            app:strokeWidth="2dp" />
                     </LinearLayout>
 
                     <TextView
                         android:id="@+id/tvPlanSummary"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:textColor="#6B7280"
-                        android:textSize="12.5sp" />
+                        android:layout_marginTop="10dp"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -838,27 +733,32 @@
                         <EditText
                             android:id="@+id/etPromoCode"
                             android:layout_width="0dp"
-                            android:layout_height="48dp"
+                            android:layout_height="50dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_input_clean"
-                            android:hint="Promo code (e.g. RAPIDO100)"
+                            android:hint="Promo code (RAPIDO100)"
                             android:inputType="textCapCharacters"
-                            android:paddingStart="14dp"
-                            android:paddingEnd="14dp"
-                            android:textSize="14sp" />
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            android:textColor="@color/text_primary"
+                            android:textColorHint="@color/text_muted"
+                            android:textSize="13.5sp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnApplyPromo"
+                            style="?attr/materialButtonOutlinedStyle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:minHeight="48dp"
+                            android:minHeight="50dp"
                             android:text="Apply"
                             android:textAllCaps="false"
-                            app:backgroundTint="#58C0EA"
-                            app:cornerRadius="12dp" />
+                            android:textColor="@color/text_primary"
+                            app:cornerRadius="0dp"
+                            app:strokeColor="@color/border_strong"
+                            app:strokeWidth="2dp" />
                     </LinearLayout>
 
                     <TextView
@@ -866,53 +766,60 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:textColor="#059669"
-                        android:textSize="12.5sp"
+                        android:textColor="@color/verdict_green_text"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnPayNow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="14dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="52dp"
-                        android:paddingTop="12dp"
-                        android:paddingBottom="12dp"
                         android:text="Pay ₹179 (UPI / Card)"
                         android:textAllCaps="false"
-                        android:textSize="15sp"
+                        android:textColor="@color/on_primary"
+                        android:textSize="14sp"
                         android:textStyle="bold"
-                        app:backgroundTint="#5956E9"
-                        app:cornerRadius="14dp" />
+                        app:backgroundTint="@color/primary"
+                        app:cornerRadius="0dp" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="18dp"
+                        android:layout_marginBottom="14dp"
+                        android:background="@color/border_subtle" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:text="Already have a license key?"
-                        android:textColor="#374151"
+                        android:text="License key"
+                        android:textColor="@color/text_secondary"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <EditText
                             android:id="@+id/etPaymentUtr"
                             android:layout_width="0dp"
-                            android:layout_height="48dp"
+                            android:layout_height="50dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_input_clean"
-                            android:hint="Paste License Key from receipt"
+                            android:hint="Paste license key from receipt"
                             android:inputType="text"
-                            android:paddingStart="14dp"
-                            android:paddingEnd="14dp"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            android:textColor="@color/text_primary"
+                            android:textColorHint="@color/text_muted"
                             android:textSize="13sp" />
 
                         <com.google.android.material.button.MaterialButton
@@ -923,21 +830,24 @@
                             android:layout_marginStart="8dp"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:minHeight="48dp"
+                            android:minHeight="50dp"
                             android:text="Activate"
                             android:textAllCaps="false"
-                            app:cornerRadius="12dp" />
+                            android:textColor="@color/text_primary"
+                            app:cornerRadius="0dp"
+                            app:strokeColor="@color/border_strong"
+                            app:strokeWidth="2dp" />
                     </LinearLayout>
 
                     <TextView
                         android:id="@+id/tvBetaPromoHint"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_card_indigo_soft"
-                        android:padding="10dp"
-                        android:text="🎁 Beta Offer: Enter RAPIDO100 for 90 days free or LAUNCH50 for 50% off."
-                        android:textColor="#312E81"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_card_green_soft"
+                        android:padding="12dp"
+                        android:text="Beta offer: enter RAPIDO100 for 90 days free or LAUNCH50 for 50% off."
+                        android:textColor="@color/verdict_green_text"
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -947,7 +857,6 @@
                 android:id="@+id/sectionSettings"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
                 android:orientation="vertical"
                 android:visibility="gone">
 
@@ -956,7 +865,6 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_card_white"
-                    android:elevation="2dp"
                     android:orientation="vertical"
                     android:padding="16dp">
 
@@ -964,8 +872,8 @@
                         android:id="@+id/tvSettingsQuickTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Quick Controls &amp; Alerts"
-                        android:textColor="#18181B"
+                        android:text="Quick controls and alerts"
+                        android:textColor="@color/text_primary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
@@ -973,27 +881,30 @@
                         android:id="@+id/switchCopilot"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_marginTop="8dp"
+                        android:minHeight="48dp"
                         android:text="Tafer enabled (read-only alerts)"
-                        android:textColor="#18181B" />
+                        android:textColor="@color/text_primary"
+                        app:thumbTint="@color/surface_card"
+                        app:trackTint="@color/primary" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="Which offers show a banner &amp; chime?"
-                        android:textColor="#6B7280"
+                        android:layout_marginTop="10dp"
+                        android:text="Banner and chime filter"
+                        android:textColor="@color/text_secondary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
-                    <!-- 3-WAY SEGMENTED ALERT FILTER -->
+                    <!-- 3-WAY SQUARE CHOICE SET -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:background="@drawable/bg_pill_track"
                         android:orientation="horizontal"
-                        android:padding="3dp">
+                        android:padding="2dp">
 
                         <Button
                             android:id="@+id/btnAlertAll"
@@ -1005,12 +916,10 @@
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minWidth="0dp"
-                            android:minHeight="36dp"
-                            android:paddingTop="6dp"
-                            android:paddingBottom="6dp"
+                            android:minHeight="44dp"
                             android:text="All"
                             android:textAllCaps="false"
-                            android:textColor="#5956E9"
+                            android:textColor="@color/surface_card"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             app:backgroundTint="@null" />
@@ -1020,19 +929,16 @@
                             style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="3dp"
-                            android:layout_weight="1.3"
+                            android:layout_weight="1.35"
                             android:background="@android:color/transparent"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minWidth="0dp"
-                            android:minHeight="36dp"
-                            android:paddingTop="6dp"
-                            android:paddingBottom="6dp"
-                            android:text="🟢 + 🟠"
+                            android:minHeight="44dp"
+                            android:text="Accept + Maybe"
                             android:textAllCaps="false"
-                            android:textColor="#6B7280"
-                            android:textSize="12sp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="11.5sp"
                             android:textStyle="bold"
                             app:backgroundTint="@null" />
 
@@ -1041,19 +947,16 @@
                             style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="3dp"
-                            android:layout_weight="1.2"
+                            android:layout_weight="1.15"
                             android:background="@android:color/transparent"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minWidth="0dp"
-                            android:minHeight="36dp"
-                            android:paddingTop="6dp"
-                            android:paddingBottom="6dp"
-                            android:text="🟢 Only"
+                            android:minHeight="44dp"
+                            android:text="Accept only"
                             android:textAllCaps="false"
-                            android:textColor="#6B7280"
-                            android:textSize="12sp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="11.5sp"
                             android:textStyle="bold"
                             app:backgroundTint="@null" />
                     </LinearLayout>
@@ -1062,23 +965,24 @@
                         android:id="@+id/tvAlertFilterDesc"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Shows &amp; chimes for every ride offer."
-                        android:textColor="#6B7280"
+                        android:layout_marginTop="6dp"
+                        android:text="Shows HUD and chimes for every ride offer."
+                        android:textColor="@color/text_secondary"
                         android:textSize="11.5sp" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
                         android:id="@+id/switchSoundChimes"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Color sound signals (Green / Orange / Red)"
-                        android:textColor="#18181B" />
+                        android:layout_marginTop="8dp"
+                        android:minHeight="48dp"
+                        android:text="Audio chimes (Accept, Maybe, Skip)"
+                        android:textColor="@color/text_primary" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_marginTop="6dp"
                         android:orientation="horizontal">
 
                         <com.google.android.material.button.MaterialButton
@@ -1086,64 +990,53 @@
                             style="?attr/materialButtonOutlinedStyle"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="4dp"
+                            android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:minHeight="38dp"
-                            android:paddingStart="6dp"
-                            android:paddingTop="8dp"
-                            android:paddingEnd="6dp"
-                            android:paddingBottom="8dp"
-                            android:text="🟢 Green"
+                            android:minHeight="48dp"
+                            android:text="Accept"
                             android:textAllCaps="false"
-                            android:textColor="#15803D"
-                            android:textSize="11.5sp"
-                            app:cornerRadius="10dp"
-                            app:strokeColor="#86EFAC" />
+                            android:textColor="@color/verdict_green_text"
+                            android:textSize="12sp"
+                            app:cornerRadius="0dp"
+                            app:strokeColor="@color/verdict_green_stroke"
+                            app:strokeWidth="2dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnTestOrangeSound"
                             style="?attr/materialButtonOutlinedStyle"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="4dp"
-                            android:layout_marginEnd="4dp"
+                            android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:minHeight="38dp"
-                            android:paddingStart="6dp"
-                            android:paddingTop="8dp"
-                            android:paddingEnd="6dp"
-                            android:paddingBottom="8dp"
-                            android:text="🟠 Orange"
+                            android:minHeight="48dp"
+                            android:text="Maybe"
                             android:textAllCaps="false"
-                            android:textColor="#C2410C"
-                            android:textSize="11.5sp"
-                            app:cornerRadius="10dp"
-                            app:strokeColor="#FDBA74" />
+                            android:textColor="@color/verdict_amber_text"
+                            android:textSize="12sp"
+                            app:cornerRadius="0dp"
+                            app:strokeColor="@color/verdict_amber_stroke"
+                            app:strokeWidth="2dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnTestRedSound"
                             style="?attr/materialButtonOutlinedStyle"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="4dp"
                             android:layout_weight="1"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:minHeight="38dp"
-                            android:paddingStart="6dp"
-                            android:paddingTop="8dp"
-                            android:paddingEnd="6dp"
-                            android:paddingBottom="8dp"
-                            android:text="🔴 Red"
+                            android:minHeight="48dp"
+                            android:text="Skip"
                             android:textAllCaps="false"
-                            android:textColor="#B91C1C"
-                            android:textSize="11.5sp"
-                            app:cornerRadius="10dp"
-                            app:strokeColor="#FCA5A5" />
+                            android:textColor="@color/verdict_red_text"
+                            android:textSize="12sp"
+                            app:cornerRadius="0dp"
+                            app:strokeColor="@color/verdict_red_stroke"
+                            app:strokeWidth="2dp" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -1153,7 +1046,6 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_card_white"
-                    android:elevation="2dp"
                     android:orientation="vertical"
                     android:padding="16dp">
 
@@ -1161,16 +1053,16 @@
                         android:id="@+id/tvSettingsProfileTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Language &amp; Driver Profile"
-                        android:textColor="#18181B"
+                        android:text="Language and driver profile"
+                        android:textColor="@color/text_primary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <Spinner
                         android:id="@+id/spinnerAppLanguage"
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="8dp"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="10dp"
                         android:background="@drawable/bg_input_clean"
                         android:paddingStart="12dp"
                         android:paddingEnd="12dp" />
@@ -1181,7 +1073,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:text="Not configured yet"
-                        android:textColor="#6B7280"
+                        android:textColor="@color/text_secondary"
                         android:textSize="12.5sp" />
 
                     <com.google.android.material.button.MaterialButton
@@ -1189,24 +1081,24 @@
                         style="?attr/materialButtonOutlinedStyle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="10dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:minHeight="44dp"
-                        android:paddingTop="10dp"
-                        android:paddingBottom="10dp"
-                        android:text="Change Vehicle / Edit Profile"
+                        android:minHeight="48dp"
+                        android:text="Edit vehicle and profile"
                         android:textAllCaps="false"
-                        app:cornerRadius="12dp" />
+                        android:textColor="@color/text_primary"
+                        app:cornerRadius="0dp"
+                        app:strokeColor="@color/border_strong"
+                        app:strokeWidth="2dp" />
                 </LinearLayout>
 
-                <!-- CARD 3: PROFITABILITY RULES + LIVE EXAMPLE -->
+                <!-- CARD 3: PROFITABILITY RULES -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_card_white"
-                    android:elevation="2dp"
                     android:orientation="vertical"
                     android:padding="16dp">
 
@@ -1214,15 +1106,15 @@
                         android:id="@+id/tvSettingsProfitTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Profitability Rules"
-                        android:textColor="#18181B"
+                        android:text="Profitability rules"
+                        android:textColor="@color/text_primary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="12dp"
                         android:orientation="horizontal">
 
                         <LinearLayout
@@ -1235,25 +1127,26 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Currency"
-                                android:textColor="#6B7280"
-                                android:textSize="11.5sp" />
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
 
                             <EditText
                                 android:id="@+id/etCurrency"
                                 android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:layout_marginTop="3dp"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="4dp"
                                 android:background="@drawable/bg_input_clean"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
                                 android:text="₹"
+                                android:textColor="@color/text_primary"
                                 android:textSize="14sp" />
                         </LinearLayout>
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
+                            android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
@@ -1261,18 +1154,19 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Fuel cost / km"
-                                android:textColor="#6B7280"
-                                android:textSize="11.5sp" />
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
 
                             <EditText
                                 android:id="@+id/etFuelCost"
                                 android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:layout_marginTop="3dp"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="4dp"
                                 android:background="@drawable/bg_input_clean"
                                 android:inputType="numberDecimal"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
+                                android:textColor="@color/text_primary"
                                 android:textSize="14sp" />
                         </LinearLayout>
                     </LinearLayout>
@@ -1293,25 +1187,26 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="App commission %"
-                                android:textColor="#6B7280"
-                                android:textSize="11.5sp" />
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
 
                             <EditText
                                 android:id="@+id/etCommission"
                                 android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:layout_marginTop="3dp"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="4dp"
                                 android:background="@drawable/bg_input_clean"
                                 android:inputType="numberDecimal"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
+                                android:textColor="@color/text_primary"
                                 android:textSize="14sp" />
                         </LinearLayout>
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
+                            android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
@@ -1319,18 +1214,19 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Min net / km"
-                                android:textColor="#6B7280"
-                                android:textSize="11.5sp" />
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
 
                             <EditText
                                 android:id="@+id/etMinNetKm"
                                 android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:layout_marginTop="3dp"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="4dp"
                                 android:background="@drawable/bg_input_clean"
                                 android:inputType="numberDecimal"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
+                                android:textColor="@color/text_primary"
                                 android:textSize="14sp" />
                         </LinearLayout>
                     </LinearLayout>
@@ -1351,38 +1247,39 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Min net / hour"
-                                android:textColor="#6B7280"
-                                android:textSize="11.5sp" />
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
 
                             <EditText
                                 android:id="@+id/etMinNetHour"
                                 android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:layout_marginTop="3dp"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="4dp"
                                 android:background="@drawable/bg_input_clean"
                                 android:inputType="numberDecimal"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
+                                android:textColor="@color/text_primary"
                                 android:textSize="14sp" />
                         </LinearLayout>
 
                         <View
                             android:layout_width="0dp"
                             android:layout_height="1dp"
-                            android:layout_marginStart="8dp"
+                            android:layout_marginStart="10dp"
                             android:layout_weight="1" />
                     </LinearLayout>
 
-                    <!-- LIVE EXAMPLE PREVIEW -->
                     <TextView
                         android:id="@+id/tvProfitCalcPreview"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_card_indigo_soft"
-                        android:padding="11dp"
-                        android:text="Example: ₹150 · 7 km → Net ₹96 (₹13.7/km)"
-                        android:textColor="#312E81"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_wayfind_plate"
+                        android:fontFeatureSettings="tnum"
+                        android:padding="12dp"
+                        android:text="Example: ₹150, 7 km gives net ₹96 (₹13.7/km)"
+                        android:textColor="@color/plate_figure"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -1393,7 +1290,6 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_card_white"
-                    android:elevation="2dp"
                     android:orientation="vertical"
                     android:padding="16dp">
 
@@ -1401,46 +1297,49 @@
                         android:id="@+id/tvSettingsRouteTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Pickup &amp; Route Limits"
-                        android:textColor="#18181B"
+                        android:text="Pickup and route limits"
+                        android:textColor="@color/text_primary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="10dp"
                         android:text="Manual target destination (auto-filled by Google Maps)"
-                        android:textColor="#6B7280"
+                        android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_marginTop="6dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <EditText
                             android:id="@+id/etTargetDest"
                             android:layout_width="0dp"
-                            android:layout_height="46dp"
+                            android:layout_height="48dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_input_clean"
                             android:hint="Auto-detected from Google Maps"
                             android:paddingStart="12dp"
                             android:paddingEnd="12dp"
+                            android:textColor="@color/text_primary"
+                            android:textColorHint="@color/text_muted"
                             android:textSize="13.5sp" />
 
                         <Button
                             android:id="@+id/btnClearDest"
                             style="@style/Widget.MaterialComponents.Button.TextButton"
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:contentDescription="Clear target destination"
                             android:minWidth="0dp"
                             android:padding="0dp"
                             android:text="✕"
-                            android:textColor="#6B7280"
+                            android:textColor="@color/text_secondary"
                             android:textSize="15sp" />
                     </LinearLayout>
 
@@ -1460,25 +1359,26 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Max detour (km)"
-                                android:textColor="#6B7280"
-                                android:textSize="11.5sp" />
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
 
                             <EditText
                                 android:id="@+id/etMaxDetour"
                                 android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:layout_marginTop="3dp"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="4dp"
                                 android:background="@drawable/bg_input_clean"
                                 android:inputType="numberDecimal"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
+                                android:textColor="@color/text_primary"
                                 android:textSize="14sp" />
                         </LinearLayout>
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
+                            android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
@@ -1486,18 +1386,19 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Max pickup traffic (min)"
-                                android:textColor="#6B7280"
-                                android:textSize="11.5sp" />
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
 
                             <EditText
                                 android:id="@+id/etMaxExtraTargetMin"
                                 android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:layout_marginTop="3dp"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="4dp"
                                 android:background="@drawable/bg_input_clean"
                                 android:inputType="number"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
+                                android:textColor="@color/text_primary"
                                 android:textSize="14sp" />
                         </LinearLayout>
                     </LinearLayout>
@@ -1518,25 +1419,26 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Max pickup (km)"
-                                android:textColor="#6B7280"
-                                android:textSize="11.5sp" />
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
 
                             <EditText
                                 android:id="@+id/etMaxPickupKm"
                                 android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:layout_marginTop="3dp"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="4dp"
                                 android:background="@drawable/bg_input_clean"
                                 android:inputType="numberDecimal"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
+                                android:textColor="@color/text_primary"
                                 android:textSize="14sp" />
                         </LinearLayout>
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
+                            android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
@@ -1544,18 +1446,19 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Max trip (km)"
-                                android:textColor="#6B7280"
-                                android:textSize="11.5sp" />
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
 
                             <EditText
                                 android:id="@+id/etMaxTripKm"
                                 android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:layout_marginTop="3dp"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="4dp"
                                 android:background="@drawable/bg_input_clean"
                                 android:inputType="numberDecimal"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
+                                android:textColor="@color/text_primary"
                                 android:textSize="14sp" />
                         </LinearLayout>
                     </LinearLayout>
@@ -1576,25 +1479,26 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Max duration (min)"
-                                android:textColor="#6B7280"
-                                android:textSize="11.5sp" />
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
 
                             <EditText
                                 android:id="@+id/etMaxDurationMin"
                                 android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:layout_marginTop="3dp"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="4dp"
                                 android:background="@drawable/bg_input_clean"
                                 android:inputType="number"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
+                                android:textColor="@color/text_primary"
                                 android:textSize="14sp" />
                         </LinearLayout>
 
                         <View
                             android:layout_width="0dp"
                             android:layout_height="1dp"
-                            android:layout_marginStart="8dp"
+                            android:layout_marginStart="10dp"
                             android:layout_weight="1" />
                     </LinearLayout>
 
@@ -1602,18 +1506,17 @@
                         android:id="@+id/btnSave"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
+                        android:layout_marginTop="16dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="52dp"
-                        android:paddingTop="12dp"
-                        android:paddingBottom="12dp"
-                        android:text="Save Settings"
+                        android:text="Save settings"
                         android:textAllCaps="false"
-                        android:textSize="15sp"
+                        android:textColor="@color/on_primary"
+                        android:textSize="14sp"
                         android:textStyle="bold"
-                        app:backgroundTint="#5956E9"
-                        app:cornerRadius="14dp" />
+                        app:backgroundTint="@color/primary"
+                        app:cornerRadius="0dp" />
                 </LinearLayout>
 
                 <!-- CARD 5: PERMISSIONS HEALTH CHECK -->
@@ -1622,7 +1525,6 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_card_white"
-                    android:elevation="2dp"
                     android:orientation="vertical"
                     android:padding="16dp">
 
@@ -1630,15 +1532,15 @@
                         android:id="@+id/tvSettingsPermissionsTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Permissions Health Check"
-                        android:textColor="#18181B"
+                        android:text="Permissions health check"
+                        android:textColor="@color/text_primary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="12dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
@@ -1647,8 +1549,8 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Notifications (Maps + offers): OFF"
-                            android:textColor="#374151"
+                            android:text="Notifications (Maps and offers)"
+                            android:textColor="@color/text_secondary"
                             android:textSize="12.5sp"
                             android:textStyle="bold" />
 
@@ -1658,12 +1560,12 @@
                             android:layout_height="wrap_content"
                             android:background="@drawable/bg_badge_red"
                             android:paddingStart="8dp"
-                            android:paddingTop="2dp"
+                            android:paddingTop="3dp"
                             android:paddingEnd="8dp"
-                            android:paddingBottom="2dp"
-                            android:text="OFF"
-                            android:textColor="#B91C1C"
-                            android:textSize="10.5sp"
+                            android:paddingBottom="3dp"
+                            android:text="Off"
+                            android:textColor="@color/verdict_red_text"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -1672,20 +1574,21 @@
                         style="?attr/materialButtonOutlinedStyle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:minHeight="42dp"
-                        android:paddingTop="9dp"
-                        android:paddingBottom="9dp"
-                        android:text="Enable Notification Access"
+                        android:minHeight="48dp"
+                        android:text="Enable notification access"
                         android:textAllCaps="false"
-                        app:cornerRadius="12dp" />
+                        android:textColor="@color/text_primary"
+                        app:cornerRadius="0dp"
+                        app:strokeColor="@color/border_strong"
+                        app:strokeWidth="2dp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="14dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
@@ -1694,8 +1597,8 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Offer reader (read-only): OFF"
-                            android:textColor="#374151"
+                            android:text="Offer reader (read-only)"
+                            android:textColor="@color/text_secondary"
                             android:textSize="12.5sp"
                             android:textStyle="bold" />
 
@@ -1705,12 +1608,12 @@
                             android:layout_height="wrap_content"
                             android:background="@drawable/bg_badge_red"
                             android:paddingStart="8dp"
-                            android:paddingTop="2dp"
+                            android:paddingTop="3dp"
                             android:paddingEnd="8dp"
-                            android:paddingBottom="2dp"
-                            android:text="OFF"
-                            android:textColor="#B91C1C"
-                            android:textSize="10.5sp"
+                            android:paddingBottom="3dp"
+                            android:text="Off"
+                            android:textColor="@color/verdict_red_text"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -1719,20 +1622,21 @@
                         style="?attr/materialButtonOutlinedStyle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:minHeight="42dp"
-                        android:paddingTop="9dp"
-                        android:paddingBottom="9dp"
-                        android:text="Enable Accessibility Reader"
+                        android:minHeight="48dp"
+                        android:text="Enable accessibility reader"
                         android:textAllCaps="false"
-                        app:cornerRadius="12dp" />
+                        android:textColor="@color/text_primary"
+                        app:cornerRadius="0dp"
+                        app:strokeColor="@color/border_strong"
+                        app:strokeWidth="2dp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="14dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
@@ -1741,8 +1645,8 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Floating banner (Overlay): OFF"
-                            android:textColor="#374151"
+                            android:text="Floating HUD (overlay)"
+                            android:textColor="@color/text_secondary"
                             android:textSize="12.5sp"
                             android:textStyle="bold" />
 
@@ -1752,12 +1656,12 @@
                             android:layout_height="wrap_content"
                             android:background="@drawable/bg_badge_red"
                             android:paddingStart="8dp"
-                            android:paddingTop="2dp"
+                            android:paddingTop="3dp"
                             android:paddingEnd="8dp"
-                            android:paddingBottom="2dp"
-                            android:text="OFF"
-                            android:textColor="#B91C1C"
-                            android:textSize="10.5sp"
+                            android:paddingBottom="3dp"
+                            android:text="Off"
+                            android:textColor="@color/verdict_red_text"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -1766,20 +1670,21 @@
                         style="?attr/materialButtonOutlinedStyle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:minHeight="42dp"
-                        android:paddingTop="9dp"
-                        android:paddingBottom="9dp"
-                        android:text="Allow Display Over Other Apps"
+                        android:minHeight="48dp"
+                        android:text="Allow display over apps"
                         android:textAllCaps="false"
-                        app:cornerRadius="12dp" />
+                        android:textColor="@color/text_primary"
+                        app:cornerRadius="0dp"
+                        app:strokeColor="@color/border_strong"
+                        app:strokeWidth="2dp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="14dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
@@ -1788,8 +1693,8 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Location (GPS accuracy): OFF"
-                            android:textColor="#374151"
+                            android:text="Location (GPS accuracy)"
+                            android:textColor="@color/text_secondary"
                             android:textSize="12.5sp"
                             android:textStyle="bold" />
 
@@ -1799,12 +1704,12 @@
                             android:layout_height="wrap_content"
                             android:background="@drawable/bg_badge_amber"
                             android:paddingStart="8dp"
-                            android:paddingTop="2dp"
+                            android:paddingTop="3dp"
                             android:paddingEnd="8dp"
-                            android:paddingBottom="2dp"
-                            android:text="OPT"
-                            android:textColor="#92400E"
-                            android:textSize="10.5sp"
+                            android:paddingBottom="3dp"
+                            android:text="Optional"
+                            android:textColor="@color/verdict_amber_text"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -1813,35 +1718,54 @@
                         style="?attr/materialButtonOutlinedStyle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:minHeight="42dp"
-                        android:paddingTop="9dp"
-                        android:paddingBottom="9dp"
-                        android:text="Allow Location (GPS)"
+                        android:minHeight="48dp"
+                        android:text="Allow location (GPS)"
                         android:textAllCaps="false"
-                        app:cornerRadius="12dp" />
+                        android:textColor="@color/text_primary"
+                        app:cornerRadius="0dp"
+                        app:strokeColor="@color/border_strong"
+                        app:strokeWidth="2dp" />
                 </LinearLayout>
 
-                <!-- CARD 6: COLLAPSIBLE DEVELOPER OPTIONS -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnToggleAdvancedDev"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                <!-- CARD 6: COLLAPSIBLE DEVELOPER OPTIONS + CONFIG VERSION (Gate 66) -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="Advanced / Developer Options ▸"
-                    android:textAllCaps="false"
-                    android:textColor="#6B7280"
-                    android:textSize="13sp" />
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnToggleAdvancedDev"
+                        style="@style/Widget.MaterialComponents.Button.TextButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="start|center_vertical"
+                        android:minHeight="48dp"
+                        android:text="Developer options"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
+
+                    <TextView
+                        android:id="@+id/tvRemoteConfigVersion"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:text="v2.3.0"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/sectionAdvancedDev"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_card_white"
-                    android:elevation="1dp"
                     android:orientation="vertical"
                     android:padding="16dp"
                     android:visibility="gone">
@@ -1850,18 +1774,20 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="TomTom Traffic API key (overrides remote config)"
-                        android:textColor="#6B7280"
+                        android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
 
                     <EditText
                         android:id="@+id/etTomTomApiKey"
                         android:layout_width="match_parent"
-                        android:layout_height="44dp"
-                        android:layout_marginTop="3dp"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="4dp"
                         android:background="@drawable/bg_input_clean"
                         android:hint="TomTom API key"
                         android:paddingStart="12dp"
                         android:paddingEnd="12dp"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_muted"
                         android:textSize="13sp" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
@@ -1869,7 +1795,9 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Debug logging &amp; remote telemetry" />
+                        android:minHeight="48dp"
+                        android:text="Debug logging and remote telemetry"
+                        android:textColor="@color/text_primary" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1883,9 +1811,13 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Test Green"
+                            android:minHeight="48dp"
+                            android:text="Test accept"
                             android:textAllCaps="false"
-                            app:cornerRadius="12dp" />
+                            android:textColor="@color/verdict_green_text"
+                            app:cornerRadius="0dp"
+                            app:strokeColor="@color/verdict_green_stroke"
+                            app:strokeWidth="2dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnSimulateDecline"
@@ -1894,42 +1826,52 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
-                            android:text="Test Red"
+                            android:minHeight="48dp"
+                            android:text="Test skip"
                             android:textAllCaps="false"
-                            app:cornerRadius="12dp" />
+                            android:textColor="@color/verdict_red_text"
+                            app:cornerRadius="0dp"
+                            app:strokeColor="@color/verdict_red_stroke"
+                            app:strokeWidth="2dp" />
                     </LinearLayout>
 
                     <EditText
                         android:id="@+id/etTesterAlias"
                         android:layout_width="match_parent"
-                        android:layout_height="44dp"
+                        android:layout_height="48dp"
                         android:layout_marginTop="8dp"
                         android:background="@drawable/bg_input_clean"
                         android:hint="Tester alias"
                         android:paddingStart="12dp"
                         android:paddingEnd="12dp"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_muted"
                         android:textSize="13sp" />
 
                     <EditText
                         android:id="@+id/etLogWebhook"
                         android:layout_width="match_parent"
-                        android:layout_height="44dp"
+                        android:layout_height="48dp"
                         android:layout_marginTop="8dp"
                         android:background="@drawable/bg_input_clean"
                         android:hint="Webhook URL"
                         android:paddingStart="12dp"
                         android:paddingEnd="12dp"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_muted"
                         android:textSize="12.5sp" />
 
                     <EditText
                         android:id="@+id/etRemoteConfigUrl"
                         android:layout_width="match_parent"
-                        android:layout_height="44dp"
+                        android:layout_height="48dp"
                         android:layout_marginTop="8dp"
                         android:background="@drawable/bg_input_clean"
                         android:hint="Remote parser_config.json URL"
                         android:paddingStart="12dp"
                         android:paddingEnd="12dp"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_muted"
                         android:textSize="12.5sp" />
 
                     <LinearLayout
@@ -1944,9 +1886,13 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Sync Config"
+                            android:minHeight="48dp"
+                            android:text="Sync config"
                             android:textAllCaps="false"
-                            app:cornerRadius="12dp" />
+                            android:textColor="@color/text_primary"
+                            app:cornerRadius="0dp"
+                            app:strokeColor="@color/border_strong"
+                            app:strokeWidth="2dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnTestWebhook"
@@ -1955,15 +1901,19 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
-                            android:text="Test Webhook"
+                            android:minHeight="48dp"
+                            android:text="Test webhook"
                             android:textAllCaps="false"
-                            app:cornerRadius="12dp" />
+                            android:textColor="@color/text_primary"
+                            app:cornerRadius="0dp"
+                            app:strokeColor="@color/border_strong"
+                            app:strokeWidth="2dp" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:orientation="horizontal">
 
                         <com.google.android.material.button.MaterialButton
@@ -1972,9 +1922,13 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Copy Logs"
+                            android:minHeight="48dp"
+                            android:text="Copy logs"
                             android:textAllCaps="false"
-                            app:cornerRadius="12dp" />
+                            android:textColor="@color/text_primary"
+                            app:cornerRadius="0dp"
+                            app:strokeColor="@color/border_strong"
+                            app:strokeWidth="2dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnClearDebug"
@@ -1983,22 +1937,108 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
-                            android:text="Clear Logs"
+                            android:minHeight="48dp"
+                            android:text="Clear logs"
                             android:textAllCaps="false"
-                            app:cornerRadius="12dp" />
+                            android:textColor="@color/text_primary"
+                            app:cornerRadius="0dp"
+                            app:strokeColor="@color/border_strong"
+                            app:strokeWidth="2dp" />
                     </LinearLayout>
 
                     <TextView
                         android:id="@+id/tvDebugLogs"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:background="#F8F9FC"
-                        android:padding="10dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@color/surface_bg"
+                        android:padding="12dp"
+                        android:textColor="@color/text_secondary"
                         android:textSize="11sp"
                         android:typeface="monospace" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
+    </ScrollView>
+
+    <!-- FIXED THUMB-ZONE BOTTOM BAR (Wayfind 2dp top ink rule) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_bottom_nav"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="8dp">
+
+        <Button
+            android:id="@+id/btnTabDashboard"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@android:color/transparent"
+            android:drawableTop="@drawable/ic_nav_dashboard"
+            android:drawablePadding="4dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="56dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="6dp"
+            android:text="Dashboard"
+            android:textAllCaps="false"
+            android:textColor="@color/primary"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            app:backgroundTint="@null"
+            app:drawableTint="@color/primary" />
+
+        <Button
+            android:id="@+id/btnTabSettings"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:background="@android:color/transparent"
+            android:drawableTop="@drawable/ic_nav_settings"
+            android:drawablePadding="4dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="56dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="6dp"
+            android:text="Settings"
+            android:textAllCaps="false"
+            android:textColor="@color/text_muted"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            app:backgroundTint="@null"
+            app:drawableTint="@color/text_muted" />
+
+        <Button
+            android:id="@+id/btnTabBilling"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:background="@android:color/transparent"
+            android:drawableTop="@drawable/ic_nav_pro"
+            android:drawablePadding="4dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="56dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="6dp"
+            android:text="Pro"
+            android:textAllCaps="false"
+            android:textColor="@color/text_muted"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            app:backgroundTint="@null"
+            app:drawableTint="@color/text_muted" />
     </LinearLayout>
-</ScrollView>
+</LinearLayout>

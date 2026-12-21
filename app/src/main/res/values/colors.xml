@@ -1,20 +1,56 @@
 <resources>
-    <color name="primary">#4F46E5</color>
-    <color name="primary_dark">#3730A3</color>
-    <color name="accent">#0EA5E9</color>
-    <color name="ic_launcher_bg">#4F46E5</color>
+    <!-- Hallmark Wayfind (platform · light) — cool grey paper, blue-black ink, cobalt live, transit amber on ink -->
+    <color name="primary">#2553E8</color>
+    <color name="primary_dark">#151822</color>
+    <color name="on_primary">#FBFBFD</color>
+    <color name="accent">#2553E8</color>
+    <color name="ic_launcher_bg">#151822</color>
 
-    <color name="surface_bg">#F4F6FB</color>
-    <color name="surface_card">#FFFFFF</color>
-    <color name="border_subtle">#E2E8F0</color>
-    <color name="text_primary">#0F172A</color>
-    <color name="text_secondary">#475569</color>
-    <color name="text_muted">#64748B</color>
+    <!-- Wayfind Surfaces (Zero pure #FFFFFF / #000000) -->
+    <color name="surface_bg">#EEF0F4</color>
+    <color name="surface_card">#FBFBFD</color>
+    <color name="surface_elevated">#E1E4EB</color>
+    <color name="surface_nav">#FBFBFD</color>
+    <color name="surface_track">#E1E4EB</color>
+    <color name="border_subtle">#BFC4CF</color>
+    <color name="border_strong">#151822</color>
 
-    <color name="verdict_green">#059669</color>
-    <color name="verdict_green_dark">#065F46</color>
-    <color name="verdict_amber">#D97706</color>
-    <color name="verdict_amber_dark">#92400E</color>
-    <color name="verdict_red">#E11D48</color>
-    <color name="verdict_red_dark">#9F1239</color>
+    <!-- Wayfind Ink Plate (Departure Board Band) -->
+    <color name="plate_bg">#151822</color>
+    <color name="plate_ink">#F4F6FA</color>
+    <color name="plate_muted">#9EA6B8</color>
+    <color name="plate_rule">#33394A</color>
+    <color name="plate_figure">#F2B705</color>
+
+    <!-- Wayfind Typography -->
+    <color name="text_primary">#151822</color>
+    <color name="text_secondary">#343947</color>
+    <color name="text_muted">#5B6273</color>
+
+    <!-- Network Line Swatches & Verdict Signals -->
+    <color name="verdict_green">#15803D</color>
+    <color name="verdict_green_text">#14532D</color>
+    <color name="verdict_green_sub">#166534</color>
+    <color name="verdict_green_bg">#E6F4EC</color>
+    <color name="verdict_green_stroke">#15803D</color>
+
+    <color name="verdict_amber">#F2B705</color>
+    <color name="verdict_amber_text">#151822</color>
+    <color name="verdict_amber_sub">#343947</color>
+    <color name="verdict_amber_bg">#FDF3D0</color>
+    <color name="verdict_amber_stroke">#151822</color>
+
+    <color name="verdict_red">#C81E1E</color>
+    <color name="verdict_red_text">#991B1B</color>
+    <color name="verdict_red_sub">#7F1D1D</color>
+    <color name="verdict_red_bg">#FCE8E8</color>
+    <color name="verdict_red_stroke">#C81E1E</color>
+
+    <!-- Floating HUD Surface Tokens (Wayfind Ink Plate HUD) -->
+    <color name="overlay_surface">#151822</color>
+    <color name="overlay_metric_bg">#1E2332</color>
+    <color name="overlay_metric_stroke">#33394A</color>
+    <color name="overlay_text">#F4F6FA</color>
+    <color name="overlay_subtext">#C4CBD9</color>
+    <color name="overlay_progress_bg">#33394A</color>
 </resources>

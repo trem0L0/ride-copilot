@@ -4,7 +4,7 @@ import android.animation.ObjectAnimator
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
+import androidx.core.content.ContextCompat
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.IBinder
@@ -28,9 +28,17 @@ class OfferOverlayService : Service() {
     private var windowManager: WindowManager? = null
     private var overlayView: View? = null
     private var countdownAnimator: ObjectAnimator? = null
+    private var overlayShownMs: Long = 0L
+    private var activeOverlayVerdict: String = ""
+    private var activeOverlayHeadline: String = ""
+    private var activeOverlayEntryId: String? = null
+    private var activeOverlayNetProfit: Double = 0.0
 
     private val handler = Handler(Looper.getMainLooper())
-    private val autoDismissRunnable = Runnable { removeOverlay() }
+    private val autoDismissRunnable = Runnable {
+        logOverlayDismiss("auto_timeout")
+        removeOverlay()
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -100,13 +108,16 @@ class OfferOverlayService : Service() {
         val btnLogRide = view.findViewById<Button>(R.id.btnLogOverlayRide)
         val progressCountdown = view.findViewById<ProgressBar>(R.id.progressOverlayCountdown)
 
-        val (bgRes, accentHex, icon) = when (verdict) {
-            DecisionVerdict.ACCEPT -> Triple(R.drawable.bg_overlay_green, "#15803D", "🟢")
-            DecisionVerdict.MAYBE -> Triple(R.drawable.bg_overlay_orange, "#C2410C", "🟠")
-            DecisionVerdict.DECLINE -> Triple(R.drawable.bg_overlay_red, "#B91C1C", "🔴")
+        val (bgRes, signalColorRes) = when (verdict) {
+            DecisionVerdict.ACCEPT -> R.drawable.bg_overlay_green to R.color.verdict_green
+            DecisionVerdict.MAYBE -> R.drawable.bg_overlay_orange to R.color.verdict_amber
+            DecisionVerdict.DECLINE -> R.drawable.bg_overlay_red to R.color.verdict_red
         }
+        val signalColor = ContextCompat.getColor(themedContext, signalColorRes)
         container.setBackgroundResource(bgRes)
-        tvHeadline.text = "$icon $headline"
+        tvHeadline.text = headline
+        tvHeadline.setTextColor(ContextCompat.getColor(themedContext, R.color.plate_figure))
+        progressCountdown.progressTintList = android.content.res.ColorStateList.valueOf(signalColor)
 
         val netRounded = netProfit.roundToInt()
         val perKmRounded = (netPerKm * 10.0).roundToInt() / 10.0
@@ -114,22 +125,26 @@ class OfferOverlayService : Service() {
         tvMetricNet.text = "$currency$netRounded"
         tvMetricPerKm.text = "$currency$perKmRounded"
         if (netPerHour != null) {
-            tvMetricThirdLabel.text = "NET / HR"
+            tvMetricThirdLabel.text = "Net / hr"
             tvMetricThird.text = "$currency${netPerHour.roundToInt()}"
         } else {
-            tvMetricThirdLabel.text = "DISTANCE"
+            tvMetricThirdLabel.text = "Distance"
             tvMetricThird.text = "$kmRounded km"
         }
 
         tvSubtitle.text = routeLine
         btnLogRide.text = AppStrings.overlayLogBtn(lang)
-        btnLogRide.setTextColor(Color.parseColor(accentHex))
+        btnLogRide.setTextColor(ContextCompat.getColor(themedContext, R.color.on_primary))
         btnLogRide.setOnClickListener {
             RideHistoryStore(applicationContext).markAcceptedById(entryId)
+            logOverlayDismiss("logged_ride")
             Toast.makeText(applicationContext, "Ride logged to Dashboard", Toast.LENGTH_SHORT).show()
             removeOverlay()
         }
-        btnClose.setOnClickListener { removeOverlay() }
+        btnClose.setOnClickListener {
+            logOverlayDismiss("manual_close")
+            removeOverlay()
+        }
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -144,6 +159,11 @@ class OfferOverlayService : Service() {
 
         windowManager?.addView(view, params)
         overlayView = view
+        overlayShownMs = System.currentTimeMillis()
+        activeOverlayVerdict = verdict.name
+        activeOverlayHeadline = headline
+        activeOverlayEntryId = entryId
+        activeOverlayNetProfit = netProfit
 
         progressCountdown.progress = 1000
         countdownAnimator = ObjectAnimator.ofInt(progressCountdown, "progress", 1000, 0).apply {
@@ -154,6 +174,28 @@ class OfferOverlayService : Service() {
 
         handler.removeCallbacks(autoDismissRunnable)
         handler.postDelayed(autoDismissRunnable, DISPLAY_DURATION_MS)
+    }
+
+    private fun logOverlayDismiss(reason: String) {
+        if (overlayView == null || overlayShownMs == 0L) return
+        val visibleMs = (System.currentTimeMillis() - overlayShownMs).coerceAtLeast(0L)
+        val action = when (reason) {
+            "logged_ride" -> "RideLoggedFromOverlay"
+            "manual_close" -> "OverlayClosedManually"
+            else -> "OverlayAutoDismissed"
+        }
+        RemoteLogUploader.sendUserActionEvent(
+            context = applicationContext,
+            action = action,
+            details = mapOf(
+                "verdict" to activeOverlayVerdict,
+                "headline" to activeOverlayHeadline,
+                "entry_id" to activeOverlayEntryId,
+                "net_profit" to activeOverlayNetProfit,
+                "visible_ms" to visibleMs
+            )
+        )
+        overlayShownMs = 0L
     }
 
     private fun removeOverlay() {

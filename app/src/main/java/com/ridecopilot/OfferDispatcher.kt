@@ -58,6 +58,7 @@ object OfferDispatcher {
         )
 
         executor.execute {
+            val evalStartMs = System.currentTimeMillis()
             val targetPoint = when {
                 config.targetLat != null && config.targetLng != null ->
                     LatLngPoint(config.targetLat!!, config.targetLng!!)
@@ -177,17 +178,25 @@ object OfferDispatcher {
                 }
             }
 
+            val mapsAgeSec = if (config.lastMapsUpdatedMs > 0L) {
+                ((System.currentTimeMillis() - config.lastMapsUpdatedMs) / 1000L).coerceAtLeast(0L)
+            } else null
             RemoteLogUploader.sendOfferDecisionEvent(
                 context = appCtx,
+                sourceLabel = sourceLabel,
                 offer = offer,
                 eval = finalEval,
                 mapsDestination = config.targetDestination,
+                mapsCaptureChannel = config.lastMapsCaptureChannel,
+                mapsAgeSec = mapsAgeSec,
                 mapsGeocoded = targetPoint != null,
+                hasCurrentGps = currentPoint != null,
                 pickupGeocoded = pickupPoint != null,
                 overlayPermissionOk = overlayOk,
                 bannerShown = bannerShown,
                 tomtomCalled = tomtomCalled,
-                tomtomLeg = tomtomLeg
+                tomtomLeg = tomtomLeg,
+                evalLatencyMs = (System.currentTimeMillis() - evalStartMs).coerceAtLeast(0L)
             )
         }
     }

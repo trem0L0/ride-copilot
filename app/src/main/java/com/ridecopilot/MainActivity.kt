@@ -7,6 +7,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -17,6 +18,7 @@ import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.accessibility.AccessibilityManager
 import android.widget.AdapterView
@@ -180,14 +182,32 @@ class MainActivity : AppCompatActivity() {
         btnFilterLogged = findViewById(R.id.btnFilterLogged)
 
         btnHeroToggle.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             config.copilotEnabled = !config.copilotEnabled
             switchCopilot.isChecked = config.copilotEnabled
+            RemoteLogUploader.sendUserActionEvent(
+                applicationContext,
+                "CopilotToggled",
+                mapOf("enabled" to config.copilotEnabled, "via" to "hero_pill")
+            )
             refreshStatuses()
         }
 
-        btnTabDashboard.setOnClickListener { selectTab("dashboard") }
-        btnTabSettings.setOnClickListener { selectTab("settings") }
-        btnTabBilling.setOnClickListener { selectTab("billing") }
+        btnTabDashboard.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            selectTab("dashboard")
+            RemoteLogUploader.sendUserActionEvent(applicationContext, "TabSelected", mapOf("tab" to "dashboard"))
+        }
+        btnTabSettings.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            selectTab("settings")
+            RemoteLogUploader.sendUserActionEvent(applicationContext, "TabSelected", mapOf("tab" to "settings"))
+        }
+        btnTabBilling.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            selectTab("billing")
+            RemoteLogUploader.sendUserActionEvent(applicationContext, "TabSelected", mapOf("tab" to "billing"))
+        }
 
         btnFilterAll.setOnClickListener { setFeedFilter("ALL") }
         btnFilterAccept.setOnClickListener { setFeedFilter("ACCEPT") }
@@ -299,16 +319,22 @@ class MainActivity : AppCompatActivity() {
 
         val spinnerAppLang = findViewById<Spinner>(R.id.spinnerAppLanguage)
         val mainLangLabels = AppStrings.SUPPORTED_LANGUAGES.map { it.label }
-        val mainLangAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, mainLangLabels)
-        mainLangAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        val mainLangAdapter = ArrayAdapter(this, R.layout.item_spinner_cockpit, mainLangLabels)
+        mainLangAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown_cockpit)
         spinnerAppLang.adapter = mainLangAdapter
         spinnerAppLang.setSelection(AppStrings.indexOfLang(config.appLanguage), false)
         spinnerAppLang.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
                 val chosen = AppStrings.SUPPORTED_LANGUAGES.getOrNull(pos)?.code ?: "en"
                 if (chosen != config.appLanguage) {
+                    val prev = config.appLanguage
                     config.appLanguage = chosen
                     lastDashboardSignature = ""
+                    RemoteLogUploader.sendUserActionEvent(
+                        applicationContext,
+                        "LanguageChanged",
+                        mapOf("from" to prev, "to" to chosen)
+                    )
                     refreshStatuses()
                 }
             }
@@ -345,22 +371,29 @@ class MainActivity : AppCompatActivity() {
             config.targetLng = null
             config.currentEta = ""
             config.currentEtaMinutes = 0
+            config.lastMapsCaptureChannel = ""
+            config.lastMapsGeocodeStatus = ""
+            MapsDestinationTracker.resetCache()
+            RemoteLogUploader.sendUserActionEvent(applicationContext, "DestinationCleared")
             refreshStatuses()
             Toast.makeText(this, "Target destination cleared", Toast.LENGTH_SHORT).show()
         }
 
         btnAlertAll.setOnClickListener {
             config.alertFilterMode = "ALL"
+            RemoteLogUploader.sendUserActionEvent(applicationContext, "AlertFilterChanged", mapOf("mode" to "ALL"))
             updateAlertFilterUi()
             refreshStatuses()
         }
         btnAlertGoodOnly.setOnClickListener {
             config.alertFilterMode = "GOOD_ONLY"
+            RemoteLogUploader.sendUserActionEvent(applicationContext, "AlertFilterChanged", mapOf("mode" to "GOOD_ONLY"))
             updateAlertFilterUi()
             refreshStatuses()
         }
         btnAlertGreenOnly.setOnClickListener {
             config.alertFilterMode = "GREEN_ONLY"
+            RemoteLogUploader.sendUserActionEvent(applicationContext, "AlertFilterChanged", mapOf("mode" to "GREEN_ONLY"))
             updateAlertFilterUi()
             refreshStatuses()
         }
@@ -412,7 +445,7 @@ class MainActivity : AppCompatActivity() {
                 billingCfg
             )
             tvPromoFeedback.setTextColor(
-                Color.parseColor(if (result.ok) "#059669" else "#DC2626")
+                ContextCompat.getColor(this, if (result.ok) R.color.verdict_green_text else R.color.verdict_red_text)
             )
             tvPromoFeedback.text = result.message
             Toast.makeText(this, result.message, Toast.LENGTH_LONG).show()
@@ -474,7 +507,7 @@ class MainActivity : AppCompatActivity() {
                 validLicenseKeys = billingCfg.validLicenseKeys
             )
             tvPromoFeedback.setTextColor(
-                Color.parseColor(if (result.ok) "#059669" else "#DC2626")
+                ContextCompat.getColor(this, if (result.ok) R.color.verdict_green_text else R.color.verdict_red_text)
             )
             tvPromoFeedback.text = result.message
             Toast.makeText(this, result.message, Toast.LENGTH_LONG).show()
@@ -516,6 +549,19 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnSave).setOnClickListener {
             saveFields()
+            RemoteLogUploader.sendUserActionEvent(
+                applicationContext,
+                "SettingsSaved",
+                mapOf(
+                    "min_net_per_km" to config.minNetPerKm,
+                    "min_net_per_hour" to config.minNetPerHour,
+                    "fuel_cost_per_km" to config.fuelCostPerKm,
+                    "commission_pct" to config.commissionPercent,
+                    "max_detour_km" to config.maxDetourKm,
+                    "max_extra_target_min" to config.maxExtraTargetMin,
+                    "manual_dest_set" to config.targetDestination.isNotBlank()
+                )
+            )
             refreshStatuses()
             Toast.makeText(this, "Settings saved ✓", Toast.LENGTH_SHORT).show()
         }
@@ -658,11 +704,19 @@ class MainActivity : AppCompatActivity() {
         if (dest.isNotBlank()) {
             config.targetLat = null
             config.targetLng = null
+            config.lastMapsCaptureChannel = "manual"
+            config.lastMapsGeocodeStatus = "pending"
+            config.lastMapsUpdatedMs = System.currentTimeMillis()
             executor.execute {
                 val point = GeoHelper.geocodeAddress(applicationContext, dest)
-                if (point != null && config.targetDestination == dest) {
-                    config.targetLat = point.lat
-                    config.targetLng = point.lng
+                if (config.targetDestination == dest) {
+                    if (point != null) {
+                        config.targetLat = point.lat
+                        config.targetLng = point.lng
+                        config.lastMapsGeocodeStatus = "ok"
+                    } else {
+                        config.lastMapsGeocodeStatus = "failed"
+                    }
                 }
             }
         }
@@ -679,11 +733,11 @@ class MainActivity : AppCompatActivity() {
         val netPerKm = net / sampleKm
         val netPerKmR = (netPerKm * 10.0).roundToInt() / 10.0
         val badge = when {
-            netPerKm >= minKm -> "🟢 ACCEPT"
-            netPerKm >= minKm * 0.72 -> "🟠 MAYBE"
-            else -> "🔴 SKIP"
+            netPerKm >= minKm -> "ACCEPT"
+            netPerKm >= minKm * 0.72 -> "MAYBE"
+            else -> "SKIP"
         }
-        tvProfitCalcPreview.text = "Live check: $cur${sampleGross.toInt()} · 7 km → Net $cur${net.roundToInt()} ($cur$netPerKmR/km) → $badge"
+        tvProfitCalcPreview.text = "Live check: $cur${sampleGross.toInt()} · 7 km → Net $cur${net.roundToInt()} ($cur$netPerKmR/km) · $badge"
     }
 
     private fun setFeedFilter(filter: String) {
@@ -698,10 +752,10 @@ class MainActivity : AppCompatActivity() {
         for ((btn, key) in pills) {
             if (key == filter) {
                 btn.setBackgroundResource(R.drawable.bg_chip_selected)
-                btn.setTextColor(Color.WHITE)
+                btn.setTextColor(ContextCompat.getColor(this, R.color.surface_card))
             } else {
                 btn.setBackgroundResource(R.drawable.bg_chip_unselected)
-                btn.setTextColor(Color.parseColor("#374151"))
+                btn.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
             }
         }
         refreshDashboardUi(force = true)
@@ -731,6 +785,11 @@ class MainActivity : AppCompatActivity() {
         )
 
         val eval = RouteAndProfitCalculator.evaluate(offer, settings, current, pickup)
+        RemoteLogUploader.sendUserActionEvent(
+            applicationContext,
+            "SimulateOfferClicked",
+            mapOf("scenario" to scenario, "verdict" to eval.verdict.name, "overlay_ok" to Settings.canDrawOverlays(this))
+        )
         config.lastDecisionSummary = "${eval.headline}\n${eval.subtitle}"
         tvLastDecision.text = config.lastDecisionSummary
 
@@ -779,17 +838,17 @@ class MainActivity : AppCompatActivity() {
             ok -> {
                 pill.text = "✓ ON"
                 pill.setBackgroundResource(R.drawable.bg_badge_green)
-                pill.setTextColor(Color.parseColor("#166534"))
+                pill.setTextColor(ContextCompat.getColor(this, R.color.verdict_green_text))
             }
             optional -> {
                 pill.text = "OPT"
                 pill.setBackgroundResource(R.drawable.bg_badge_amber)
-                pill.setTextColor(Color.parseColor("#92400E"))
+                pill.setTextColor(ContextCompat.getColor(this, R.color.verdict_amber_text))
             }
             else -> {
                 pill.text = "OFF"
                 pill.setBackgroundResource(R.drawable.bg_badge_red)
-                pill.setTextColor(Color.parseColor("#B91C1C"))
+                pill.setTextColor(ContextCompat.getColor(this, R.color.verdict_red_text))
             }
         }
     }
@@ -816,11 +875,11 @@ class MainActivity : AppCompatActivity() {
         if (config.copilotEnabled) {
             btnHeroToggle.text = AppStrings.heroStatusOn(lang)
             btnHeroToggle.setBackgroundResource(R.drawable.bg_badge_green)
-            btnHeroToggle.setTextColor(Color.parseColor("#166534"))
+            btnHeroToggle.setTextColor(ContextCompat.getColor(this, R.color.verdict_green_text))
         } else {
             btnHeroToggle.text = AppStrings.heroStatusOff(lang)
             btnHeroToggle.setBackgroundResource(R.drawable.bg_badge_amber)
-            btnHeroToggle.setTextColor(Color.parseColor("#92400E"))
+            btnHeroToggle.setTextColor(ContextCompat.getColor(this, R.color.verdict_amber_text))
         }
 
         val grantedCount = listOf(notifOk, a11yOk, overlayOk).count { it }
@@ -856,6 +915,18 @@ class MainActivity : AppCompatActivity() {
 
         val billingCfgNow = activeCfgNow.billing
         val accessNow = BillingManager.getAccessStatus(config, billingCfgNow)
+        val todayStatsNow = RideHistoryStore.computeStats(historyStore.getAll(), RideHistoryStore.startOfTodayMs())
+        RemoteLogUploader.sendAppSessionEvent(
+            context = applicationContext,
+            screen = "MainActivity",
+            permNotif = notifOk,
+            permA11y = a11yOk,
+            permOverlay = overlayOk,
+            permLocation = locOk,
+            subscriptionState = accessNow.state.name,
+            daysRemaining = accessNow.daysRemaining,
+            todayStats = todayStatsNow
+        )
         btnTabDashboard.text = AppStrings.tabDashboard(lang)
         btnTabSettings.text = AppStrings.tabSettings(lang)
         btnTabBilling.text = AppStrings.tabPro(lang)
@@ -884,33 +955,33 @@ class MainActivity : AppCompatActivity() {
 
         if (accessNow.state == SubscriptionState.EXPIRED) {
             cardLiveStatus.setBackgroundResource(R.drawable.bg_card_red_soft)
-            tvLiveStatusTitle.setTextColor(Color.parseColor("#991B1B"))
+            tvLiveStatusTitle.setTextColor(ContextCompat.getColor(this, R.color.verdict_red_text))
             tvLiveStatusTitle.text = AppStrings.accessPaused(lang)
-            tvLiveMapsDest.setTextColor(Color.parseColor("#B91C1C"))
+            tvLiveMapsDest.setTextColor(ContextCompat.getColor(this, R.color.verdict_red_sub))
             tvLiveMapsDest.text = accessNow.label
             tvLiveFilterRule.visibility = View.GONE
             btnFixSetup.visibility = View.GONE
         } else if (!config.copilotEnabled) {
             cardLiveStatus.setBackgroundResource(R.drawable.bg_card_white)
-            tvLiveStatusTitle.setTextColor(Color.parseColor("#455A64"))
+            tvLiveStatusTitle.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
             tvLiveStatusTitle.text = AppStrings.copilotPaused(lang)
-            tvLiveMapsDest.setTextColor(Color.parseColor("#607D8B"))
+            tvLiveMapsDest.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
             tvLiveMapsDest.text = AppStrings.copilotPausedDesc(lang)
             tvLiveFilterRule.visibility = View.GONE
             btnFixSetup.visibility = View.GONE
         } else if (grantedCount < 3) {
             cardLiveStatus.setBackgroundResource(R.drawable.bg_card_amber_soft)
-            tvLiveStatusTitle.setTextColor(Color.parseColor("#92400E"))
+            tvLiveStatusTitle.setTextColor(ContextCompat.getColor(this, R.color.verdict_amber_text))
             tvLiveStatusTitle.text = AppStrings.setupIncomplete(lang, grantedCount)
-            tvLiveMapsDest.setTextColor(Color.parseColor("#B45309"))
+            tvLiveMapsDest.setTextColor(ContextCompat.getColor(this, R.color.verdict_amber_sub))
             tvLiveMapsDest.text = AppStrings.setupIncompleteDesc(lang)
             tvLiveFilterRule.visibility = View.GONE
             btnFixSetup.visibility = View.VISIBLE
         } else {
             cardLiveStatus.setBackgroundResource(R.drawable.bg_card_green_soft)
-            tvLiveStatusTitle.setTextColor(Color.parseColor("#065F46"))
+            tvLiveStatusTitle.setTextColor(ContextCompat.getColor(this, R.color.verdict_green_text))
             tvLiveStatusTitle.text = AppStrings.copilotActive(lang)
-            tvLiveMapsDest.setTextColor(Color.parseColor("#065F46"))
+            tvLiveMapsDest.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
             val hasDest = config.targetDestination.isNotBlank()
             val hasGps = config.targetLat != null && config.targetLng != null
             val etaPart = config.currentEta.takeIf { it.isNotBlank() }?.let { " (ETA $it)" } ?: ""
@@ -919,18 +990,30 @@ class MainActivity : AppCompatActivity() {
                 if (sec < 60L) " · ${sec}s" else " · ${sec / 60L}m"
             } else ""
             tvLiveMapsDest.text = if (hasDest) {
-                val gpsTag = if (hasGps) AppStrings.gpsLocked(lang) else "Geocoding..."
-                "📍 Google Maps: ${config.targetDestination}$etaPart · $gpsTag$agePart"
+                val gpsTag = when {
+                    hasGps -> AppStrings.gpsLocked(lang)
+                    config.lastMapsGeocodeStatus == "failed" -> "GPS not found"
+                    else -> "Geocoding..."
+                }
+                val chTag = when (config.lastMapsCaptureChannel) {
+                    "accessibility_ui" -> " [UI]"
+                    "notification" -> " [Notif]"
+                    else -> ""
+                }
+                "Maps: ${config.targetDestination}$etaPart · $gpsTag$chTag$agePart"
             } else {
                 AppStrings.mapsWaiting(lang)
             }
+            if (!etTargetDest.hasFocus() && etTargetDest.text.toString() != config.targetDestination) {
+                etTargetDest.setText(config.targetDestination)
+            }
             val filterLabel = when (config.alertFilterMode) {
-                "GREEN_ONLY" -> "Green only"
-                "GOOD_ONLY" -> "Green + Orange"
+                "GREEN_ONLY" -> "Accept only"
+                "GOOD_ONLY" -> "Accept + Maybe"
                 else -> "All offers"
             }
             tvLiveFilterRule.visibility = View.VISIBLE
-            tvLiveFilterRule.setTextColor(Color.parseColor("#047857"))
+            tvLiveFilterRule.setTextColor(ContextCompat.getColor(this, R.color.verdict_green_sub))
             tvLiveFilterRule.text = AppStrings.filterPrefix(lang, filterLabel, config.maxDetourKm, config.maxExtraTargetMin)
             btnFixSetup.visibility = View.GONE
         }
@@ -947,19 +1030,17 @@ class MainActivity : AppCompatActivity() {
         sectionSettings.visibility = if (tab == "settings") View.VISIBLE else View.GONE
         sectionBilling.visibility = if (tab == "billing") View.VISIBLE else View.GONE
 
+        val activeColor = ContextCompat.getColor(this, R.color.primary)
+        val inactiveColor = ContextCompat.getColor(this, R.color.text_muted)
         val tabs = listOf(
             btnTabDashboard to (tab == "dashboard"),
             btnTabSettings to (tab == "settings"),
             btnTabBilling to (tab == "billing")
         )
         for ((btn, active) in tabs) {
-            if (active) {
-                btn.setBackgroundResource(R.drawable.bg_pill_active)
-                btn.setTextColor(Color.parseColor("#5956E9"))
-            } else {
-                btn.setBackgroundColor(Color.TRANSPARENT)
-                btn.setTextColor(Color.parseColor("#6B7280"))
-            }
+            val c = if (active) activeColor else inactiveColor
+            btn.setTextColor(c)
+            btn.compoundDrawableTintList = ColorStateList.valueOf(c)
         }
     }
 
@@ -1009,35 +1090,25 @@ class MainActivity : AppCompatActivity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
                 setBackgroundResource(R.drawable.bg_card_white)
-                elevation = 2 * density
-                setPadding((18 * density).toInt(), (22 * density).toInt(), (18 * density).toInt(), (22 * density).toInt())
+                setPadding((18 * density).toInt(), (24 * density).toInt(), (18 * density).toInt(), (24 * density).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 )
             }
-            val iconCircle = TextView(this).apply {
-                text = if (entries.isEmpty()) "🚗" else "🔍"
-                textSize = 26f
-                gravity = Gravity.CENTER
-                setBackgroundResource(R.drawable.bg_circle_indigo)
-                val sz = (56 * density).toInt()
-                layoutParams = LinearLayout.LayoutParams(sz, sz)
-            }
             val emptyTitle = TextView(this).apply {
                 text = if (entries.isEmpty()) AppStrings.emptyTitle(lang) else "No offers match this filter"
                 textSize = 15f
-                setTextColor(Color.parseColor("#18181B"))
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding(0, (10 * density).toInt(), 0, (4 * density).toInt())
+                setPadding(0, 0, 0, (6 * density).toInt())
             }
             val emptySub = TextView(this).apply {
                 text = if (entries.isEmpty()) AppStrings.emptySubtitle(lang) else "Switch back to 'All' to see every tracked offer."
-                textSize = 12f
+                textSize = 12.5f
                 gravity = Gravity.CENTER
-                setTextColor(Color.parseColor("#6B7280"))
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
             }
-            emptyCard.addView(iconCircle)
             emptyCard.addView(emptyTitle)
             emptyCard.addView(emptySub)
             llRideHistoryList.addView(emptyCard)
@@ -1050,28 +1121,27 @@ class MainActivity : AppCompatActivity() {
                 "MAYBE" -> R.drawable.bg_offer_accent_amber
                 else -> R.drawable.bg_offer_accent_red
             }
-            val accentColor = when (entry.verdict) {
-                "ACCEPT" -> Color.parseColor("#065F46")
-                "MAYBE" -> Color.parseColor("#92400E")
-                else -> Color.parseColor("#9F1239")
+            val swatchColor = when (entry.verdict) {
+                "ACCEPT" -> ContextCompat.getColor(this, R.color.verdict_green)
+                "MAYBE" -> ContextCompat.getColor(this, R.color.verdict_amber)
+                else -> ContextCompat.getColor(this, R.color.verdict_red)
             }
-            val badgeBgRes = when (entry.verdict) {
-                "ACCEPT" -> R.drawable.bg_badge_green
-                "MAYBE" -> R.drawable.bg_badge_amber
-                else -> R.drawable.bg_badge_red
+            val accentColor = when (entry.verdict) {
+                "ACCEPT" -> ContextCompat.getColor(this, R.color.verdict_green_text)
+                "MAYBE" -> ContextCompat.getColor(this, R.color.verdict_amber_text)
+                else -> ContextCompat.getColor(this, R.color.verdict_red_text)
             }
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding((16 * density).toInt(), pad, pad, pad)
+                setPadding((14 * density).toInt(), pad, pad, pad)
                 setBackgroundResource(bgRes)
-                elevation = 1.5f * density
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = marginBottom }
+                )
             }
 
-            // HEADER ROW: VERDICT PILL + PLATFORM/TIME + LOG BUTTON
+            // WAYFIND DEPARTURE ROW: 10dp SQUARE SWATCH + VERDICT + PLATFORM/TIME + LOG BUTTON
             val headerRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -1087,27 +1157,26 @@ class MainActivity : AppCompatActivity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            val verdictPill = TextView(this).apply {
-                text = verdictBadge
-                textSize = 10.5f
-                setTextColor(accentColor)
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setBackgroundResource(badgeBgRes)
-                setPadding((8 * density).toInt(), (3 * density).toInt(), (8 * density).toInt(), (3 * density).toInt())
+            val swatchView = View(this).apply {
+                setBackgroundColor(swatchColor)
+                val sz = (10 * density).toInt()
+                layoutParams = LinearLayout.LayoutParams(sz, sz).apply {
+                    marginEnd = (8 * density).toInt()
+                }
             }
             val platformTimeTv = TextView(this).apply {
-                text = "  ${entry.platform} · $timeStr"
+                text = "$verdictBadge  ${entry.platform}  $timeStr"
                 textSize = 12f
-                setTextColor(Color.parseColor("#0F172A"))
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
                 setTypeface(null, android.graphics.Typeface.BOLD)
             }
-            pillRow.addView(verdictPill)
+            pillRow.addView(swatchView)
             pillRow.addView(platformTimeTv)
 
             val netKmR = (entry.netPerKm * 10.0).roundToInt() / 10.0
             val kmR = (entry.totalKm * 10.0).roundToInt() / 10.0
             val moneyTv = TextView(this).apply {
-                text = "Net ${entry.currencySymbol}${entry.netProfit.roundToInt()}  ·  ${entry.currencySymbol}$netKmR/km  ·  $kmR km"
+                text = "Net ${entry.currencySymbol}${entry.netProfit.roundToInt()}   ${entry.currencySymbol}$netKmR/km   $kmR km"
                 textSize = 13.5f
                 fontFeatureSettings = "tnum"
                 setTextColor(accentColor)
@@ -1122,24 +1191,36 @@ class MainActivity : AppCompatActivity() {
                 isAllCaps = false
                 textSize = 11.5f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding((12 * density).toInt(), (6 * density).toInt(), (12 * density).toInt(), (6 * density).toInt())
+                setPadding((12 * density).toInt(), (8 * density).toInt(), (12 * density).toInt(), (8 * density).toInt())
                 minWidth = 0
                 minimumWidth = 0
-                minHeight = (36 * density).toInt()
-                minimumHeight = (36 * density).toInt()
+                minHeight = (44 * density).toInt()
+                minimumHeight = (44 * density).toInt()
                 if (entry.accepted) {
                     setBackgroundResource(R.drawable.bg_chip_selected)
-                    setTextColor(Color.WHITE)
+                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.surface_card))
                 } else {
                     setBackgroundResource(R.drawable.bg_chip_unselected)
-                    setTextColor(Color.parseColor("#0F172A"))
+                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
                 }
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { marginStart = (8 * density).toInt() }
                 setOnClickListener {
+                    it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     historyStore.toggleAccepted(entry.id)
+                    RemoteLogUploader.sendUserActionEvent(
+                        applicationContext,
+                        "RideLoggedFromDashboard",
+                        mapOf(
+                            "entry_id" to entry.id,
+                            "accepted" to !entry.accepted,
+                            "verdict" to entry.verdict,
+                            "platform" to entry.platform,
+                            "net_profit" to entry.netProfit
+                        )
+                    )
                     refreshDashboardUi(force = true)
                 }
             }
@@ -1170,10 +1251,10 @@ class MainActivity : AppCompatActivity() {
             }
             val detailTv = TextView(this).apply {
                 text = footerParts.joinToString("\n")
-                textSize = 11.5f
-                setLineSpacing(2f * density, 1f)
-                setTextColor(Color.parseColor("#475569"))
-                setPadding(0, (6 * density).toInt(), 0, 0)
+                textSize = 12f
+                setLineSpacing(2.5f * density, 1f)
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
+                setPadding(0, (8 * density).toInt(), 0, 0)
             }
 
             card.addView(headerRow)
@@ -1218,16 +1299,16 @@ class MainActivity : AppCompatActivity() {
         for ((btn, key) in items) {
             if (key == mode) {
                 btn.setBackgroundResource(R.drawable.bg_pill_active)
-                btn.setTextColor(Color.parseColor("#5956E9"))
+                btn.setTextColor(ContextCompat.getColor(this, R.color.surface_card))
             } else {
                 btn.setBackgroundColor(Color.TRANSPARENT)
-                btn.setTextColor(Color.parseColor("#6B7280"))
+                btn.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
             }
         }
         tvAlertFilterDesc.text = when (mode) {
-            "GREEN_ONLY" -> "Quiet mode: only banner & chime for 🟢 ACCEPT rides."
-            "GOOD_ONLY" -> "Hides bad rides: banner & chime for 🟢 ACCEPT and 🟠 MAYBE."
-            else -> "Shows banner & plays chime for every ride offer (🟢 / 🟠 / 🔴)."
+            "GREEN_ONLY" -> "Quiet mode: only HUD & chime for ACCEPT rides."
+            "GOOD_ONLY" -> "Hides bad rides: HUD & chime for ACCEPT and MAYBE."
+            else -> "Shows HUD & plays chime for every ride offer (Accept / Maybe / Skip)."
         }
     }
 

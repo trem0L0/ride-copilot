@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Dialog
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import androidx.core.content.ContextCompat
 import android.view.Gravity
 import android.view.ViewGroup
 import android.view.Window
@@ -48,26 +49,29 @@ object BannerPreviewDialog {
             DecisionVerdict.MAYBE -> R.drawable.bg_overlay_orange
             DecisionVerdict.DECLINE -> R.drawable.bg_overlay_red
         }
-        val actionColor = when (eval.verdict) {
-            DecisionVerdict.ACCEPT -> Color.parseColor("#065F46")
-            DecisionVerdict.MAYBE -> Color.parseColor("#92400E")
-            DecisionVerdict.DECLINE -> Color.parseColor("#9F1239")
+        val signalColor = when (eval.verdict) {
+            DecisionVerdict.ACCEPT -> ContextCompat.getColor(activity, R.color.verdict_green)
+            DecisionVerdict.MAYBE -> ContextCompat.getColor(activity, R.color.verdict_amber)
+            DecisionVerdict.DECLINE -> ContextCompat.getColor(activity, R.color.verdict_red)
         }
 
         container.setBackgroundResource(bgRes)
-        cardWrapper.findViewById<TextView>(R.id.tvOverlayHeadline).text = eval.headline
+        cardWrapper.findViewById<TextView>(R.id.tvOverlayHeadline).apply {
+            text = eval.headline
+            setTextColor(ContextCompat.getColor(activity, R.color.plate_figure))
+        }
 
         val netPerKmR = (eval.netPerKm * 10.0).roundToInt() / 10.0
         val totalKmR = (eval.totalKm * 10.0).roundToInt() / 10.0
         cardWrapper.findViewById<TextView>(R.id.tvOverlayMetricNet).text = "$currencySymbol${eval.netProfit.roundToInt()}"
         cardWrapper.findViewById<TextView>(R.id.tvOverlayMetricPerKm).text = "$currencySymbol$netPerKmR"
-        cardWrapper.findViewById<TextView>(R.id.tvOverlayMetricThirdLabel).text = "DISTANCE"
+        cardWrapper.findViewById<TextView>(R.id.tvOverlayMetricThirdLabel).text = "Distance"
         cardWrapper.findViewById<TextView>(R.id.tvOverlayMetricThird).text = "$totalKmR km"
         cardWrapper.findViewById<TextView>(R.id.tvOverlaySubtitle).text =
             eval.subtitle.substringAfter("\n", eval.subtitle)
 
         cardWrapper.findViewById<Button>(R.id.btnLogOverlayRide).apply {
-            setTextColor(actionColor)
+            setTextColor(ContextCompat.getColor(activity, R.color.on_primary))
             setOnClickListener {
                 onLogClick?.invoke()
                 dialog.dismiss()
@@ -76,12 +80,15 @@ object BannerPreviewDialog {
         cardWrapper.findViewById<ImageButton>(R.id.btnCloseOverlay).setOnClickListener {
             dialog.dismiss()
         }
-        cardWrapper.findViewById<ProgressBar>(R.id.progressOverlayCountdown).progress = 720
+        cardWrapper.findViewById<ProgressBar>(R.id.progressOverlayCountdown).apply {
+            progress = 720
+            progressTintList = android.content.res.ColorStateList.valueOf(signalColor)
+        }
         root.addView(cardWrapper)
 
         val note = TextView(activity).apply {
             text = noteText
-            setTextColor(Color.WHITE)
+            setTextColor(ContextCompat.getColor(activity, R.color.text_primary))
             textSize = 12.5f
             gravity = Gravity.CENTER
             setLineSpacing(2f * density, 1f)

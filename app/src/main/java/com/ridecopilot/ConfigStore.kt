@@ -125,6 +125,23 @@ class ConfigStore(context: Context) {
         get() = prefs.getLong(KEY_LAST_MAPS_UPDATED_MS, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_MAPS_UPDATED_MS, value).apply()
 
+    var lastMapsCaptureChannel: String
+        get() = prefs.getString(KEY_LAST_MAPS_CHANNEL, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_LAST_MAPS_CHANNEL, value).apply()
+
+    var lastMapsGeocodeStatus: String
+        get() = prefs.getString(KEY_LAST_MAPS_GEOCODE_STATUS, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_LAST_MAPS_GEOCODE_STATUS, value).apply()
+
+    val installId: String
+        get() {
+            val saved = prefs.getString(KEY_INSTALL_ID, "") ?: ""
+            if (saved.isNotBlank()) return saved
+            val fresh = java.util.UUID.randomUUID().toString()
+            prefs.edit().putString(KEY_INSTALL_ID, fresh).apply()
+            return fresh
+        }
+
     var dismissedAnnouncementId: String
         get() = prefs.getString(KEY_DISMISSED_ANNOUNCEMENT_ID, "") ?: ""
         set(value) = prefs.edit().putString(KEY_DISMISSED_ANNOUNCEMENT_ID, value.trim()).apply()
@@ -249,6 +266,9 @@ class ConfigStore(context: Context) {
         private const val KEY_MAX_EXTRA_TARGET_MIN = "max_extra_target_min"
         private const val KEY_CURRENT_ETA_MIN = "current_eta_min"
         private const val KEY_LAST_MAPS_UPDATED_MS = "last_maps_updated_ms"
+        private const val KEY_LAST_MAPS_CHANNEL = "last_maps_channel"
+        private const val KEY_LAST_MAPS_GEOCODE_STATUS = "last_maps_geocode_status"
+        private const val KEY_INSTALL_ID = "install_id"
         private const val KEY_DISMISSED_ANNOUNCEMENT_ID = "dismissed_announcement_id"
         private const val KEY_LAST_NOTIFIED_ANN_SIG = "last_notified_ann_sig"
         private const val KEY_APP_LANGUAGE = "app_language"
@@ -266,7 +286,7 @@ class ConfigStore(context: Context) {
         private const val KEY_VEHICLE_FUEL = "vehicle_fuel"
         private const val KEY_VEHICLE_MODEL_ID = "vehicle_model_id"
         private const val KEY_VEHICLE_MODEL_NAME = "vehicle_model_name"
-        private const val MAX_DEBUG_ENTRIES = 10
+        private const val MAX_DEBUG_ENTRIES = 30
         private val TIME_FMT = DateTimeFormatter.ofPattern("HH:mm:ss")
     }
 }

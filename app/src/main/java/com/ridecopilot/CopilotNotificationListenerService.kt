@@ -3,17 +3,48 @@ package com.ridecopilot
 import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import java.util.concurrent.Executors
+import android.util.Log
 
 class CopilotNotificationListenerService : NotificationListenerService() {
 
     private lateinit var config: ConfigStore
-    private val executor = Executors.newSingleThreadExecutor()
-    private var lastGeocodedDest: String? = null
 
     override fun onCreate() {
         super.onCreate()
         config = ConfigStore(applicationContext)
+    }
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        Log.d(TAG, "NotificationListenerService connected")
+        config.appendDebugCapture(
+            "Service",
+            packageName,
+            listOf("NotificationListener connected")
+        )
+        val active = runCatching { activeNotifications?.toList().orEmpty() }.getOrDefault(emptyList())
+        val mapsCount = active.count { it.packageName == ParserConfig.GOOGLE_MAPS_PACKAGE }
+        RemoteLogUploader.sendServiceHealthEvent(
+            context = applicationContext,
+            serviceName = "NotificationListener",
+            eventType = "Connected",
+            details = mapOf(
+                "active_notif_count" to active.size,
+                "active_maps_notif_count" to mapsCount
+            )
+        )
+        active.filter { it.packageName == ParserConfig.GOOGLE_MAPS_PACKAGE }
+            .forEach { handleGoogleMaps(it) }
+    }
+
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        Log.w(TAG, "NotificationListenerService disconnected")
+        RemoteLogUploader.sendServiceHealthEvent(
+            context = applicationContext,
+            serviceName = "NotificationListener",
+            eventType = "Disconnected"
+        )
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
@@ -32,58 +63,34 @@ class CopilotNotificationListenerService : NotificationListenerService() {
     }
 
     private fun handleGoogleMaps(sbn: StatusBarNotification) {
-        val extras = sbn.notification.extras
+        val notif = sbn.notification
+        val extras = notif.extras
+        val textLines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            ?.mapNotNull { it?.toString()?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            ?: emptyList()
+
         val raw = RawMapsNotification(
             title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
             text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
             subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString(),
             bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString(),
             infoText = extras.getCharSequence(Notification.EXTRA_INFO_TEXT)?.toString(),
-            isOngoing = sbn.isOngoing
+            isOngoing = sbn.isOngoing,
+            summaryText = extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)?.toString(),
+            titleBig = extras.getCharSequence(Notification.EXTRA_TITLE_BIG)?.toString(),
+            textLines = textLines,
+            tickerText = notif.tickerText?.toString(),
+            channelId = notif.channelId,
+            category = notif.category
         )
 
         val parsed = MapsNotificationParser.parse(raw)
-        if (parsed == null) {
-            if (raw.isOngoing && (!raw.title.isNullOrBlank() || !raw.text.isNullOrBlank())) {
-                RemoteLogUploader.sendMapsNavEvent(applicationContext, raw, null, false, null)
-            }
-            return
-        }
-        config.lastMapsUpdatedMs = System.currentTimeMillis()
-        parsed.eta?.let { etaStr ->
-            config.currentEta = etaStr
-        }
-        if (parsed.etaMinutes != null && parsed.etaMinutes > 0) {
-            config.currentEtaMinutes = parsed.etaMinutes
-        } else {
-            parsed.eta?.let { etaStr ->
-                val minMatch = Regex("""(\d+)\s*(?:min|m)\b""", RegexOption.IGNORE_CASE).find(etaStr)
-                val hrMatch = Regex("""(\d+)\s*(?:h|hr|hour)""", RegexOption.IGNORE_CASE).find(etaStr)
-                val mins = (hrMatch?.groupValues?.get(1)?.toIntOrNull() ?: 0) * 60 +
-                    (minMatch?.groupValues?.get(1)?.toIntOrNull() ?: 0)
-                if (mins > 0) config.currentEtaMinutes = mins
-            }
-        }
-
-        val dest = parsed.destination
-        if (dest.isNullOrBlank()) {
-            RemoteLogUploader.sendMapsNavEvent(applicationContext, raw, parsed, false, null)
-            return
-        }
-        if (dest != lastGeocodedDest) {
-            lastGeocodedDest = dest
-            config.targetDestination = dest
-            config.targetLat = null
-            config.targetLng = null
-            executor.execute {
-                val point = GeoHelper.geocodeAddress(applicationContext, dest)
-                if (point != null && config.targetDestination == dest) {
-                    config.targetLat = point.lat
-                    config.targetLng = point.lng
-                }
-                RemoteLogUploader.sendMapsNavEvent(applicationContext, raw, parsed, point != null, point)
-            }
-        }
+        MapsDestinationTracker.onNavigationCaptured(
+            context = applicationContext,
+            channel = "notification",
+            parsed = parsed,
+            rawNotif = raw
+        )
     }
 
     private fun handleDriverNotification(sbn: StatusBarNotification, pkg: String) {
@@ -110,5 +117,9 @@ class CopilotNotificationListenerService : NotificationListenerService() {
         if (lines.isNotEmpty()) {
             OfferDispatcher.processLines(applicationContext, "Notif", pkg, lines)
         }
+    }
+
+    companion object {
+        private const val TAG = "RideCopilotNotif"
     }
 }

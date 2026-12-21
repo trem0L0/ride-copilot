@@ -404,4 +404,45 @@ class RideOfferAndCalculatorTest {
         )
         assertEquals(DecisionVerdict.ACCEPT, eval.verdict)
     }
+
+    @Test
+    fun parsesMapsNotificationsByCategoryAndMapsUiDirectionsAndNavigation() {
+        val navCategoryRaw = RawMapsNotification(
+            title = "Head south on MG Road",
+            text = "14 min (4.8 km) · 16:20 ETA",
+            subText = null,
+            bigText = null,
+            infoText = null,
+            isOngoing = false,
+            textLines = listOf("Heading to Indiranagar Metro Station"),
+            channelId = "1_foreground_1",
+            category = "navigation"
+        )
+        val parsedNotif = MapsNotificationParser.parse(navCategoryRaw)
+        assertNotNull(parsedNotif)
+        assertEquals("Indiranagar Metro Station", parsedNotif!!.destination)
+        assertEquals(14, parsedNotif.etaMinutes)
+
+        val enDirectionsNodes = listOf(
+            MapsUiNode("com.google.android.apps.maps:id/directions_endpoint_textbox", "Your location", "Start location Your location"),
+            MapsUiNode("com.google.android.apps.maps:id/directions_endpoint_textbox", "Kempegowda International Airport", "Destination Kempegowda International Airport"),
+            MapsUiNode(null, "48 min (34 km)", null),
+            MapsUiNode(null, "Start", "Start navigation")
+        )
+        val parsedEnUi = MapsUiParser.parse(enDirectionsNodes)
+        assertNotNull(parsedEnUi)
+        assertEquals("Kempegowda International Airport", parsedEnUi!!.destination)
+        assertEquals(48, parsedEnUi.etaMinutes)
+
+        val frDirectionsNodes = listOf(
+            MapsUiNode(null, "Votre position", null),
+            MapsUiNode(null, "Tour Eiffel, Paris", null),
+            MapsUiNode(null, "22 min (7,1 km)", null),
+            MapsUiNode(null, "Démarrer", null)
+        )
+        val parsedFrUi = MapsUiParser.parse(frDirectionsNodes)
+        assertNotNull(parsedFrUi)
+        assertEquals("Tour Eiffel, Paris", parsedFrUi!!.destination)
+        assertEquals(22, parsedFrUi.etaMinutes)
+    }
 }

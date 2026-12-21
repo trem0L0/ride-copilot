@@ -20,6 +20,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 
 class OnboardingActivity : AppCompatActivity() {
 
@@ -72,6 +73,11 @@ class OnboardingActivity : AppCompatActivity() {
     private var currentModels: List<VehicleModelPreset> = emptyList()
     private var selectedPreset: VehicleModelPreset = VehicleCatalog.allModels.first()
     private var isEditMode = false
+    private var onboardingStartMs: Long = 0L
+    private var lastPermNotif = false
+    private var lastPermA11y = false
+    private var lastPermOverlay = false
+    private var permsInitialized = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -80,6 +86,13 @@ class OnboardingActivity : AppCompatActivity() {
         config = ConfigStore(applicationContext)
         isEditMode = intent.getBooleanExtra(EXTRA_EDIT_MODE, false)
         currentStep = intent.getIntExtra(EXTRA_START_STEP, 1).coerceIn(1, 4)
+        onboardingStartMs = System.currentTimeMillis()
+        RemoteLogUploader.sendOnboardingEvent(
+            applicationContext,
+            eventType = "OnboardingOpened",
+            step = currentStep,
+            details = mapOf("is_edit_mode" to isEditMode)
+        )
 
         progressSteps = findViewById(R.id.progressOnboardSteps)
         tvStepCounter = findViewById(R.id.tvOnboardStepCounter)
@@ -152,12 +165,15 @@ class OnboardingActivity : AppCompatActivity() {
         }
 
         btnPermNotif.setOnClickListener {
+            RemoteLogUploader.sendOnboardingEvent(applicationContext, "PermissionClicked", currentStep, mapOf("permission" to "notification_listener"))
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
         btnPermA11y.setOnClickListener {
+            RemoteLogUploader.sendOnboardingEvent(applicationContext, "PermissionClicked", currentStep, mapOf("permission" to "accessibility"))
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
         btnPermOverlay.setOnClickListener {
+            RemoteLogUploader.sendOnboardingEvent(applicationContext, "PermissionClicked", currentStep, mapOf("permission" to "overlay"))
             val intent = Intent(
                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                 Uri.parse("package:$packageName")
@@ -176,6 +192,12 @@ class OnboardingActivity : AppCompatActivity() {
         }
 
         findViewById<Button>(R.id.btnTryDemoBanner).setOnClickListener {
+            RemoteLogUploader.sendOnboardingEvent(
+                applicationContext,
+                "DemoBannerTried",
+                currentStep,
+                mapOf("overlay_ok" to Settings.canDrawOverlays(this))
+            )
             val demoOffer = ParsedRideOffer(
                 platform = "Uber",
                 fareAmount = 45.04,
@@ -219,8 +241,8 @@ class OnboardingActivity : AppCompatActivity() {
 
         val spinnerOnbLang = findViewById<Spinner>(R.id.spinnerOnbLanguage)
         val langLabels = AppStrings.SUPPORTED_LANGUAGES.map { it.label }
-        val langAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, langLabels)
-        langAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        val langAdapter = ArrayAdapter(this, R.layout.item_spinner_cockpit, langLabels)
+        langAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown_cockpit)
         spinnerOnbLang.adapter = langAdapter
         spinnerOnbLang.setSelection(AppStrings.indexOfLang(config.appLanguage), false)
         spinnerOnbLang.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -289,6 +311,7 @@ class OnboardingActivity : AppCompatActivity() {
                 if (config.testerAlias == "rapido_test_1" || config.testerAlias.isBlank()) {
                     config.testerAlias = firstName.lowercase().replace(Regex("[^a-z0-9_]"), "_")
                 }
+                RemoteLogUploader.sendOnboardingEvent(applicationContext, "StepCompleted", 1)
                 currentStep = 2
                 renderStep()
             }
@@ -302,6 +325,12 @@ class OnboardingActivity : AppCompatActivity() {
                     applicationContext,
                     if (isEditMode) "ProfileUpdated" else "DriverSignup"
                 )
+                RemoteLogUploader.sendOnboardingEvent(
+                    applicationContext,
+                    "StepCompleted",
+                    2,
+                    mapOf("vehicle_model" to config.vehicleModelName, "is_edit_mode" to isEditMode)
+                )
                 if (isEditMode) {
                     Toast.makeText(this, "${config.vehicleModelName} stats applied!", Toast.LENGTH_SHORT).show()
                     finish()
@@ -311,6 +340,20 @@ class OnboardingActivity : AppCompatActivity() {
                 renderStep()
             }
             3 -> {
+                val notifOk = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
+                val a11yOk = isAccessibilityEnabled()
+                val overlayOk = Settings.canDrawOverlays(this)
+                RemoteLogUploader.sendOnboardingEvent(
+                    applicationContext,
+                    "StepCompleted",
+                    3,
+                    mapOf(
+                        "perm_notif" to notifOk,
+                        "perm_a11y" to a11yOk,
+                        "perm_overlay" to overlayOk,
+                        "granted_count" to listOf(notifOk, a11yOk, overlayOk).count { it }
+                    )
+                )
                 if (isEditMode) {
                     finish()
                     return
@@ -320,6 +363,13 @@ class OnboardingActivity : AppCompatActivity() {
             }
             4 -> {
                 config.onboardingCompleted = true
+                val elapsedSec = ((System.currentTimeMillis() - onboardingStartMs) / 1000L).coerceAtLeast(0L)
+                RemoteLogUploader.sendOnboardingEvent(
+                    applicationContext,
+                    "OnboardingCompleted",
+                    4,
+                    mapOf("duration_sec" to elapsedSec)
+                )
                 Toast.makeText(
                     this,
                     "You're all set, ${config.driverFirstName}! Open Uber or Rapido to start.",
@@ -335,7 +385,7 @@ class OnboardingActivity : AppCompatActivity() {
         val totalSteps = if (isEditMode && currentStep <= 2) 2 else 4
         progressSteps.max = totalSteps
         progressSteps.progress = currentStep.coerceAtMost(totalSteps)
-        tvStepCounter.text = "STEP $currentStep OF $totalSteps"
+        tvStepCounter.text = "Step $currentStep of $totalSteps"
 
         step1Container.visibility = if (currentStep == 1) View.VISIBLE else View.GONE
         step2Container.visibility = if (currentStep == 2) View.VISIBLE else View.GONE
@@ -355,6 +405,21 @@ class OnboardingActivity : AppCompatActivity() {
         val notifOk = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
         val a11yOk = isAccessibilityEnabled()
         val overlayOk = Settings.canDrawOverlays(this)
+        if (permsInitialized) {
+            if (notifOk != lastPermNotif) {
+                RemoteLogUploader.sendOnboardingEvent(applicationContext, "PermissionChanged", currentStep, mapOf("permission" to "notification_listener", "granted" to notifOk))
+            }
+            if (a11yOk != lastPermA11y) {
+                RemoteLogUploader.sendOnboardingEvent(applicationContext, "PermissionChanged", currentStep, mapOf("permission" to "accessibility", "granted" to a11yOk))
+            }
+            if (overlayOk != lastPermOverlay) {
+                RemoteLogUploader.sendOnboardingEvent(applicationContext, "PermissionChanged", currentStep, mapOf("permission" to "overlay", "granted" to overlayOk))
+            }
+        }
+        lastPermNotif = notifOk
+        lastPermA11y = a11yOk
+        lastPermOverlay = overlayOk
+        permsInitialized = true
         val count = listOf(notifOk, a11yOk, overlayOk).count { it }
 
         tvPermProgressSummary.text = if (count == 3) {
@@ -372,13 +437,13 @@ class OnboardingActivity : AppCompatActivity() {
         if (enabled) {
             badge.text = "✓ ENABLED"
             badge.setBackgroundResource(R.drawable.bg_badge_green)
-            badge.setTextColor(Color.parseColor("#166534"))
+            badge.setTextColor(ContextCompat.getColor(this, R.color.verdict_green_text))
             button.text = "Enabled ✓"
-            button.alpha = 0.72f
+            button.alpha = 0.65f
         } else {
             badge.text = "REQUIRED"
             badge.setBackgroundResource(R.drawable.bg_badge_red)
-            badge.setTextColor(Color.parseColor("#B91C1C"))
+            badge.setTextColor(ContextCompat.getColor(this, R.color.verdict_red_text))
             button.text = "Enable Now"
             button.alpha = 1.0f
         }
@@ -405,10 +470,10 @@ class OnboardingActivity : AppCompatActivity() {
     private fun styleChip(btn: Button, selected: Boolean) {
         if (selected) {
             btn.setBackgroundResource(R.drawable.bg_chip_selected)
-            btn.setTextColor(Color.WHITE)
+            btn.setTextColor(ContextCompat.getColor(this, R.color.surface_card))
         } else {
             btn.setBackgroundResource(R.drawable.bg_chip_unselected)
-            btn.setTextColor(Color.parseColor("#374151"))
+            btn.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
         }
     }
 
@@ -430,8 +495,8 @@ class OnboardingActivity : AppCompatActivity() {
 
         currentModels = VehicleCatalog.modelsFor(selectedCategory, selectedFuel)
         val labels = currentModels.map { it.displayLabel() }
-        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, labels)
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        val adapter = ArrayAdapter(this, R.layout.item_spinner_cockpit, labels)
+        adapter.setDropDownViewResource(R.layout.item_spinner_dropdown_cockpit)
         spinnerModel.adapter = adapter
 
         val targetIndex = if (preserveSavedModel && config.vehicleModelId.isNotBlank()) {
@@ -451,7 +516,7 @@ class OnboardingActivity : AppCompatActivity() {
     private fun updatePreview() {
         val cur = config.currencySymbol
         val p = selectedPreset
-        val energyLabel = if (p.fuelType == FuelType.ELECTRIC) "CHARGING / KM" else "FUEL / KM"
+        val energyLabel = if (p.fuelType == FuelType.ELECTRIC) "Charging / km" else "Fuel / km"
         tvPresetPreviewTitle.text = "Auto-tuned for ${p.name} (${p.fuelType.label})"
         tvPresetFuelLabel.text = energyLabel
         tvPresetFuelVal.text = "$cur${p.fuelCostPerKm}"
