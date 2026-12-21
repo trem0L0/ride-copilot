@@ -188,6 +188,7 @@ class UpdateActivity : AppCompatActivity() {
 
     companion object {
         fun open(context: Context) {
+            if (!BuildConfig.ALLOW_SELF_UPDATE) return
             val intent = Intent(context, UpdateActivity::class.java).apply {
                 if (context !is android.app.Activity) {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

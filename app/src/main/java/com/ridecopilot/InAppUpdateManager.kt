@@ -71,7 +71,7 @@ object InAppUpdateManager {
     private var pendingInstallVersionName: String? = null
 
     fun isUpdateAvailable(update: AppUpdateConfig): Boolean =
-        update.isUpdateAvailable(BuildConfig.VERSION_CODE)
+        BuildConfig.ALLOW_SELF_UPDATE && update.isUpdateAvailable(BuildConfig.VERSION_CODE)
 
     fun notifyIfUpdateAvailable(context: Context, update: AppUpdateConfig) {
         val appCtx = context.applicationContext
@@ -247,13 +247,17 @@ object InAppUpdateManager {
         onProgress: (percent: Int, statusLabel: String) -> Unit,
         onFinished: (ok: Boolean, errorMsg: String?) -> Unit
     ) {
+        if (!BuildConfig.ALLOW_SELF_UPDATE) {
+            onFinished(false, "In-app APK updates are disabled in this distribution")
+            return
+        }
         if (isDownloading) return
         if (activity.isFinishing || activity.isDestroyed) return
 
         val appCtx = activity.applicationContext
         val url = update.apkUrl.trim()
-        if (!url.startsWith("https://") && !url.startsWith("http://")) {
-            onFinished(false, "Invalid APK update URL")
+        if (!url.startsWith("https://")) {
+            onFinished(false, "HTTPS is required for APK updates")
             return
         }
 
@@ -319,12 +323,15 @@ object InAppUpdateManager {
                         throw IllegalStateException("Downloaded file too small (${targetFile.length()} bytes)")
                     }
 
-                    if (update.sha256.isNotBlank()) {
-                        val actualHash = computeSha256(targetFile)
-                        if (!actualHash.equals(update.sha256.trim(), ignoreCase = true)) {
-                            targetFile.delete()
-                            throw SecurityException("APK SHA-256 mismatch")
-                        }
+                    val expectedSha = update.sha256.trim()
+                    if (!expectedSha.matches(Regex("^[0-9a-fA-F]{64}$"))) {
+                        targetFile.delete()
+                        throw SecurityException("Missing or invalid APK SHA-256 checksum")
+                    }
+                    val actualHash = computeSha256(targetFile)
+                    if (!actualHash.equals(expectedSha, ignoreCase = true)) {
+                        targetFile.delete()
+                        throw SecurityException("APK SHA-256 mismatch")
                     }
                 }
 

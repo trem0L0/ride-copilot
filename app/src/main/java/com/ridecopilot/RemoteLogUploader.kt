@@ -126,8 +126,8 @@ object RemoteLogUploader {
                     put("pickup_km", parsedOffer.pickupKm)
                     put("trip_km", parsedOffer.tripKm)
                     put("duration_min", parsedOffer.durationMin ?: JSONObject.NULL)
-                    put("pickup_location", parsedOffer.pickupLocation ?: JSONObject.NULL)
-                    put("drop_location", parsedOffer.dropLocation ?: JSONObject.NULL)
+                    put("has_pickup_location", !parsedOffer.pickupLocation.isNullOrBlank())
+                    put("has_drop_location", !parsedOffer.dropLocation.isNullOrBlank())
                 })
             } else {
                 put("parsed_offer", JSONObject.NULL)
@@ -137,7 +137,7 @@ object RemoteLogUploader {
                 put("extracted_distances_km", JSONArray(diagnosis?.extractedDistancesKm ?: emptyList<Double>()))
             }
             put("line_count", lines.size)
-            put("lines", JSONArray(lines.take(35)))
+            put("lines", JSONArray(lines.take(35).map { redactPii(it) }))
         }
 
         dispatchPayload(appCtx, store, remoteCfg, webhookUrl, payload) { _, _ -> }
@@ -222,27 +222,14 @@ object RemoteLogUploader {
             )
             put("capture_channel", captureChannel)
             put("maps_parsed_ok", parsed != null)
-            put("maps_destination", parsed?.destination ?: JSONObject.NULL)
-            put("maps_eta", parsed?.eta ?: JSONObject.NULL)
+            put("has_maps_destination", !parsed?.destination.isNullOrBlank())
             put("maps_eta_min", parsed?.etaMinutes ?: JSONObject.NULL)
             put("maps_geocode_ok", geocodeOk)
-            put("maps_lat", point?.lat ?: JSONObject.NULL)
-            put("maps_lng", point?.lng ?: JSONObject.NULL)
+            put("has_maps_coords", point != null)
             put("is_ongoing", raw?.isOngoing ?: JSONObject.NULL)
             put("notif_channel_id", raw?.channelId ?: JSONObject.NULL)
             put("notif_category", raw?.category ?: JSONObject.NULL)
-            put("raw_title", raw?.title ?: JSONObject.NULL)
-            put("raw_text", raw?.text ?: JSONObject.NULL)
-            put("raw_subtext", raw?.subText ?: JSONObject.NULL)
-            put("raw_bigtext", raw?.bigText ?: JSONObject.NULL)
-            put("raw_infotext", raw?.infoText ?: JSONObject.NULL)
-            put("raw_summarytext", raw?.summaryText ?: JSONObject.NULL)
-            if (raw != null && raw.textLines.isNotEmpty()) {
-                put("raw_text_lines", JSONArray(raw.textLines.take(12)))
-            }
-            if (rawUiLines.isNotEmpty()) {
-                put("raw_ui_lines", JSONArray(rawUiLines.take(20)))
-            }
+            put("raw_ui_line_count", rawUiLines.size)
         }
         dispatchPayload(appCtx, store, remoteCfg, webhookUrl, payload) { _, _ -> }
     }
@@ -288,20 +275,14 @@ object RemoteLogUploader {
             put("trip_km", offer.tripKm)
             put("total_km", eval.totalKm)
             put("duration_min", offer.durationMin ?: JSONObject.NULL)
-            put("pickup_location", offer.pickupLocation ?: JSONObject.NULL)
-            put("drop_location", offer.dropLocation ?: JSONObject.NULL)
-            put("maps_destination", mapsDestination.ifBlank { JSONObject.NULL })
+            put("has_pickup_location", !offer.pickupLocation.isNullOrBlank())
+            put("has_drop_location", !offer.dropLocation.isNullOrBlank())
+            put("has_maps_destination", mapsDestination.isNotBlank())
             put("maps_capture_channel", mapsCaptureChannel.ifBlank { JSONObject.NULL })
             put("maps_age_sec", mapsAgeSec ?: JSONObject.NULL)
             put("maps_geocoded", targetPoint != null)
-            put("target_lat", targetPoint?.lat ?: JSONObject.NULL)
-            put("target_lng", targetPoint?.lng ?: JSONObject.NULL)
             put("has_current_gps", currentPoint != null)
-            put("current_lat", currentPoint?.lat ?: JSONObject.NULL)
-            put("current_lng", currentPoint?.lng ?: JSONObject.NULL)
             put("pickup_geocoded", pickupPoint != null)
-            put("pickup_lat", pickupPoint?.lat ?: JSONObject.NULL)
-            put("pickup_lng", pickupPoint?.lng ?: JSONObject.NULL)
             put("dest_to_pickup_km", eval.detourKm ?: JSONObject.NULL)
             put("stage1_verdict", stage1Verdict.name)
             put("verdict", eval.verdict.name)
@@ -391,7 +372,7 @@ object RemoteLogUploader {
             put("subscription_state", subscriptionState)
             put("days_remaining", daysRemaining)
             put("applied_promo", store.appliedPromoCode.ifBlank { JSONObject.NULL })
-            put("maps_destination", store.targetDestination.ifBlank { JSONObject.NULL })
+            put("has_maps_destination", store.targetDestination.isNotBlank())
             put("maps_capture_channel", store.lastMapsCaptureChannel.ifBlank { JSONObject.NULL })
             put("maps_geocode_status", store.lastMapsGeocodeStatus.ifBlank { JSONObject.NULL })
             put("maps_has_gps", store.targetLat != null && store.targetLng != null)
@@ -631,13 +612,11 @@ object RemoteLogUploader {
             put("feedback_message", message)
             put("included_logs", includeLogs)
             if (includeLogs) {
-                val recentHistory = RideHistoryStore(appCtx).getAll().take(10).map { it.toJson() }
-                put("last_decision_summary", store.lastDecisionSummary)
-                put("maps_destination", store.targetDestination.ifBlank { JSONObject.NULL })
+                put("last_decision_summary", redactPii(store.lastDecisionSummary))
+                put("has_maps_destination", store.targetDestination.isNotBlank())
                 put("maps_geocode_status", store.lastMapsGeocodeStatus.ifBlank { JSONObject.NULL })
                 put("active_settings", JSONObject(store.settingsSnapshotMap()))
-                put("recent_offers", JSONArray(recentHistory))
-                put("local_debug_logs", store.debugLogs.take(10_000))
+                put("local_debug_logs", redactPii(store.debugLogs.take(10_000)))
             }
         }
         dispatchPayload(appCtx, store, remoteCfg, webhookUrl, payload, onDone)
@@ -653,20 +632,17 @@ object RemoteLogUploader {
             return
         }
 
-        val recentHistory = RideHistoryStore(appCtx).getAll().take(15).map { it.toJson() }
         val payload = JSONObject().apply {
             putCommonFields(this, appCtx, store, source = "Diagnostics", eventType = "FullDiagnosticsReport")
             put("trigger", trigger)
             put("pending_queue_before", pendingQueueCount(appCtx))
             put("total_logs_sent", store.totalLogsSentCount)
-            put("last_decision_summary", store.lastDecisionSummary)
-            put("maps_destination", store.targetDestination.ifBlank { JSONObject.NULL })
-            put("maps_lat", store.targetLat ?: JSONObject.NULL)
-            put("maps_lng", store.targetLng ?: JSONObject.NULL)
+            put("last_decision_summary", redactPii(store.lastDecisionSummary))
+            put("has_maps_destination", store.targetDestination.isNotBlank())
+            put("maps_has_gps", store.targetLat != null && store.targetLng != null)
             put("maps_geocode_status", store.lastMapsGeocodeStatus.ifBlank { JSONObject.NULL })
             put("active_settings", JSONObject(store.settingsSnapshotMap()))
-            put("recent_offers", JSONArray(recentHistory))
-            put("local_debug_logs", store.debugLogs.take(12_000))
+            put("local_debug_logs", redactPii(store.debugLogs.take(12_000)))
         }
         dispatchPayload(appCtx, store, remoteCfg, webhookUrl, payload, onDone)
     }
@@ -693,18 +669,18 @@ object RemoteLogUploader {
         val store = ConfigStore(appCtx)
         val stats = RideHistoryStore.computeStats(RideHistoryStore(appCtx).getAll(), RideHistoryStore.startOfTodayMs())
         return buildString {
-            appendLine("=== Tafer Beta Diagnostics ===")
-            appendLine("App: v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) | Config: v${store.activeConfigVersion}")
-            appendLine("Install ID: ${store.installId} | Alias: ${store.testerAlias}")
-            appendLine("Driver: ${store.driverFirstName.ifBlank { "-" }} | Vehicle: ${store.vehicleModelName.ifBlank { store.vehicleCategory }} (${store.vehicleFuelType})")
+            appendLine("=== Tafer Diagnostics ===")
+            appendLine("App: v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) | Channel: ${BuildConfig.DISTRIBUTION_CHANNEL} | Config: v${store.activeConfigVersion}")
+            appendLine("Install ID: ${store.installId}")
+            appendLine("Vehicle: ${store.vehicleModelName.ifBlank { store.vehicleCategory }} (${store.vehicleFuelType})")
             appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE} / SDK ${Build.VERSION.SDK_INT})")
             appendLine("Battery unrestricted: ${isIgnoringBatteryOpt(appCtx)} | Network: ${detectNetworkType(appCtx)}")
-            appendLine("Maps dest: ${store.targetDestination.ifBlank { "none" }} (${store.lastMapsGeocodeStatus.ifBlank { "-" }})")
+            appendLine("Maps geocode status: ${store.lastMapsGeocodeStatus.ifBlank { "-" }}")
             appendLine("Today stats: seen=${stats.seenCount}, shown=${stats.shownCount}, logged=${stats.acceptedCount}, net=${store.currencySymbol}${stats.totalNet}")
             appendLine("Telemetry: sent=${store.totalLogsSentCount}, queued=${pendingQueueCount(appCtx)}, last=${store.lastLogSyncStatus}")
             appendLine("Settings: ${store.settingsSnapshotMap()}")
-            appendLine("--- Recent Captures ---")
-            appendLine(store.debugLogs)
+            appendLine("--- Recent Captures (Redacted) ---")
+            appendLine(redactPii(store.debugLogs))
         }
     }
 
@@ -740,9 +716,7 @@ object RemoteLogUploader {
         obj.put("post_notif_granted", isPostNotificationsGranted(context))
         obj.put("network_type", detectNetworkType(context))
         obj.put("ringer_mode", detectRingerMode(context))
-        obj.put("device_alias", store.testerAlias)
-        obj.put("driver_first_name", store.driverFirstName)
-        obj.put("driver_phone", store.driverPhone)
+        obj.put("distribution_channel", BuildConfig.DISTRIBUTION_CHANNEL)
         obj.put("vehicle_category", store.vehicleCategory)
         obj.put("vehicle_fuel", store.vehicleFuelType)
         obj.put("vehicle_model_id", store.vehicleModelId)
@@ -847,7 +821,20 @@ object RemoteLogUploader {
         }
     }
 
+    private val EMAIL_REGEX = Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
+    private val LONG_DIGITS_REGEX = Regex("(?<!\\d)(?:\\+?\\d[\\s-]?){7,15}(?!\\d)")
+
+    internal fun redactPii(text: String): String {
+        if (text.isBlank()) return text
+        return text
+            .replace(EMAIL_REGEX, "[REDACTED_EMAIL]")
+            .replace(LONG_DIGITS_REGEX, "[REDACTED_NUM]")
+    }
+
     private fun postSingleBlocking(url: String, payload: JSONObject): Pair<Boolean, String> {
+        if (!url.startsWith("https://")) {
+            return false to "HTTPS required"
+        }
         val bodyStr = payload.toString()
         var attempt = 0
         var lastError = "Network error"

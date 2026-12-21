@@ -1,4 +1,4 @@
-name: Build Tafer Beta APK
+name: Build Tafer APK
 
 on:
   push:
@@ -34,38 +34,59 @@ jobs:
       - name: Validate parser_config.json
         run: python3 -c "import json; d=json.load(open('parser_config.json', encoding='utf-8')); print('Config v' + d['config_version'] + ' OK')"
 
-      - name: Run unit tests and build signed Beta APKs
-        run: gradle testDebugUnitTest assembleDebug assembleRelease
-
-      - name: Prepare Tafer-Beta.apk and SHA-256
+      - name: Decode release keystore from GitHub Secrets (if configured)
+        env:
+          TAFER_KEYSTORE_BASE64: ${{ secrets.TAFER_KEYSTORE_BASE64 }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk Tafer-Beta.apk
-          sha256sum Tafer-Beta.apk | tee Tafer-Beta.apk.sha256
+          if [ -n "$TAFER_KEYSTORE_BASE64" ]; then
+            echo "$TAFER_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tafer-release.jks"
+            echo "TAFER_KEYSTORE_PATH=$RUNNER_TEMP/tafer-release.jks" >> "$GITHUB_ENV"
+            echo "Release keystore decoded."
+          else
+            echo "::warning::TAFER_KEYSTORE_BASE64 is not set — release APK will be unsigned."
+          fi
 
-      - name: Upload Tafer Beta APK artifact
+      - name: Run unit tests, Lint, and build Direct + Play variants
+        env:
+          TAFER_KEYSTORE_PASSWORD: ${{ secrets.TAFER_KEYSTORE_PASSWORD }}
+          TAFER_KEY_ALIAS: ${{ secrets.TAFER_KEY_ALIAS }}
+          TAFER_KEY_PASSWORD: ${{ secrets.TAFER_KEY_PASSWORD }}
+          TAFER_LOG_WEBHOOK: ${{ secrets.TAFER_LOG_WEBHOOK }}
+          TAFER_TOMTOM_API_KEY: ${{ secrets.TAFER_TOMTOM_API_KEY }}
+        run: gradle testDirectDebugUnitTest lintDirectRelease assembleDirectRelease assemblePlayRelease
+
+      - name: Prepare Tafer-Direct.apk and SHA-256
+        run: |
+          APK_SRC=$(ls app/build/outputs/apk/direct/release/app-direct-release*.apk | head -n 1)
+          cp "$APK_SRC" Tafer.apk
+          sha256sum Tafer.apk | tee Tafer.apk.sha256
+
+      - name: Upload Tafer Direct APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Tafer-Beta-APK
+          name: Tafer-Direct-APK
           path: |
-            Tafer-Beta.apk
-            Tafer-Beta.apk.sha256
+            Tafer.apk
+            Tafer.apk.sha256
           retention-days: 30
 
-      - name: Upload Tafer Debug APK artifact
+      - name: Upload R8 ProGuard mapping (for crash deobfuscation)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Tafer-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 30
+          name: Tafer-R8-Mapping
+          path: app/build/outputs/mapping/directRelease/mapping.txt
+          retention-days: 90
+          if-no-files-found: ignore
 
-      - name: Publish GitHub Release on v* tag (for native in-app APK updater)
+      - name: Publish GitHub Release on v* tag (for direct APK updater)
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          SHA=$(awk '{print $1}' Tafer-Beta.apk.sha256)
-          gh release create "$TAG" Tafer-Beta.apk Tafer-Beta.apk.sha256 \
+          SHA=$(awk '{print $1}' Tafer.apk.sha256)
+          gh release create "$TAG" Tafer.apk Tafer.apk.sha256 \
             --title "Tafer $TAG" \
-            --notes "Signed Tafer Beta APK ($TAG). SHA-256: \`$SHA\`" \
-            || gh release upload "$TAG" Tafer-Beta.apk Tafer-Beta.apk.sha256 --clobber
+            --notes "Tafer APK ($TAG). SHA-256: \`$SHA\`" \
+            || gh release upload "$TAG" Tafer.apk Tafer.apk.sha256 --clobber

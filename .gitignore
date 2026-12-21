@@ -6,3 +6,9 @@ build/
 app/build/
 local.properties
 *.iml
+*.jks
+*.keystore
+keystore.properties
+app/keystore/
+backend/node_modules/
+backend/.wrangler/

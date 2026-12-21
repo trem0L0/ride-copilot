@@ -102,7 +102,7 @@ object AnnouncementNotifier {
         if (body.isBlank()) return
 
         val tapIntent = when {
-            announcement.ctaUrl.equals("tafer://update", ignoreCase = true) -> {
+            announcement.ctaUrl.equals("tafer://update", ignoreCase = true) && BuildConfig.ALLOW_SELF_UPDATE -> {
                 Intent(appCtx, UpdateActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 }

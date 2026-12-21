@@ -11,53 +11,80 @@ val autoRemoteConfigUrl = if (ghRepo.isNotBlank()) {
     "https://raw.githubusercontent.com/trem0L0/ride-copilot/main/parser_config.json"
 }
 
+// Secrets must be injected via environment variables or local Gradle properties (never hardcoded).
 val defaultLogWebhook = (System.getenv("TAFER_LOG_WEBHOOK")
     ?: (findProperty("tafer.logWebhook") as? String)
-    ?: "https://webhook.site/8f9cb1ea-e463-4851-9232-6e2b76fe6c31").trim()
+    ?: "").trim()
 
 val defaultTomTomKey = (System.getenv("TAFER_TOMTOM_API_KEY")
     ?: (findProperty("tafer.tomtomApiKey") as? String)
-    ?: "vwgBVs1W4aTUIEg5MhpkzcHYdMh4X4E9").trim()
+    ?: "").trim()
 
-val betaKeystoreFile = file(
-    System.getenv("TAFER_KEYSTORE_PATH")
-        ?: (findProperty("tafer.keystorePath") as? String)
-        ?: "keystore/tafer-beta.jks"
-)
-val betaKeystorePassword = System.getenv("TAFER_KEYSTORE_PASSWORD")
+val releaseKeystorePath = (System.getenv("TAFER_KEYSTORE_PATH")
+    ?: (findProperty("tafer.keystorePath") as? String)
+    ?: "").trim()
+val releaseKeystoreFile = if (releaseKeystorePath.isNotBlank()) file(releaseKeystorePath) else null
+val releaseKeystorePassword = (System.getenv("TAFER_KEYSTORE_PASSWORD")
     ?: (findProperty("tafer.keystorePassword") as? String)
-    ?: "taferbeta2026"
-val betaKeyAlias = System.getenv("TAFER_KEY_ALIAS")
+    ?: "").trim()
+val releaseKeyAlias = (System.getenv("TAFER_KEY_ALIAS")
     ?: (findProperty("tafer.keyAlias") as? String)
-    ?: "tafer_beta"
-val betaKeyPassword = System.getenv("TAFER_KEY_PASSWORD")
+    ?: "").trim()
+val releaseKeyPassword = (System.getenv("TAFER_KEY_PASSWORD")
     ?: (findProperty("tafer.keyPassword") as? String)
-    ?: "taferbeta2026"
+    ?: "").trim()
+
+val hasReleaseSigning = releaseKeystoreFile != null &&
+    releaseKeystoreFile.exists() &&
+    releaseKeystorePassword.isNotBlank() &&
+    releaseKeyAlias.isNotBlank() &&
+    releaseKeyPassword.isNotBlank()
 
 android {
     namespace = "com.ridecopilot"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.trem0l0.ridecopilot"
+        applicationId = "app.tafer"
         minSdk = 26
         targetSdk = 35
         versionCode = 38
         versionName = "2.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
+
         buildConfigField("String", "DEFAULT_LOG_WEBHOOK", "\"$defaultLogWebhook\"")
         buildConfigField("String", "DEFAULT_REMOTE_CONFIG_URL", "\"$autoRemoteConfigUrl\"")
         buildConfigField("String", "DEFAULT_TOMTOM_API_KEY", "\"$defaultTomTomKey\"")
     }
 
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("direct") {
+            dimension = "distribution"
+            buildConfigField("boolean", "ALLOW_SELF_UPDATE", "true")
+            buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"direct\"")
+        }
+        create("play") {
+            dimension = "distribution"
+            buildConfigField("boolean", "ALLOW_SELF_UPDATE", "false")
+            buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"play\"")
+        }
+    }
+
     signingConfigs {
-        create("beta") {
-            if (betaKeystoreFile.exists()) {
-                storeFile = betaKeystoreFile
-                storePassword = betaKeystorePassword
-                keyAlias = betaKeyAlias
-                keyPassword = betaKeyPassword
+        create("release") {
+            if (hasReleaseSigning) {
+                storeFile = releaseKeystoreFile
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+                enableV1Signing = false
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
@@ -68,21 +95,46 @@ android {
 
     buildTypes {
         debug {
-            if (betaKeystoreFile.exists()) {
-                signingConfig = signingConfigs.getByName("beta")
-            }
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            if (betaKeystoreFile.exists()) {
-                signingConfig = signingConfigs.getByName("beta")
+            isDebuggable = false
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
             }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
         }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+        resources {
+            excludes += listOf(
+                "META-INF/LICENSE*",
+                "META-INF/NOTICE*",
+                "META-INF/*.kotlin_module",
+                "DebugProbesKt.bin"
+            )
+        }
+    }
+
+    bundle {
+        language { enableSplit = true }
+        density { enableSplit = true }
+        abi { enableSplit = true }
+    }
+
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = true
     }
 
     compileOptions {
@@ -99,8 +151,9 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

@@ -1,0 +1,27 @@
+name = "tafer-api"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+# Create with: npx wrangler d1 create tafer-db
+# Then replace database_id below with the ID returned by Wrangler.
+[[d1_databases]]
+binding = "DB"
+database_name = "tafer-db"
+database_id = "7633d178-b4ff-4b25-976e-74447a033de8"
+
+# Create with: npx wrangler kv namespace create CONFIG_KV
+# Then replace id below with the ID returned by Wrangler.
+[[kv_namespaces]]
+binding = "CONFIG_KV"
+id = "7ce0ab05034d47bfa3b409d967e81aa2"
+
+# Configure secrets (never commit values here):
+#   npx wrangler secret put ADMIN_TOKEN
+#   npx wrangler secret put TOMTOM_API_KEY
+#   npx wrangler secret put APP_API_KEY
