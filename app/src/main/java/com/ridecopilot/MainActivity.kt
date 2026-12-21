@@ -760,21 +760,17 @@ class MainActivity : AppCompatActivity() {
                 currencySymbol = settings.currencySymbol
             )
         } else {
-            val cur = settings.currencySymbol
-            val netKmR = (eval.netPerKm * 10.0).roundToInt() / 10.0
-            AlertDialog.Builder(this)
-                .setTitle("Test Preview · ${eval.headline}")
-                .setMessage(
-                    "Net profit: $cur${eval.netProfit.roundToInt()} ($cur$netKmR/km)\n" +
-                        "${eval.subtitle.substringAfter("\n", "")}\n\n" +
-                        "Saved to Live Offer Feed. Enable Overlay permission in Settings to see it float over Google Maps."
-                )
-                .setPositiveButton("Log ✓") { _, _ ->
+            BannerPreviewDialog.show(
+                activity = this,
+                eval = eval,
+                currencySymbol = settings.currencySymbol,
+                noteText = "Saved to Live Offer Feed · Enable Overlay permission in Settings to float this live over Google Maps.",
+                onLogClick = {
                     historyStore.markAcceptedById(saved.id)
                     refreshDashboardUi(force = true)
+                    Toast.makeText(this, "Logged to today's earnings ✓", Toast.LENGTH_SHORT).show()
                 }
-                .setNegativeButton("Close", null)
-                .show()
+            )
         }
     }
 
@@ -1050,18 +1046,23 @@ class MainActivity : AppCompatActivity() {
 
         for (entry in filteredEntries.take(25)) {
             val bgRes = when (entry.verdict) {
-                "ACCEPT" -> R.drawable.bg_card_green_soft
-                "MAYBE" -> R.drawable.bg_card_amber_soft
-                else -> R.drawable.bg_card_red_soft
+                "ACCEPT" -> R.drawable.bg_offer_accent_green
+                "MAYBE" -> R.drawable.bg_offer_accent_amber
+                else -> R.drawable.bg_offer_accent_red
             }
             val accentColor = when (entry.verdict) {
                 "ACCEPT" -> Color.parseColor("#065F46")
                 "MAYBE" -> Color.parseColor("#92400E")
-                else -> Color.parseColor("#991B1B")
+                else -> Color.parseColor("#9F1239")
+            }
+            val badgeBgRes = when (entry.verdict) {
+                "ACCEPT" -> R.drawable.bg_badge_green
+                "MAYBE" -> R.drawable.bg_badge_amber
+                else -> R.drawable.bg_badge_red
             }
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(pad, pad, pad, pad)
+                setPadding((16 * density).toInt(), pad, pad, pad)
                 setBackgroundResource(bgRes)
                 elevation = 1.5f * density
                 layoutParams = LinearLayout.LayoutParams(
@@ -1070,73 +1071,108 @@ class MainActivity : AppCompatActivity() {
                 ).apply { bottomMargin = marginBottom }
             }
 
-            // HEADER ROW: VERDICT + PLATFORM + VISIBLE LOG BUTTON
+            // HEADER ROW: VERDICT PILL + PLATFORM/TIME + LOG BUTTON
             val headerRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
             val verdictBadge = AppStrings.verdictBadge(lang, entry.verdict)
-            val alertBadge = AppStrings.alertBadge(lang, entry.bannerShown)
             val timeStr = RideHistoryStore.formatTime(entry.timestampMs)
-            val topTv = TextView(this).apply {
-                text = "$timeStr · ${entry.platform} · $verdictBadge\n$alertBadge"
-                textSize = 12f
-                setTextColor(accentColor)
-                setTypeface(null, android.graphics.Typeface.BOLD)
+
+            val metaCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
+            val pillRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val verdictPill = TextView(this).apply {
+                text = verdictBadge
+                textSize = 10.5f
+                setTextColor(accentColor)
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setBackgroundResource(badgeBgRes)
+                setPadding((8 * density).toInt(), (3 * density).toInt(), (8 * density).toInt(), (3 * density).toInt())
+            }
+            val platformTimeTv = TextView(this).apply {
+                text = "  ${entry.platform} · $timeStr"
+                textSize = 12f
+                setTextColor(Color.parseColor("#0F172A"))
+                setTypeface(null, android.graphics.Typeface.BOLD)
+            }
+            pillRow.addView(verdictPill)
+            pillRow.addView(platformTimeTv)
+
+            val netKmR = (entry.netPerKm * 10.0).roundToInt() / 10.0
+            val kmR = (entry.totalKm * 10.0).roundToInt() / 10.0
+            val moneyTv = TextView(this).apply {
+                text = "Net ${entry.currencySymbol}${entry.netProfit.roundToInt()}  ·  ${entry.currencySymbol}$netKmR/km  ·  $kmR km"
+                textSize = 13.5f
+                fontFeatureSettings = "tnum"
+                setTextColor(accentColor)
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding(0, (5 * density).toInt(), 0, 0)
+            }
+            metaCol.addView(pillRow)
+            metaCol.addView(moneyTv)
+
             val btnLogToggle = Button(this).apply {
                 text = AppStrings.loggedBtnLabel(lang, entry.accepted)
                 isAllCaps = false
                 textSize = 11.5f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding((10 * density).toInt(), 0, (10 * density).toInt(), 0)
+                setPadding((12 * density).toInt(), (6 * density).toInt(), (12 * density).toInt(), (6 * density).toInt())
                 minWidth = 0
                 minimumWidth = 0
-                minHeight = 0
-                minimumHeight = 0
+                minHeight = (36 * density).toInt()
+                minimumHeight = (36 * density).toInt()
                 if (entry.accepted) {
                     setBackgroundResource(R.drawable.bg_chip_selected)
                     setTextColor(Color.WHITE)
                 } else {
-                    setBackgroundResource(R.drawable.bg_card_white)
-                    setTextColor(accentColor)
+                    setBackgroundResource(R.drawable.bg_chip_unselected)
+                    setTextColor(Color.parseColor("#0F172A"))
                 }
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
-                    (32 * density).toInt()
-                )
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = (8 * density).toInt() }
                 setOnClickListener {
                     historyStore.toggleAccepted(entry.id)
                     refreshDashboardUi(force = true)
                 }
             }
-            headerRow.addView(topTv)
+            headerRow.addView(metaCol)
             headerRow.addView(btnLogToggle)
 
-            val netKmR = (entry.netPerKm * 10.0).roundToInt() / 10.0
-            val kmR = (entry.totalKm * 10.0).roundToInt() / 10.0
-            val routeSummary = buildString {
-                if (entry.pickupLocation.isNotBlank() || entry.dropLocation.isNotBlank()) {
-                    append("${entry.pickupLocation.ifBlank { "Pickup" }} → ${entry.dropLocation.ifBlank { "Drop" }}")
-                }
+            val routeSummary = if (entry.pickupLocation.isNotBlank() || entry.dropLocation.isNotBlank()) {
+                "${entry.pickupLocation.ifBlank { "Pickup" }} → ${entry.dropLocation.ifBlank { "Drop" }}"
+            } else {
+                ""
             }
             val mapsLine = if (entry.mapsDestination.isNotBlank()) {
                 val distPart = entry.destToPickupKm?.let {
                     val dR = (it * 10.0).roundToInt() / 10.0
                     " ($dR km away)"
                 } ?: ""
-                "\n📍 Maps: ${entry.mapsDestination}$distPart"
+                "Maps: ${entry.mapsDestination}$distPart"
             } else {
                 ""
             }
-            val filterLine = entry.filterNote.takeIf { it.isNotBlank() }?.let { "\n🎯 $it" } ?: ""
+            val alertBadge = AppStrings.alertBadge(lang, entry.bannerShown)
+            val footerParts = buildList {
+                add("Gross ${entry.currencySymbol}${entry.grossFare.roundToInt()}")
+                if (routeSummary.isNotBlank()) add(routeSummary)
+                if (mapsLine.isNotBlank()) add(mapsLine)
+                add(alertBadge)
+                entry.filterNote.takeIf { it.isNotBlank() }?.let { add(it) }
+            }
             val detailTv = TextView(this).apply {
-                text = "Gross ${entry.currencySymbol}${entry.grossFare.roundToInt()} → Net ${entry.currencySymbol}${entry.netProfit.roundToInt()} ($netKmR/km · $kmR km)" +
-                    (if (routeSummary.isNotBlank()) "\n$routeSummary" else "") +
-                    mapsLine + filterLine
-                textSize = 11.8f
-                setTextColor(Color.parseColor("#1F2937"))
+                text = footerParts.joinToString("\n")
+                textSize = 11.5f
+                setLineSpacing(2f * density, 1f)
+                setTextColor(Color.parseColor("#475569"))
                 setPadding(0, (6 * density).toInt(), 0, 0)
             }
 

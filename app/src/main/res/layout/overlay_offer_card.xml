@@ -39,27 +39,32 @@
             <Button
                 android:id="@+id/btnLogOverlayRide"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
+                android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:backgroundTint="#FFFFFF"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:minWidth="0dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
+                android:minHeight="36dp"
+                android:paddingStart="14dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="6dp"
                 android:text="Log ✓"
                 android:textAllCaps="false"
-                android:textColor="#15803D"
-                android:textSize="12sp"
+                android:textColor="#065F46"
+                android:textSize="12.5sp"
                 android:textStyle="bold" />
 
             <ImageButton
                 android:id="@+id/btnCloseOverlay"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
                 android:layout_marginStart="4dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Close"
+                android:padding="6dp"
+                android:scaleType="centerInside"
                 android:src="@android:drawable/ic_menu_close_clear_cancel"
                 android:tint="#FFFFFF" />
         </LinearLayout>
@@ -93,9 +98,10 @@
                     android:id="@+id/tvOverlayMetricNet"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
                     android:text="₹176"
                     android:textColor="#FFFFFF"
-                    android:textSize="15sp"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -122,9 +128,10 @@
                     android:id="@+id/tvOverlayMetricPerKm"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
                     android:text="₹19.3"
                     android:textColor="#FFFFFF"
-                    android:textSize="15sp"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -152,9 +159,10 @@
                     android:id="@+id/tvOverlayMetricThird"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
                     android:text="9.1 km"
                     android:textColor="#FFFFFF"
-                    android:textSize="15sp"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>

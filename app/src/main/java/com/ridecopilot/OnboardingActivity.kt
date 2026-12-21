@@ -1,23 +1,18 @@
 package com.ridecopilot
 
 import android.accessibilityservice.AccessibilityServiceInfo
-import android.app.Dialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
-import android.view.ViewGroup
-import android.view.Window
 import android.view.accessibility.AccessibilityManager
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
-import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.Spinner
@@ -25,7 +20,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationManagerCompat
-import kotlin.math.roundToInt
 
 class OnboardingActivity : AppCompatActivity() {
 
@@ -257,77 +251,15 @@ class OnboardingActivity : AppCompatActivity() {
     }
 
     private fun showInAppBannerPreview(eval: OfferEvaluation) {
-        val cur = config.currencySymbol
-        val dialog = Dialog(this)
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = (16 * resources.displayMetrics.density).roundToInt()
-            setPadding(pad, pad, pad, pad)
-        }
-        val cardWrapper = layoutInflater.inflate(R.layout.overlay_offer_card, root, false)
-        val container = cardWrapper.findViewById<LinearLayout>(R.id.overlayContainer)
-        val bgRes = when (eval.verdict) {
-            DecisionVerdict.ACCEPT -> R.drawable.bg_overlay_green
-            DecisionVerdict.MAYBE -> R.drawable.bg_overlay_orange
-            DecisionVerdict.DECLINE -> R.drawable.bg_overlay_red
-        }
-        val actionColor = when (eval.verdict) {
-            DecisionVerdict.ACCEPT -> Color.parseColor("#15803D")
-            DecisionVerdict.MAYBE -> Color.parseColor("#C2410C")
-            DecisionVerdict.DECLINE -> Color.parseColor("#B91C1C")
-        }
-        container.setBackgroundResource(bgRes)
-        cardWrapper.findViewById<TextView>(R.id.tvOverlayHeadline).text = eval.headline
-        val netPerKmR = (eval.netPerKm * 10.0).roundToInt() / 10.0
-        cardWrapper.findViewById<TextView>(R.id.tvOverlayMetricNet).text = "$cur${eval.netProfit.roundToInt()}"
-        cardWrapper.findViewById<TextView>(R.id.tvOverlayMetricPerKm).text = "$cur$netPerKmR"
-        val totalKmR = (eval.totalKm * 10.0).roundToInt() / 10.0
-        cardWrapper.findViewById<TextView>(R.id.tvOverlayMetricThirdLabel).text = "DISTANCE"
-        cardWrapper.findViewById<TextView>(R.id.tvOverlayMetricThird).text = "$totalKmR km"
-        cardWrapper.findViewById<TextView>(R.id.tvOverlaySubtitle).text =
-            eval.subtitle.substringAfter("\n", eval.subtitle)
-        cardWrapper.findViewById<Button>(R.id.btnLogOverlayRide).apply {
-            setTextColor(actionColor)
-            setOnClickListener {
-                Toast.makeText(this@OnboardingActivity, "Preview only — tap Log ✓ on live rides!", Toast.LENGTH_SHORT).show()
+        BannerPreviewDialog.show(
+            activity = this,
+            eval = eval,
+            currencySymbol = config.currencySymbol,
+            noteText = "Preview mode — enable 'Floating Banner Over Apps' in Step 3 to show this live over Google Maps.",
+            onLogClick = {
+                Toast.makeText(this, "Preview only — tap Log ✓ on live rides!", Toast.LENGTH_SHORT).show()
             }
-        }
-        cardWrapper.findViewById<ImageButton>(R.id.btnCloseOverlay).setOnClickListener {
-            dialog.dismiss()
-        }
-        cardWrapper.findViewById<ProgressBar>(R.id.progressOverlayCountdown).progress = 720
-        root.addView(cardWrapper)
-
-        val note = TextView(this).apply {
-            text = "Preview mode — enable 'Floating Banner Over Apps' in Step 3 to show this live over Google Maps."
-            setTextColor(Color.WHITE)
-            textSize = 12.5f
-            gravity = android.view.Gravity.CENTER
-            val hp = (14 * resources.displayMetrics.density).roundToInt()
-            val vp = (10 * resources.displayMetrics.density).roundToInt()
-            setPadding(hp, vp, hp, vp)
-            setBackgroundResource(R.drawable.bg_metric_pill_dark)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = (10 * resources.displayMetrics.density).roundToInt()
-                marginStart = (12 * resources.displayMetrics.density).roundToInt()
-                marginEnd = (12 * resources.displayMetrics.density).roundToInt()
-            }
-            setOnClickListener { dialog.dismiss() }
-        }
-        root.addView(note)
-
-        dialog.setContentView(root)
-        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-        dialog.window?.setLayout(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
         )
-        dialog.setCanceledOnTouchOutside(true)
-        dialog.show()
     }
 
     override fun onResume() {
