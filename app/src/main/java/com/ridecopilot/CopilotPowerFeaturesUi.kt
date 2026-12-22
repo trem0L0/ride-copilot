@@ -166,10 +166,11 @@ class CopilotPowerFeaturesUi(
 
     fun refreshDashboardCard() {
         val report = OemSetupHelper.buildHealthReport(activity)
-        val ok = report.batteryUnrestricted
+        val hasApps = report.installedDriverApps.isNotEmpty()
+        val ok = report.batteryUnrestricted && hasApps
 
         tvDiagSummary?.text = report.diagnosticSummary
-        tvInstalledApps?.text = if (report.installedDriverApps.isEmpty()) {
+        tvInstalledApps?.text = if (!hasApps) {
             "Detected apps: none"
         } else {
             "Detected apps: ${report.installedDriverApps.joinToString(", ")}"
@@ -180,11 +181,15 @@ class CopilotPowerFeaturesUi(
             setColor(color(if (ok) R.color.verdict_green else R.color.verdict_amber))
         }
         tvStatusBadge?.apply {
-            text = if (ok) "Ready" else "Action needed"
+            text = when {
+                !report.batteryUnrestricted -> "Action needed"
+                !hasApps -> "No apps"
+                else -> "Ready"
+            }
             setBackgroundResource(if (ok) R.drawable.bg_badge_green else R.drawable.bg_badge_amber)
             setTextColor(color(if (ok) R.color.verdict_green_text else R.color.verdict_amber_text))
         }
-        btnBatteryFix?.visibility = if (ok) View.GONE else View.VISIBLE
+        btnBatteryFix?.visibility = if (report.batteryUnrestricted) View.GONE else View.VISIBLE
     }
 
     fun attachToSettings(sectionSettings: LinearLayout) {
