@@ -1,6 +1,13 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 val defaultApiBaseUrl = (System.getenv("TAFER_API_BASE_URL")
@@ -19,6 +26,7 @@ val defaultTomTomKey = (System.getenv("TAFER_TOMTOM_API_KEY")
 
 val defaultAppApiKey = (System.getenv("TAFER_APP_API_KEY")
     ?: (findProperty("tafer.appApiKey") as? String)
+    ?: localProps.getProperty("tafer.appApiKey")
     ?: "").trim()
 
 val releaseKeystorePath = (System.getenv("TAFER_KEYSTORE_PATH")

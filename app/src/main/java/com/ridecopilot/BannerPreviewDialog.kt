@@ -5,6 +5,7 @@ import android.app.Dialog
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.widget.Button
@@ -83,21 +84,39 @@ object BannerPreviewDialog {
         cardWrapper.findViewById<TextView>(R.id.tvOverlaySubtitle).text =
             eval.filterReason ?: eval.subtitle.substringAfter("\n", eval.subtitle)
 
-        cardWrapper.findViewById<Button>(R.id.btnLogOverlayRide).apply {
-            text = AppStrings.overlayLogBtn(lang)
-            setTextColor(ContextCompat.getColor(activity, R.color.on_primary))
-            setOnClickListener {
-                onLogClick?.invoke()
-                runCatching { dialog.dismiss() }
-            }
-        }
-        cardWrapper.findViewById<ImageButton>(R.id.btnCloseOverlay).setOnClickListener {
-            runCatching { dialog.dismiss() }
-        }
+        cardWrapper.findViewById<Button>(R.id.btnLogOverlayRide).visibility = View.GONE
+        cardWrapper.findViewById<ImageButton>(R.id.btnCloseOverlay).visibility = View.GONE
         cardWrapper.findViewById<ProgressBar>(R.id.progressOverlayCountdown).apply {
             progress = 720
             progressTintList = android.content.res.ColorStateList.valueOf(signalColor)
         }
+        val bubblePreview = TextView(activity).apply {
+            text = "TAFER"
+            setTextColor(android.graphics.Color.WHITE)
+            textSize = 11f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(
+                (11 * density).roundToInt(),
+                (7 * density).roundToInt(),
+                (11 * density).roundToInt(),
+                (7 * density).roundToInt()
+            )
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 999f
+                setColor(android.graphics.Color.parseColor("#18181B"))
+            }
+            elevation = 6f * density
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                gravity = Gravity.END
+                bottomMargin = (8 * density).roundToInt()
+                marginEnd = (12 * density).roundToInt()
+            }
+        }
+        root.addView(bubblePreview)
         root.addView(cardWrapper)
 
         val note = TextView(activity).apply {

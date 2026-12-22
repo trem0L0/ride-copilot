@@ -336,16 +336,24 @@ class BubbleService : Service() {
             removeBubble()
             Toast.makeText(this, "Bubble hidden. Tafer keeps working.", Toast.LENGTH_SHORT).show()
         })
-        row3.addView(quickBtn("Close", Color.parseColor("#1E293B")) {
-            removePanel()
-        })
         card.addView(row3)
+
+        card.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_OUTSIDE) {
+                removePanel()
+                true
+            } else {
+                false
+            }
+        }
 
         val params = WindowManager.LayoutParams(
             dp(260),
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL

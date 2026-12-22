@@ -798,6 +798,10 @@ object RemoteLogUploader {
             if (ok) {
                 sentNow++
                 store.totalLogsSentCount += 1L
+                val fbId = item.optString("feedback_id", "")
+                if (fbId.isNotBlank() && item.optString("event_type") == "FeedbackMessage") {
+                    FeedbackStore(context).markDelivered(fbId)
+                }
             } else {
                 networkBlocked = true
                 lastErr = msg

@@ -80,8 +80,8 @@ class OnboardingActivity : AppCompatActivity() {
     private lateinit var tvRentalCostLabel: TextView
     private lateinit var etOnbRentalCost: EditText
     private lateinit var tvRentalDailySummary: TextView
-    private lateinit var tvPresetNetKmVal: TextView
-    private lateinit var tvPresetNetHrVal: TextView
+    private lateinit var etOnbMinNetKm: EditText
+    private lateinit var etOnbMinNetHr: EditText
     private lateinit var tvPresetDetourVal: TextView
     private lateinit var tvPresetMaxTripVal: TextView
     private lateinit var tvRulesFooterNote: TextView
@@ -214,8 +214,8 @@ class OnboardingActivity : AppCompatActivity() {
         tvRentalCostLabel = findViewById(R.id.tvRentalCostLabel)
         etOnbRentalCost = findViewById(R.id.etOnbRentalCost)
         tvRentalDailySummary = findViewById(R.id.tvRentalDailySummary)
-        tvPresetNetKmVal = findViewById(R.id.tvPresetNetKmVal)
-        tvPresetNetHrVal = findViewById(R.id.tvPresetNetHrVal)
+        etOnbMinNetKm = findViewById(R.id.etOnbMinNetKm)
+        etOnbMinNetHr = findViewById(R.id.etOnbMinNetHr)
         tvPresetDetourVal = findViewById(R.id.tvPresetDetourVal)
         tvPresetMaxTripVal = findViewById(R.id.tvPresetMaxTripVal)
         tvRulesFooterNote = findViewById(R.id.tvRulesFooterNote)
@@ -372,7 +372,9 @@ class OnboardingActivity : AppCompatActivity() {
             val totalKm = pickupKm + tripKm
             val commFactor = (1.0 - selectedPreset.commissionPercent / 100.0).coerceAtLeast(0.25)
             val liveFuelPerKm = currentComputedFuelCostPerKm()
-            val targetNet = max(totalKm * selectedPreset.minNetPerKm * 1.28, selectedPreset.minNetPerHour * (durationMin / 60.0) * 1.25)
+            val minKm = etOnbMinNetKm.text.toString().trim().toDoubleOrNull() ?: selectedPreset.minNetPerKm
+            val minHr = etOnbMinNetHr.text.toString().trim().toDoubleOrNull() ?: selectedPreset.minNetPerHour
+            val targetNet = max(totalKm * minKm * 1.28, minHr * (durationMin / 60.0) * 1.25)
             val demoFare = ((targetNet + totalKm * liveFuelPerKm) / commFactor).roundToInt().toDouble()
 
             val demoOffer = ParsedRideOffer(
@@ -391,11 +393,11 @@ class OnboardingActivity : AppCompatActivity() {
                 currencySymbol = config.currencySymbol,
                 fuelCostPerKm = liveFuelPerKm,
                 commissionPercent = selectedPreset.commissionPercent,
-                minNetPerKm = selectedPreset.minNetPerKm,
+                minNetPerKm = minKm,
                 maxDetourKm = config.maxDetourKm,
                 targetDestination = "Civil Lines",
                 targetPoint = targetPt,
-                minNetPerHour = selectedPreset.minNetPerHour,
+                minNetPerHour = minHr,
                 maxPickupKm = selectedPreset.maxPickupKm,
                 maxTripKm = selectedPreset.maxTripKm,
                 maxDurationMin = config.maxDurationMin,
@@ -544,6 +546,8 @@ class OnboardingActivity : AppCompatActivity() {
                     rentalCost = editedRentalCost,
                     purchasePrice = editedPurchasePrice
                 )
+                etOnbMinNetKm.text.toString().trim().toDoubleOrNull()?.let { if (it >= 0.5) config.minNetPerKm = it }
+                etOnbMinNetHr.text.toString().trim().toDoubleOrNull()?.let { if (it >= 0.0) config.minNetPerHour = it }
                 RemoteLogUploader.sendDriverProfileEvent(
                     applicationContext,
                     if (isEditMode) "ProfileUpdated" else "DriverSignup"
@@ -882,11 +886,11 @@ class OnboardingActivity : AppCompatActivity() {
         val p = selectedPreset
         tvPresetPreviewTitle.text = "${p.name} (${p.fuelType.label})"
         updateLiveFuelCalculation()
-        tvPresetNetKmVal.text = "≥ $cur${p.minNetPerKm}"
-        tvPresetNetHrVal.text = "≥ $cur${p.minNetPerHour.toInt()}/h"
+        etOnbMinNetKm.setText(formatCleanNumber(p.minNetPerKm))
+        etOnbMinNetHr.setText(formatCleanNumber(p.minNetPerHour))
         tvPresetDetourVal.text = "≤ ${config.maxDetourKm} km\n≤ ${config.maxExtraTargetMin} min"
         tvPresetMaxTripVal.text = "≤ ${p.maxTripKm.toInt()} km"
-        tvRulesFooterNote.text = "Pre-filled for ${p.name}. You can adjust every rule anytime in Settings."
+        tvRulesFooterNote.text = "Pre-filled for ${p.name}. You can adjust these targets directly above."
     }
 
     companion object {

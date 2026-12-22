@@ -982,16 +982,20 @@
                                 android:textColor="@color/text_secondary"
                                 android:textSize="12sp" />
 
-                            <TextView
-                                android:id="@+id/tvPresetNetKmVal"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
+                            <EditText
+                                android:id="@+id/etOnbMinNetKm"
+                                android:layout_width="match_parent"
+                                android:layout_height="44dp"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_input_clean"
                                 android:fontFamily="sans-serif-medium"
                                 android:fontFeatureSettings="tnum"
-                                android:text="≥ ₹5.0"
+                                android:inputType="numberDecimal"
+                                android:paddingStart="10dp"
+                                android:paddingEnd="10dp"
+                                android:text="5.0"
                                 android:textColor="@color/verdict_green_text"
-                                android:textSize="18sp"
+                                android:textSize="16sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -1017,16 +1021,20 @@
                                 android:textColor="@color/text_secondary"
                                 android:textSize="12sp" />
 
-                            <TextView
-                                android:id="@+id/tvPresetNetHrVal"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
+                            <EditText
+                                android:id="@+id/etOnbMinNetHr"
+                                android:layout_width="match_parent"
+                                android:layout_height="44dp"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_input_clean"
                                 android:fontFamily="sans-serif-medium"
                                 android:fontFeatureSettings="tnum"
-                                android:text="≥ ₹120/h"
+                                android:inputType="numberDecimal"
+                                android:paddingStart="10dp"
+                                android:paddingEnd="10dp"
+                                android:text="120"
                                 android:textColor="@color/verdict_green_text"
-                                android:textSize="18sp"
+                                android:textSize="16sp"
                                 android:textStyle="bold" />
 
                             <TextView

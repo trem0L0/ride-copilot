@@ -545,7 +545,7 @@ object AppStrings {
         "ml" -> "ഫിൽട്ടർ: $filterLabel · പരമാവധി ദൂരം ≤ $maxKm km (≤ $maxMin min)"
         "gu" -> "ફિલ્ટર: $filterLabel · મહત્તમ અંતર ≤ $maxKm km (≤ $maxMin min)"
         "pa" -> "ਫਿਲਟਰ: $filterLabel · ਵੱਧ ਤੋਂ ਵੱਧ ਦੂਰੀ ≤ $maxKm km (≤ $maxMin min)"
-        else -> "Filter: $filterLabel · Max detour ≤ $maxKm km (≤ $maxMin min) from Maps dest"
+        else -> "Tafer will filter rides within $maxMin min of your destination"
     }
 
     fun dashboardSectionTitle(lang: String) = when (lang) {
