@@ -26,17 +26,15 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fontFamily="sans-serif-medium"
                 android:text="Tafer"
-                android:textColor="@color/text_primary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.Tafer.Brand"
+                android:textSize="19sp" />
 
             <TextView
                 android:id="@+id/tvOnboardStepCounter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="@font/plus_jakarta_sans_semibold"
                 android:fontFeatureSettings="tnum"
                 android:text="Step 1 of 6"
                 android:textColor="@color/text_secondary"
@@ -47,10 +45,10 @@
             android:id="@+id/progressOnboardSteps"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
-            android:layout_height="3dp"
+            android:layout_height="4dp"
             android:layout_marginTop="14dp"
-            android:max="6"
-            android:progress="1"
+            android:max="600"
+            android:progress="100"
             android:progressBackgroundTint="@color/surface_elevated"
             android:progressTint="@color/primary" />
 
@@ -59,12 +57,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="-0.02"
             android:text="Welcome to Tafer"
-            android:textColor="@color/text_primary"
-            android:textSize="28sp"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.Tafer.Display" />
 
         <TextView
             android:id="@+id/tvOnboardSubtitle"
@@ -115,7 +109,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:text="Update"
                         android:textColor="@color/text_primary"
                         android:textSize="14.5sp"
@@ -148,7 +142,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/plus_jakarta_sans_semibold"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minHeight="46dp"
@@ -157,7 +151,7 @@
                     android:textColor="@color/on_primary"
                     android:visibility="gone"
                     app:backgroundTint="@color/primary"
-                    app:cornerRadius="8dp"
+                    app:cornerRadius="10dp"
                     app:elevation="0dp" />
             </LinearLayout>
 
@@ -179,7 +173,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:text="What Tafer does"
                         android:textColor="@color/text_primary"
                         android:textSize="15.5sp"
@@ -239,7 +233,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="10dp"
                             android:layout_weight="1"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:text="Before you start"
                             android:textColor="@color/text_primary"
                             android:textSize="15.5sp"
@@ -277,7 +271,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="48dp"
@@ -286,7 +280,7 @@
                         android:textColor="@color/btn_secondary_ink"
                         android:textSize="13.5sp"
                         app:backgroundTint="@color/btn_secondary_bg"
-                        app:cornerRadius="8dp"
+                        app:cornerRadius="10dp"
                         app:elevation="0dp" />
 
                     <com.google.android.material.button.MaterialButton
@@ -295,7 +289,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
                         android:layout_weight="1"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="48dp"
@@ -304,7 +298,7 @@
                         android:textColor="@color/btn_secondary_ink"
                         android:textSize="13.5sp"
                         app:backgroundTint="@color/btn_secondary_bg"
-                        app:cornerRadius="8dp"
+                        app:cornerRadius="10dp"
                         app:elevation="0dp" />
                 </LinearLayout>
 
@@ -329,7 +323,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/plus_jakarta_sans_semibold"
                     android:text="Language"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp" />
@@ -347,7 +341,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/plus_jakarta_sans_semibold"
                     android:text="Mobile number"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp" />
@@ -370,7 +364,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/plus_jakarta_sans_semibold"
                     android:text="First name"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp" />
@@ -436,7 +430,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/plus_jakarta_sans_semibold"
                     android:text="Vehicle category"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp" />
@@ -454,7 +448,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:background="@drawable/bg_chip_selected"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="48dp"
@@ -472,7 +466,7 @@
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_chip_unselected"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="48dp"
@@ -490,7 +484,7 @@
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_chip_unselected"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="48dp"
@@ -505,7 +499,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/plus_jakarta_sans_semibold"
                     android:text="Fuel type"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp" />
@@ -523,7 +517,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:background="@drawable/bg_chip_selected"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="48dp"
@@ -541,7 +535,7 @@
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_chip_unselected"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="48dp"
@@ -565,7 +559,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:background="@drawable/bg_chip_unselected"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="48dp"
@@ -583,7 +577,7 @@
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_chip_unselected"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="48dp"
@@ -598,7 +592,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/plus_jakarta_sans_semibold"
                     android:text="Vehicle model"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp" />
@@ -645,7 +639,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:text="Fuel cost"
                             android:textColor="@color/text_primary"
                             android:textSize="15sp"
@@ -656,7 +650,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:fontFeatureSettings="tnum"
                             android:text="₹2.10 / km"
                             android:textColor="@color/verdict_green_text"
@@ -754,7 +748,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:text="Vehicle ownership"
                         android:textColor="@color/text_primary"
                         android:textSize="15sp"
@@ -773,7 +767,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:background="@drawable/bg_chip_selected"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minHeight="44dp"
@@ -791,7 +785,7 @@
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_chip_unselected"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minHeight="44dp"
@@ -856,7 +850,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:background="@drawable/bg_chip_selected"
-                                android:fontFamily="sans-serif-medium"
+                                android:fontFamily="@font/plus_jakarta_sans_semibold"
                                 android:insetTop="0dp"
                                 android:insetBottom="0dp"
                                 android:minHeight="40dp"
@@ -874,7 +868,7 @@
                                 android:layout_marginStart="8dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/bg_chip_unselected"
-                                android:fontFamily="sans-serif-medium"
+                                android:fontFamily="@font/plus_jakarta_sans_semibold"
                                 android:insetTop="0dp"
                                 android:insetBottom="0dp"
                                 android:minHeight="40dp"
@@ -942,7 +936,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:text="Minimum profit to recommend Accept"
                         android:textColor="@color/text_primary"
                         android:textSize="15sp"
@@ -988,7 +982,7 @@
                                 android:layout_height="44dp"
                                 android:layout_marginTop="4dp"
                                 android:background="@drawable/bg_input_clean"
-                                android:fontFamily="sans-serif-medium"
+                                android:fontFamily="@font/plus_jakarta_sans_semibold"
                                 android:fontFeatureSettings="tnum"
                                 android:inputType="numberDecimal"
                                 android:paddingStart="10dp"
@@ -1027,7 +1021,7 @@
                                 android:layout_height="44dp"
                                 android:layout_marginTop="4dp"
                                 android:background="@drawable/bg_input_clean"
-                                android:fontFamily="sans-serif-medium"
+                                android:fontFamily="@font/plus_jakarta_sans_semibold"
                                 android:fontFeatureSettings="tnum"
                                 android:inputType="numberDecimal"
                                 android:paddingStart="10dp"
@@ -1060,7 +1054,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:text="Route &amp; trip limits"
                         android:textColor="@color/text_primary"
                         android:textSize="15sp"
@@ -1097,7 +1091,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
+                                android:fontFamily="@font/plus_jakarta_sans_semibold"
                                 android:text="Pickup near Maps destination"
                                 android:textColor="@color/text_primary"
                                 android:textSize="13.5sp" />
@@ -1115,7 +1109,7 @@
                             android:id="@+id/tvPresetDetourVal"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:fontFeatureSettings="tnum"
                             android:gravity="end"
                             android:text="≤ 1.0 km\n≤ 5 min"
@@ -1147,7 +1141,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
+                                android:fontFamily="@font/plus_jakarta_sans_semibold"
                                 android:text="Max trip distance"
                                 android:textColor="@color/text_primary"
                                 android:textSize="13.5sp" />
@@ -1165,7 +1159,7 @@
                             android:id="@+id/tvPresetMaxTripVal"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:fontFeatureSettings="tnum"
                             android:text="≤ 18 km"
                             android:textColor="@color/text_primary"
@@ -1215,7 +1209,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
                         android:layout_weight="1"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:text="0 of 3 enabled, 100% read-only"
                         android:textColor="@color/text_primary"
                         android:textSize="13.5sp" />
@@ -1239,7 +1233,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:text="1. Google Maps access"
                             android:textColor="@color/text_primary"
                             android:textSize="15sp"
@@ -1251,7 +1245,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:background="@drawable/bg_badge_red"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:paddingStart="10dp"
                             android:paddingTop="4dp"
                             android:paddingEnd="10dp"
@@ -1274,7 +1268,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="48dp"
@@ -1283,7 +1277,7 @@
                         android:textColor="@color/btn_secondary_ink"
                         android:textSize="14sp"
                         app:backgroundTint="@color/btn_secondary_bg"
-                        app:cornerRadius="8dp"
+                        app:cornerRadius="10dp"
                         app:elevation="0dp" />
                 </LinearLayout>
 
@@ -1306,7 +1300,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:text="2. Read-only offer reader"
                             android:textColor="@color/text_primary"
                             android:textSize="15sp"
@@ -1318,7 +1312,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:background="@drawable/bg_badge_red"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:paddingStart="10dp"
                             android:paddingTop="4dp"
                             android:paddingEnd="10dp"
@@ -1341,7 +1335,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="48dp"
@@ -1350,7 +1344,7 @@
                         android:textColor="@color/btn_secondary_ink"
                         android:textSize="14sp"
                         app:backgroundTint="@color/btn_secondary_bg"
-                        app:cornerRadius="8dp"
+                        app:cornerRadius="10dp"
                         app:elevation="0dp" />
                 </LinearLayout>
 
@@ -1373,7 +1367,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:text="3. Floating offer card"
                             android:textColor="@color/text_primary"
                             android:textSize="15sp"
@@ -1385,7 +1379,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:background="@drawable/bg_badge_red"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:paddingStart="10dp"
                             android:paddingTop="4dp"
                             android:paddingEnd="10dp"
@@ -1408,7 +1402,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="48dp"
@@ -1417,7 +1411,7 @@
                         android:textColor="@color/btn_secondary_ink"
                         android:textSize="14sp"
                         app:backgroundTint="@color/btn_secondary_bg"
-                        app:cornerRadius="8dp"
+                        app:cornerRadius="10dp"
                         app:elevation="0dp" />
                 </LinearLayout>
 
@@ -1440,7 +1434,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:text="4. Run in background"
                             android:textColor="@color/text_primary"
                             android:textSize="15sp"
@@ -1452,7 +1446,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:background="@drawable/bg_badge_amber"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:paddingStart="10dp"
                             android:paddingTop="4dp"
                             android:paddingEnd="10dp"
@@ -1475,7 +1469,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="48dp"
@@ -1484,7 +1478,7 @@
                         android:textColor="@color/btn_secondary_ink"
                         android:textSize="14sp"
                         app:backgroundTint="@color/btn_secondary_bg"
-                        app:cornerRadius="8dp"
+                        app:cornerRadius="10dp"
                         app:elevation="0dp" />
                 </LinearLayout>
 
@@ -1507,7 +1501,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:text="Phone setup: Lock Tafer in recent apps"
                             android:textColor="@color/text_primary"
                             android:textSize="14.5sp"
@@ -1520,7 +1514,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:background="@drawable/bg_chip_unselected"
-                            android:fontFamily="sans-serif-medium"
+                            android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minWidth="0dp"
@@ -1568,7 +1562,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="46dp"
@@ -1577,7 +1571,7 @@
                         android:textColor="@color/btn_secondary_ink"
                         android:textSize="13.5sp"
                         app:backgroundTint="@color/btn_secondary_bg"
-                        app:cornerRadius="8dp"
+                        app:cornerRadius="10dp"
                         app:elevation="0dp" />
                 </LinearLayout>
             </LinearLayout>
@@ -1622,7 +1616,7 @@
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
+                                android:fontFamily="@font/plus_jakarta_sans_semibold"
                                 android:text="Accept, strong ride"
                                 android:textColor="@color/text_primary"
                                 android:textSize="14.5sp"
@@ -1683,7 +1677,7 @@
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
+                                android:fontFamily="@font/plus_jakarta_sans_semibold"
                                 android:text="Maybe, borderline"
                                 android:textColor="@color/text_primary"
                                 android:textSize="14.5sp"
@@ -1744,7 +1738,7 @@
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
+                                android:fontFamily="@font/plus_jakarta_sans_semibold"
                                 android:text="Skip, unprofitable"
                                 android:textColor="@color/text_primary"
                                 android:textSize="14.5sp"
@@ -1778,7 +1772,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/plus_jakarta_sans_semibold"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minHeight="52dp"
@@ -1787,7 +1781,7 @@
                     android:textColor="@color/btn_secondary_ink"
                     android:textSize="15sp"
                     app:backgroundTint="@color/btn_secondary_bg"
-                    app:cornerRadius="8dp"
+                    app:cornerRadius="10dp"
                     app:elevation="0dp" />
             </LinearLayout>
         </LinearLayout>
@@ -1812,7 +1806,7 @@
             android:layout_marginEnd="10dp"
             android:layout_weight="1"
             android:ellipsize="end"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/plus_jakarta_sans_semibold"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:maxLines="1"
@@ -1823,7 +1817,7 @@
             android:textSize="15sp"
             android:visibility="gone"
             app:backgroundTint="@color/btn_secondary_bg"
-            app:cornerRadius="8dp"
+            app:cornerRadius="10dp"
             app:elevation="0dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -1832,7 +1826,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1.85"
             android:ellipsize="end"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/plus_jakarta_sans_semibold"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:maxLines="1"
@@ -1843,7 +1837,7 @@
             android:textSize="15.5sp"
             android:textStyle="bold"
             app:backgroundTint="@color/primary"
-            app:cornerRadius="8dp"
+            app:cornerRadius="10dp"
             app:elevation="0dp" />
     </LinearLayout>
 </LinearLayout>

@@ -1,60 +1,60 @@
 <resources>
-    <!-- Uber Base Inspired Palette (System Light Mode) — Achromatic Black/White + Uber Blue + Semantic Signals -->
-    <color name="primary">#000000</color>
-    <color name="primary_dark">#000000</color>
+    <!-- Tafer Design System (Light Mode) — Crisp neutrals, single accent, WCAG-AA semantic verdicts -->
+    <color name="primary">#0F1115</color>
+    <color name="primary_dark">#090B0E</color>
     <color name="on_primary">#FFFFFF</color>
-    <color name="accent">#276EF1</color>
-    <color name="ic_launcher_bg">#000000</color>
+    <color name="accent">#1D5EFF</color>
+    <color name="ic_launcher_bg">#0F1115</color>
 
-    <!-- Flat Tonal Surfaces (No heavy borders or drop shadows) -->
-    <color name="surface_bg">#FFFFFF</color>
-    <color name="surface_card">#F6F6F6</color>
-    <color name="surface_elevated">#EEEEEE</color>
+    <!-- Surfaces & Hairlines -->
+    <color name="surface_bg">#F4F5F7</color>
+    <color name="surface_card">#FFFFFF</color>
+    <color name="surface_elevated">#EFF1F5</color>
     <color name="surface_nav">#FFFFFF</color>
-    <color name="surface_track">#EEEEEE</color>
-    <color name="border_subtle">#E2E2E2</color>
-    <color name="border_strong">#000000</color>
+    <color name="surface_track">#EAECEF</color>
+    <color name="border_subtle">#E4E7EE</color>
+    <color name="border_strong">#0F1115</color>
 
-    <!-- Secondary Button Fill (Uber flat light-grey button) -->
-    <color name="btn_secondary_bg">#EEEEEE</color>
-    <color name="btn_secondary_ink">#000000</color>
+    <!-- Secondary Button Fill -->
+    <color name="btn_secondary_bg">#ECEEF3</color>
+    <color name="btn_secondary_ink">#0F1115</color>
 
-    <!-- Uber High-Contrast Typography -->
-    <color name="text_primary">#000000</color>
-    <color name="text_secondary">#545454</color>
-    <color name="text_muted">#6B6B6B</color>
+    <!-- Typography -->
+    <color name="text_primary">#0F1115</color>
+    <color name="text_secondary">#525866</color>
+    <color name="text_muted">#788091</color>
 
-    <!-- Uber Semantic Verdicts -->
-    <color name="verdict_green">#05944F</color>
-    <color name="verdict_green_text">#057A40</color>
-    <color name="verdict_green_sub">#066636</color>
-    <color name="verdict_green_bg">#E6F4EC</color>
-    <color name="verdict_green_stroke">#B7E4CA</color>
+    <!-- Semantic Verdicts (WCAG-AA Light) -->
+    <color name="verdict_green">#0A8754</color>
+    <color name="verdict_green_text">#066C42</color>
+    <color name="verdict_green_sub">#0D5C3B</color>
+    <color name="verdict_green_bg">#EAF7F1</color>
+    <color name="verdict_green_stroke">#BAE6D0</color>
 
-    <color name="verdict_amber">#FFC043</color>
-    <color name="verdict_amber_text">#996500</color>
-    <color name="verdict_amber_sub">#7A5000</color>
-    <color name="verdict_amber_bg">#FFF6DF</color>
-    <color name="verdict_amber_stroke">#F5D88E</color>
+    <color name="verdict_amber">#D97706</color>
+    <color name="verdict_amber_text">#9A4D00</color>
+    <color name="verdict_amber_sub">#7C3E00</color>
+    <color name="verdict_amber_bg">#FFF6E5</color>
+    <color name="verdict_amber_stroke">#F6D79A</color>
 
-    <color name="verdict_red">#E11900</color>
-    <color name="verdict_red_text">#C41600</color>
-    <color name="verdict_red_sub">#9E1200</color>
-    <color name="verdict_red_bg">#FFEFED</color>
-    <color name="verdict_red_stroke">#F7C4BE</color>
+    <color name="verdict_red">#DC2626</color>
+    <color name="verdict_red_text">#B42318</color>
+    <color name="verdict_red_sub">#912018</color>
+    <color name="verdict_red_bg">#FEF0EE</color>
+    <color name="verdict_red_stroke">#F8C5C0</color>
 
-    <!-- Trip Radar Floating Offer HUD -->
+    <!-- Floating Offer HUD (Light) -->
     <color name="overlay_surface">#FFFFFF</color>
-    <color name="overlay_metric_bg">#F6F6F6</color>
-    <color name="overlay_metric_stroke">#E2E2E2</color>
-    <color name="overlay_text">#000000</color>
-    <color name="overlay_subtext">#545454</color>
-    <color name="overlay_progress_bg">#EEEEEE</color>
+    <color name="overlay_metric_bg">#F4F5F7</color>
+    <color name="overlay_metric_stroke">#E4E7EE</color>
+    <color name="overlay_text">#0F1115</color>
+    <color name="overlay_subtext">#525866</color>
+    <color name="overlay_progress_bg">#E8EBF0</color>
 
-    <!-- Unused legacy aliases kept for resource safety -->
-    <color name="plate_bg">#000000</color>
+    <!-- Legacy aliases kept for resource safety -->
+    <color name="plate_bg">#0F1115</color>
     <color name="plate_ink">#FFFFFF</color>
-    <color name="plate_muted">#AFAFAF</color>
-    <color name="plate_rule">#2E2E2E</color>
+    <color name="plate_muted">#9FA6B8</color>
+    <color name="plate_rule">#232834</color>
     <color name="plate_figure">#FFFFFF</color>
 </resources>

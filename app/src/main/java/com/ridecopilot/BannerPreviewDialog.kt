@@ -2,6 +2,7 @@ package com.ridecopilot
 
 import android.app.Activity
 import android.app.Dialog
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
@@ -14,6 +15,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import kotlin.math.roundToInt
 
 /**
@@ -62,10 +64,18 @@ object BannerPreviewDialog {
             DecisionVerdict.DECLINE -> ContextCompat.getColor(activity, R.color.verdict_red)
         }
 
+        val badgeBgRes = when (eval.verdict) {
+            DecisionVerdict.ACCEPT -> R.drawable.bg_badge_green
+            DecisionVerdict.MAYBE -> R.drawable.bg_badge_amber
+            DecisionVerdict.DECLINE -> R.drawable.bg_badge_red
+        }
         container.setBackgroundResource(bgRes)
+        cardWrapper.findViewById<View>(R.id.viewOverlayAccentBar)?.backgroundTintList =
+            ColorStateList.valueOf(signalColor)
         cardWrapper.findViewById<TextView>(R.id.tvOverlayHeadline).apply {
             text = eval.headline
             setTextColor(headlineColor)
+            setBackgroundResource(badgeBgRes)
         }
 
         val netPerKmR = (eval.netPerKm * 10.0).roundToInt() / 10.0
@@ -92,21 +102,21 @@ object BannerPreviewDialog {
         }
         val bubblePreview = TextView(activity).apply {
             text = "TAFER"
-            setTextColor(android.graphics.Color.WHITE)
+            setTextColor(ContextCompat.getColor(activity, R.color.on_primary))
             textSize = 11f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            typeface = ResourcesCompat.getFont(activity, R.font.plus_jakarta_sans_bold)
             gravity = Gravity.CENTER
             setPadding(
-                (11 * density).roundToInt(),
+                (12 * density).roundToInt(),
                 (7 * density).roundToInt(),
-                (11 * density).roundToInt(),
+                (12 * density).roundToInt(),
                 (7 * density).roundToInt()
             )
             background = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = 999f
-                setColor(android.graphics.Color.parseColor("#18181B"))
+                setColor(ContextCompat.getColor(activity, R.color.primary))
             }
-            elevation = 6f * density
+            elevation = 4f * density
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -151,6 +161,9 @@ object BannerPreviewDialog {
             )
         }
         dialog.setCanceledOnTouchOutside(true)
-        runCatching { dialog.show() }
+        runCatching {
+            dialog.show()
+            UiMotion.animateOverlayEnter(cardWrapper, fromBottom = false)
+        }
     }
 }

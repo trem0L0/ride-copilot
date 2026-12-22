@@ -8,64 +8,156 @@ import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.res.ResourcesCompat
 import com.google.android.material.switchmaterial.SwitchMaterial
 import kotlin.math.roundToInt
 
 /**
  * Modular UI controller that attaches:
- * 1. Dashboard Health + OEM Battery Playbook + Live Diagnostic + CSV Export card.
+ * 1. Dashboard Device Health & collapsible OEM Survival card.
  * 2. Settings Destination-First Rules (Go-To zones, long-trip bypass, blocked pickup/drop zones,
- *    min/max fare, Boost/Saver toggle, payment filter, floating bubble toggle, OCR fallback toggle).
+ *    min/max fare, Boost/Saver toggle, payment filter, floating bubble toggle).
  */
 class CopilotPowerFeaturesUi(
     private val activity: Activity,
     private val config: ConfigStore,
     private val onStateChanged: () -> Unit
 ) {
+    private var statusDot: View? = null
+    private var tvStatusBadge: TextView? = null
+    private var tvToggleDetails: TextView? = null
+    private var detailsContainer: LinearLayout? = null
     private var tvDiagSummary: TextView? = null
     private var tvInstalledApps: TextView? = null
     private var btnBatteryFix: Button? = null
+    private var detailsExpanded = false
 
     fun attachToDashboard(sectionDashboard: LinearLayout, anchorCard: View) {
         val idx = sectionDashboard.indexOfChild(anchorCard).let { if (it >= 0) it + 1 else sectionDashboard.childCount }
         val card = makeCard()
 
-        card.addView(makeTitle("Phone & Battery Setup"))
+        // Compact header row: status dot + "Device health" + status pill + "Details ▾"
+        val headerRow = makeRow().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            isFocusable = true
+            minimumHeight = dp(40)
+        }
 
-        val diagTv = makeBody("").apply { setPadding(0, dp(4), 0, dp(4)) }
-        tvDiagSummary = diagTv
-        card.addView(diagTv)
+        val dot = View(activity).apply {
+            setBackgroundResource(R.drawable.bg_status_dot)
+            layoutParams = LinearLayout.LayoutParams(dp(9), dp(9)).apply {
+                marginEnd = dp(10)
+            }
+        }
+        statusDot = dot
+        headerRow.addView(dot)
 
-        val appsTv = makeMuted("").apply { setPadding(0, 0, 0, dp(6)) }
-        tvInstalledApps = appsTv
-        card.addView(appsTv)
+        val title = TextView(activity).apply {
+            text = "Device health"
+            setTextColor(color(R.color.text_primary))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+            typeface = font(R.font.plus_jakarta_sans_semibold)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        headerRow.addView(title)
 
-        val playbook = OemSetupHelper.getPlaybook()
-        card.addView(makeMuted("${playbook.brandLabel} survival tips:\n${playbook.steps.joinToString("\n")}").apply {
-            setPadding(0, 0, 0, dp(8))
-        })
+        val badge = TextView(activity).apply {
+            text = "Ready"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            typeface = font(R.font.plus_jakarta_sans_bold)
+            setPadding(dp(10), dp(3), dp(10), dp(3))
+            setBackgroundResource(R.drawable.bg_badge_green)
+            setTextColor(color(R.color.verdict_green_text))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                marginEnd = dp(10)
+            }
+        }
+        tvStatusBadge = badge
+        headerRow.addView(badge)
 
-        val row1 = makeRow()
-        val battBtn = makeButton("Battery Fix", Color.parseColor("#D97706")) {
+        val toggleTv = TextView(activity).apply {
+            text = "Details ▸"
+            setTextColor(color(R.color.text_secondary))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            typeface = font(R.font.plus_jakarta_sans_medium)
+        }
+        tvToggleDetails = toggleTv
+        headerRow.addView(toggleTv)
+
+        card.addView(headerRow)
+
+        // Actionable battery button stays immediately visible when restricted
+        val battBtn = makePrimaryButton("Fix battery limit", isAccent = false) {
             OemSetupHelper.requestIgnoreBatteryOptimizations(activity)
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(10)
+            }
         }
         btnBatteryFix = battBtn
-        row1.addView(battBtn)
-        card.addView(row1)
+        card.addView(battBtn)
+
+        // Collapsible diagnostic & OEM survival playbook
+        val details = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(0, dp(10), 0, 0)
+        }
+        detailsContainer = details
+
+        val divider = View(activity).apply {
+            setBackgroundColor(color(R.color.border_subtle))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(1)
+            ).apply {
+                bottomMargin = dp(10)
+            }
+        }
+        details.addView(divider)
+
+        val diagTv = makeBody("").apply { setPadding(0, 0, 0, dp(4)) }
+        tvDiagSummary = diagTv
+        details.addView(diagTv)
+
+        val appsTv = makeMuted("").apply { setPadding(0, 0, 0, dp(8)) }
+        tvInstalledApps = appsTv
+        details.addView(appsTv)
+
+        val playbook = OemSetupHelper.getPlaybook()
+        details.addView(makeMuted("${playbook.brandLabel} tips:\n${playbook.steps.joinToString("\n")}").apply {
+            setLineSpacing(2f * activity.resources.displayMetrics.density, 1f)
+            setPadding(0, 0, 0, if (playbook.hasAutostartShortcut) dp(10) else 0)
+        })
 
         if (playbook.hasAutostartShortcut) {
-            val row2 = makeRow().apply { setPadding(0, dp(6), 0, 0) }
-            row2.addView(makeButton("Autostart", Color.parseColor("#1D4ED8")) {
+            details.addView(makeSecondaryButton("Open autostart settings") {
                 OemSetupHelper.openAutostartSettings(activity)
             })
-            card.addView(row2)
+        }
+
+        card.addView(details)
+
+        headerRow.setOnClickListener {
+            detailsExpanded = !detailsExpanded
+            toggleTv.text = if (detailsExpanded) "Details ▾" else "Details ▸"
+            UiMotion.animateSectionToggle(details, detailsExpanded)
         }
 
         sectionDashboard.addView(card, idx)
@@ -74,23 +166,34 @@ class CopilotPowerFeaturesUi(
 
     fun refreshDashboardCard() {
         val report = OemSetupHelper.buildHealthReport(activity)
+        val ok = report.batteryUnrestricted
+
         tvDiagSummary?.text = report.diagnosticSummary
         tvInstalledApps?.text = if (report.installedDriverApps.isEmpty()) {
             "Detected apps: none"
         } else {
             "Detected apps: ${report.installedDriverApps.joinToString(", ")}"
         }
-        btnBatteryFix?.visibility = if (report.batteryUnrestricted) View.GONE else View.VISIBLE
+
+        statusDot?.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(color(if (ok) R.color.verdict_green else R.color.verdict_amber))
+        }
+        tvStatusBadge?.apply {
+            text = if (ok) "Ready" else "Action needed"
+            setBackgroundResource(if (ok) R.drawable.bg_badge_green else R.drawable.bg_badge_amber)
+            setTextColor(color(if (ok) R.color.verdict_green_text else R.color.verdict_amber_text))
+        }
+        btnBatteryFix?.visibility = if (ok) View.GONE else View.VISIBLE
     }
 
     fun attachToSettings(sectionSettings: LinearLayout) {
         val card = makeCard()
-        card.addView(makeTitle("Destination Zones, Smart Filters & Bubble"))
+        card.addView(makeTitle("Destination zones & smart filters"))
         card.addView(makeMuted("Read-only copilot rules — zero auto-clicking, 100% account-safe.").apply {
-            setPadding(0, dp(2), 0, dp(8))
+            setPadding(0, dp(3), 0, dp(10))
         })
 
-        // Floating bubble & OCR switches
         val swBubble = makeSwitch("Floating status bubble (keeps app alive)", config.floatingBubbleEnabled) { checked ->
             config.floatingBubbleEnabled = checked
             BubbleService.sync(activity, forceShowBubble = checked)
@@ -103,76 +206,82 @@ class CopilotPowerFeaturesUi(
         }
         card.addView(swBoost)
 
-        // Go-To keywords
         card.addView(makeLabel("Go-To / Heading Home zones (comma-separated)"))
         card.addView(makeTextInput("e.g. Koramangala, Indiranagar, Airport", config.goToKeywords) {
             config.goToKeywords = it
             BubbleService.sync(activity)
         })
 
-        // Go-To long trip bypass
-        card.addView(makeLabel("Go-To long-trip bypass km (0 = off, any direction if trip ≥ km)"))
+        card.addView(makeLabel("Go-To long-trip bypass km (0 = off)"))
         card.addView(makeNumberInput("e.g. 12", config.goToAnyAfterKm) {
             config.goToAnyAfterKm = it
         })
 
-        // Blocked zones
-        card.addView(makeLabel("Blocked Pickup zones (comma-separated)"))
+        card.addView(makeLabel("Blocked pickup zones (comma-separated)"))
         card.addView(makeTextInput("e.g. Silk Board, Old Town", config.blockedPickupWords) {
             config.blockedPickupWords = it
         })
 
-        card.addView(makeLabel("Blocked Drop zones (comma-separated)"))
+        card.addView(makeLabel("Blocked drop zones (comma-separated)"))
         card.addView(makeTextInput("e.g. Outskirts, Airport", config.blockedDropWords) {
             config.blockedDropWords = it
         })
 
-        // Min / Max fare row
-        card.addView(makeLabel("Min / Max Fare (${config.currencySymbol}, 0 = no limit)"))
+        card.addView(makeLabel("Min / max fare (${config.currencySymbol}, 0 = no limit)"))
         val fareRow = makeRow()
         val etMinFare = makeNumberInput("Min fare", config.minFareAmount) { config.minFareAmount = it }.apply {
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                setMargins(0, 0, dp(4), 0)
+            layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                marginEnd = dp(5)
             }
         }
         val etMaxFare = makeNumberInput("Max fare", config.maxFareAmount) { config.maxFareAmount = it }.apply {
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                setMargins(dp(4), 0, 0, 0)
+            layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                marginStart = dp(5)
             }
         }
         fareRow.addView(etMinFare)
         fareRow.addView(etMaxFare)
         card.addView(fareRow)
 
-        // Payment filter row
         card.addView(makeLabel("Payment filter"))
-        val payRow = makeRow()
+        val payTrack = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundResource(R.drawable.bg_pill_track)
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(4)
+            }
+        }
+
         lateinit var bAll: Button
         lateinit var bCash: Button
         lateinit var bOnline: Button
         fun stylePayButtons() {
             val mode = config.paymentFilterMode
-            setChipActive(bAll, mode == ConfigStore.PAYMENT_FILTER_ALL)
-            setChipActive(bCash, mode == ConfigStore.PAYMENT_FILTER_CASH_ONLY)
-            setChipActive(bOnline, mode == ConfigStore.PAYMENT_FILTER_ONLINE_ONLY)
+            setSegmentActive(bAll, mode == ConfigStore.PAYMENT_FILTER_ALL)
+            setSegmentActive(bCash, mode == ConfigStore.PAYMENT_FILTER_CASH_ONLY)
+            setSegmentActive(bOnline, mode == ConfigStore.PAYMENT_FILTER_ONLINE_ONLY)
         }
-        bAll = makeButton("All", Color.parseColor("#334155")) {
+        bAll = makeSegmentButton("All") {
             config.paymentFilterMode = ConfigStore.PAYMENT_FILTER_ALL
             stylePayButtons()
         }
-        bCash = makeButton("Cash only", Color.parseColor("#334155")) {
+        bCash = makeSegmentButton("Cash only") {
             config.paymentFilterMode = ConfigStore.PAYMENT_FILTER_CASH_ONLY
             stylePayButtons()
         }
-        bOnline = makeButton("Online/UPI", Color.parseColor("#334155")) {
+        bOnline = makeSegmentButton("Online / UPI") {
             config.paymentFilterMode = ConfigStore.PAYMENT_FILTER_ONLINE_ONLY
             stylePayButtons()
         }
-        payRow.addView(bAll)
-        payRow.addView(bCash)
-        payRow.addView(bOnline)
+        payTrack.addView(bAll)
+        payTrack.addView(bCash)
+        payTrack.addView(bOnline)
         stylePayButtons()
-        card.addView(payRow)
+        card.addView(payTrack)
 
         sectionSettings.addView(card, 1.coerceAtMost(sectionSettings.childCount))
     }
@@ -195,45 +304,45 @@ class CopilotPowerFeaturesUi(
 
     private fun makeCard(): LinearLayout = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(14), dp(12), dp(14), dp(12))
-        background = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(14).toFloat()
-            setColor(Color.parseColor("#111827"))
-            setStroke(dp(1), Color.parseColor("#1F2937"))
-        }
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        setBackgroundResource(R.drawable.bg_card_white)
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply {
-            setMargins(0, dp(10), 0, dp(10))
+            topMargin = dp(12)
+            bottomMargin = dp(12)
         }
     }
 
     private fun makeTitle(text: String): TextView = TextView(activity).apply {
         this.text = text
-        setTextColor(Color.WHITE)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        setTextColor(color(R.color.text_primary))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
+        typeface = font(R.font.plus_jakarta_sans_semibold)
+        letterSpacing = -0.01f
     }
 
     private fun makeBody(text: String): TextView = TextView(activity).apply {
         this.text = text
-        setTextColor(Color.parseColor("#E2E8F0"))
+        setTextColor(color(R.color.text_primary))
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        typeface = font(R.font.plus_jakarta_sans_regular)
     }
 
     private fun makeMuted(text: String): TextView = TextView(activity).apply {
         this.text = text
-        setTextColor(Color.parseColor("#94A3B8"))
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        setTextColor(color(R.color.text_secondary))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+        typeface = font(R.font.plus_jakarta_sans_regular)
     }
 
     private fun makeLabel(text: String): TextView = TextView(activity).apply {
         this.text = text
-        setTextColor(Color.parseColor("#CBD5E1"))
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-        setPadding(0, dp(8), 0, dp(3))
+        setTextColor(color(R.color.text_secondary))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+        typeface = font(R.font.plus_jakarta_sans_medium)
+        setPadding(0, dp(10), 0, dp(4))
     }
 
     private fun makeRow(): LinearLayout = LinearLayout(activity).apply {
@@ -247,8 +356,13 @@ class CopilotPowerFeaturesUi(
     private fun makeSwitch(label: String, initial: Boolean, onChanged: (Boolean) -> Unit): SwitchMaterial =
         SwitchMaterial(activity).apply {
             text = label
-            setTextColor(Color.parseColor("#F1F5F9"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(color(R.color.text_primary))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            typeface = font(R.font.plus_jakarta_sans_medium)
+            minHeight = dp(48)
+            isUseMaterialThemeColors = false
+            trackTintList = ContextCompat.getColorStateList(activity, R.color.switch_standard_track)
+            thumbTintList = ContextCompat.getColorStateList(activity, R.color.switch_standard_thumb)
             isChecked = initial
             setOnCheckedChangeListener { _, checked -> onChanged(checked) }
         }
@@ -257,16 +371,17 @@ class CopilotPowerFeaturesUi(
         EditText(activity).apply {
             hint = hintText
             setText(initial)
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#64748B"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-            setPadding(dp(10), dp(8), dp(10), dp(8))
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(8).toFloat()
-                setColor(Color.parseColor("#1E293B"))
-                setStroke(dp(1), Color.parseColor("#334155"))
-            }
+            setTextColor(color(R.color.text_primary))
+            setHintTextColor(color(R.color.text_muted))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = font(R.font.plus_jakarta_sans_regular)
+            minHeight = dp(48)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setBackgroundResource(R.drawable.bg_input_clean)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(48)
+            )
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
@@ -281,35 +396,84 @@ class CopilotPowerFeaturesUi(
             onChanged(raw.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0)
         }.apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            fontFeatureSettings = "tnum"
         }
 
-    private fun makeButton(label: String, bgColor: Int, onClick: () -> Unit): Button = Button(activity).apply {
+    private fun makePrimaryButton(label: String, isAccent: Boolean, onClick: () -> Unit): Button = Button(activity).apply {
         text = label
         isAllCaps = false
-        setTextColor(Color.WHITE)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-        minHeight = 0
-        minimumHeight = 0
-        setPadding(dp(10), dp(8), dp(10), dp(8))
+        setTextColor(color(if (isAccent) R.color.verdict_green_text else R.color.on_primary))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        typeface = font(R.font.plus_jakarta_sans_semibold)
+        minHeight = dp(48)
+        minimumHeight = dp(48)
+        setPadding(dp(16), dp(10), dp(16), dp(10))
         background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(8).toFloat()
-            setColor(bgColor)
+            cornerRadius = dp(10).toFloat()
+            setColor(color(if (isAccent) R.color.verdict_green_bg else R.color.primary))
+            if (isAccent) setStroke(dp(1), color(R.color.verdict_green_stroke))
         }
-        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-            setMargins(dp(3), 0, dp(3), 0)
-        }
+        stateListAnimator = null
+        elevation = 0f
+        UiMotion.attachPressScale(this)
         setOnClickListener { onClick() }
     }
 
-    private fun setChipActive(btn: Button, active: Boolean) {
-        btn.background = GradientDrawable().apply {
+    private fun makeSecondaryButton(label: String, onClick: () -> Unit): Button = Button(activity).apply {
+        text = label
+        isAllCaps = false
+        setTextColor(color(R.color.btn_secondary_ink))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+        typeface = font(R.font.plus_jakarta_sans_semibold)
+        minHeight = dp(48)
+        minimumHeight = dp(48)
+        setPadding(dp(14), dp(10), dp(14), dp(10))
+        background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(8).toFloat()
-            setColor(if (active) Color.parseColor("#059669") else Color.parseColor("#1E293B"))
-            setStroke(dp(1), if (active) Color.parseColor("#10B981") else Color.parseColor("#334155"))
+            cornerRadius = dp(10).toFloat()
+            setColor(color(R.color.btn_secondary_bg))
+            setStroke(dp(1), color(R.color.border_subtle))
+        }
+        stateListAnimator = null
+        elevation = 0f
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        UiMotion.attachPressScale(this)
+        setOnClickListener { onClick() }
+    }
+
+    private fun makeSegmentButton(label: String, onClick: () -> Unit): Button = Button(activity).apply {
+        text = label
+        isAllCaps = false
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+        typeface = font(R.font.plus_jakarta_sans_semibold)
+        minWidth = 0
+        minimumWidth = 0
+        minHeight = dp(44)
+        minimumHeight = dp(44)
+        setPadding(dp(6), dp(8), dp(6), dp(8))
+        stateListAnimator = null
+        elevation = 0f
+        layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f)
+        setOnClickListener { onClick() }
+    }
+
+    private fun setSegmentActive(btn: Button, active: Boolean) {
+        if (active) {
+            btn.setBackgroundResource(R.drawable.bg_pill_active)
+            btn.setTextColor(color(R.color.on_primary))
+        } else {
+            btn.setBackgroundColor(Color.TRANSPARENT)
+            btn.setTextColor(color(R.color.text_primary))
         }
     }
+
+    private fun color(resId: Int): Int = ContextCompat.getColor(activity, resId)
+
+    private fun font(resId: Int) = ResourcesCompat.getFont(activity, resId)
 
     private fun dp(value: Int): Int = (value * activity.resources.displayMetrics.density).roundToInt()
 }

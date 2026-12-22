@@ -1,13 +1,15 @@
 package com.ridecopilot
 
 import android.content.Context
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
-import android.view.View
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import kotlin.math.roundToInt
 
 /**
@@ -26,30 +28,45 @@ object DashboardFeedRenderer {
     ) {
         container.removeAllViews()
         val density = context.resources.displayMetrics.density
-        val pad = (13 * density).toInt()
+        val padH = (16 * density).toInt()
+        val padV = (14 * density).toInt()
+        val fontBold = ResourcesCompat.getFont(context, R.font.plus_jakarta_sans_bold)
+        val fontSemiBold = ResourcesCompat.getFont(context, R.font.plus_jakarta_sans_semibold)
+        val fontRegular = ResourcesCompat.getFont(context, R.font.plus_jakarta_sans_regular)
+        val fontExtraBold = ResourcesCompat.getFont(context, R.font.plus_jakarta_sans_extrabold)
 
         if (filteredEntries.isEmpty()) {
             val emptyCard = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
                 setBackgroundResource(R.drawable.bg_card_white)
-                setPadding((18 * density).toInt(), (24 * density).toInt(), (18 * density).toInt(), (24 * density).toInt())
+                setPadding((24 * density).toInt(), (32 * density).toInt(), (24 * density).toInt(), (32 * density).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 )
             }
+            emptyCard.addView(ImageView(context).apply {
+                setImageResource(R.drawable.ic_radar_empty)
+                contentDescription = null
+                layoutParams = LinearLayout.LayoutParams((42 * density).toInt(), (42 * density).toInt()).apply {
+                    bottomMargin = (12 * density).toInt()
+                }
+            })
             emptyCard.addView(TextView(context).apply {
                 text = if (allEntriesEmpty) AppStrings.emptyTitle(lang) else "No offers match this filter"
-                textSize = 15f
+                textSize = 15.5f
+                typeface = fontBold
+                gravity = Gravity.CENTER
                 setTextColor(ContextCompat.getColor(context, R.color.text_primary))
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding(0, 0, 0, (6 * density).toInt())
+                setPadding(0, 0, 0, (4 * density).toInt())
             })
             emptyCard.addView(TextView(context).apply {
                 text = if (allEntriesEmpty) AppStrings.emptySubtitle(lang) else "Switch back to 'All' to see every tracked offer."
-                textSize = 12.5f
+                textSize = 13f
+                typeface = fontRegular
                 gravity = Gravity.CENTER
+                setLineSpacing(3f * density, 1f)
                 setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
             })
             container.addView(emptyCard)
@@ -57,36 +74,26 @@ object DashboardFeedRenderer {
         }
 
         val appCtx = context.applicationContext
+        val cardGap = (8 * density).toInt()
+
         for (entry in filteredEntries.take(25)) {
-            val bgRes = when (entry.verdict) {
-                "ACCEPT" -> R.drawable.bg_offer_accent_green
-                "MAYBE" -> R.drawable.bg_offer_accent_amber
-                else -> R.drawable.bg_offer_accent_red
+            val (bgRes, badgeBgRes, accentColorRes) = when (entry.verdict) {
+                "ACCEPT" -> Triple(R.drawable.bg_offer_accent_green, R.drawable.bg_badge_green, R.color.verdict_green_text)
+                "MAYBE" -> Triple(R.drawable.bg_offer_accent_amber, R.drawable.bg_badge_amber, R.color.verdict_amber_text)
+                else -> Triple(R.drawable.bg_offer_accent_red, R.drawable.bg_badge_red, R.color.verdict_red_text)
             }
-            val swatchColor = ContextCompat.getColor(
-                context,
-                when (entry.verdict) {
-                    "ACCEPT" -> R.color.verdict_green
-                    "MAYBE" -> R.color.verdict_amber
-                    else -> R.color.verdict_red
-                }
-            )
-            val accentColor = ContextCompat.getColor(
-                context,
-                when (entry.verdict) {
-                    "ACCEPT" -> R.color.verdict_green_text
-                    "MAYBE" -> R.color.verdict_amber_text
-                    else -> R.color.verdict_red_text
-                }
-            )
+            val accentColor = ContextCompat.getColor(context, accentColorRes)
+
             val card = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding((14 * density).toInt(), pad, pad, pad)
+                setPadding(padH, padV, padH, padV)
                 setBackgroundResource(bgRes)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                )
+                ).apply {
+                    bottomMargin = cardGap
+                }
             }
 
             val headerRow = LinearLayout(context).apply {
@@ -100,44 +107,78 @@ object DashboardFeedRenderer {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
+
             val pillRow = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            pillRow.addView(View(context).apply {
-                setBackgroundColor(swatchColor)
-                val sz = (10 * density).toInt()
-                layoutParams = LinearLayout.LayoutParams(sz, sz).apply { marginEnd = (8 * density).toInt() }
+            pillRow.addView(TextView(context).apply {
+                text = verdictBadge
+                textSize = 11f
+                typeface = fontBold
+                setTextColor(accentColor)
+                setBackgroundResource(badgeBgRes)
+                setPadding((9 * density).toInt(), (3 * density).toInt(), (9 * density).toInt(), (3 * density).toInt())
             })
             pillRow.addView(TextView(context).apply {
-                text = "$verdictBadge  ${entry.platform}  $timeStr"
-                textSize = 12f
+                text = entry.platform
+                textSize = 13.5f
+                typeface = fontSemiBold
                 setTextColor(ContextCompat.getColor(context, R.color.text_primary))
-                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding((8 * density).toInt(), 0, 0, 0)
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            })
+            pillRow.addView(TextView(context).apply {
+                text = "· $timeStr"
+                textSize = 12f
+                typeface = fontRegular
+                fontFeatureSettings = "tnum"
+                setTextColor(ContextCompat.getColor(context, R.color.text_muted))
+                setPadding((6 * density).toInt(), 0, 0, 0)
             })
 
             val netKmR = (entry.netPerKm * 10.0).roundToInt() / 10.0
             val kmR = (entry.totalKm * 10.0).roundToInt() / 10.0
-            metaCol.addView(pillRow)
-            metaCol.addView(TextView(context).apply {
-                text = "Net ${entry.currencySymbol}${entry.netProfit.roundToInt()}   ${entry.currencySymbol}$netKmR/km   $kmR km"
-                textSize = 13.5f
+
+            val metricRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, (8 * density).toInt(), 0, 0)
+            }
+            metricRow.addView(TextView(context).apply {
+                text = "Net ${entry.currencySymbol}${entry.netProfit.roundToInt()}"
+                textSize = 18f
+                letterSpacing = -0.02f
                 fontFeatureSettings = "tnum"
+                typeface = fontExtraBold
                 setTextColor(accentColor)
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding(0, (5 * density).toInt(), 0, 0)
             })
+            metricRow.addView(TextView(context).apply {
+                text = "  ·  ${entry.currencySymbol}$netKmR/km  ·  $kmR km"
+                textSize = 12.5f
+                fontFeatureSettings = "tnum"
+                typeface = fontSemiBold
+                setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            })
+
+            metaCol.addView(pillRow)
+            metaCol.addView(metricRow)
 
             val btnLogToggle = Button(context).apply {
                 text = AppStrings.loggedBtnLabel(lang, entry.accepted)
                 isAllCaps = false
-                textSize = 11.5f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding((12 * density).toInt(), (8 * density).toInt(), (12 * density).toInt(), (8 * density).toInt())
+                textSize = 12f
+                typeface = fontBold
+                setPadding((14 * density).toInt(), (8 * density).toInt(), (14 * density).toInt(), (8 * density).toInt())
                 minWidth = 0
                 minimumWidth = 0
                 minHeight = (44 * density).toInt()
                 minimumHeight = (44 * density).toInt()
+                stateListAnimator = null
+                elevation = 0f
                 if (entry.accepted) {
                     setBackgroundResource(R.drawable.bg_chip_selected)
                     setTextColor(ContextCompat.getColor(context, R.color.on_primary))
@@ -147,8 +188,9 @@ object DashboardFeedRenderer {
                 }
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginStart = (8 * density).toInt() }
+                    (44 * density).toInt()
+                ).apply { marginStart = (10 * density).toInt() }
+                UiMotion.attachPressScale(this)
                 setOnClickListener {
                     it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     historyStore.toggleAccepted(entry.id)
@@ -168,6 +210,7 @@ object DashboardFeedRenderer {
             }
             headerRow.addView(metaCol)
             headerRow.addView(btnLogToggle)
+            card.addView(headerRow)
 
             val routeSummary = if (entry.pickupLocation.isNotBlank() || entry.dropLocation.isNotBlank()) {
                 "${entry.pickupLocation.ifBlank { "Pickup" }} → ${entry.dropLocation.ifBlank { "Drop" }}"
@@ -177,19 +220,21 @@ object DashboardFeedRenderer {
                 "Maps: ${entry.mapsDestination}$distPart"
             } else ""
             val footerParts = buildList {
-                add("Gross ${entry.currencySymbol}${entry.grossFare.roundToInt()}")
+                add("Gross ${entry.currencySymbol}${entry.grossFare.roundToInt()}  ·  ${AppStrings.alertBadge(lang, entry.bannerShown)}")
                 if (routeSummary.isNotBlank()) add(routeSummary)
                 if (mapsLine.isNotBlank()) add(mapsLine)
-                add(AppStrings.alertBadge(lang, entry.bannerShown))
                 entry.filterNote.takeIf { it.isNotBlank() }?.let { add(it) }
             }
-            card.addView(headerRow)
             card.addView(TextView(context).apply {
                 text = footerParts.joinToString("\n")
                 textSize = 12f
-                setLineSpacing(2.5f * density, 1f)
+                typeface = fontRegular
+                fontFeatureSettings = "tnum"
+                maxLines = 4
+                ellipsize = TextUtils.TruncateAt.END
+                setLineSpacing(3f * density, 1f)
                 setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
-                setPadding(0, (8 * density).toInt(), 0, 0)
+                setPadding(0, (10 * density).toInt(), 0, 0)
             })
             container.addView(card)
         }

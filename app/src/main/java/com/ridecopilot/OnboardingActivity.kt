@@ -104,6 +104,7 @@ class OnboardingActivity : AppCompatActivity() {
     private lateinit var btnNext: Button
 
     private var currentStep = 1
+    private var previousStep = 0
     private var selectedCategory: VehicleCategory = VehicleCategory.BIKE_SCOOTER
     private var selectedFuel: FuelType = FuelType.PETROL
     private var currentModels: List<VehicleModelPreset> = emptyList()
@@ -236,6 +237,7 @@ class OnboardingActivity : AppCompatActivity() {
 
         btnBack = findViewById(R.id.btnOnboardBack)
         btnNext = findViewById(R.id.btnFinishOnboarding)
+        UiMotion.attachPressScale(btnNext, btnBack)
 
         val defaultPrefix = when (Locale.getDefault().country.uppercase()) {
             "IN" -> "+91 "
@@ -615,9 +617,18 @@ class OnboardingActivity : AppCompatActivity() {
 
     private fun renderStep() {
         val totalSteps = if (isEditMode && currentStep <= 3) 3 else 6
-        progressSteps.max = totalSteps
-        progressSteps.progress = currentStep.coerceAtMost(totalSteps)
+        progressSteps.max = totalSteps * 100
+        val targetProgress = currentStep.coerceAtMost(totalSteps) * 100
+        if (previousStep == 0) {
+            progressSteps.progress = targetProgress
+        } else {
+            UiMotion.animateProgress(progressSteps, targetProgress)
+        }
         tvStepCounter.text = "Step $currentStep of $totalSteps"
+
+        val forward = currentStep >= previousStep
+        val animate = previousStep != 0 && previousStep != currentStep
+        previousStep = currentStep
 
         step1ConsentContainer.visibility = if (currentStep == 1) View.VISIBLE else View.GONE
         step2AccountContainer.visibility = if (currentStep == 2) View.VISIBLE else View.GONE
@@ -625,6 +636,18 @@ class OnboardingActivity : AppCompatActivity() {
         step4RulesContainer.visibility = if (currentStep == 4) View.VISIBLE else View.GONE
         step5PermissionsContainer.visibility = if (currentStep == 5) View.VISIBLE else View.GONE
         step6GuideContainer.visibility = if (currentStep == 6) View.VISIBLE else View.GONE
+
+        if (animate) {
+            val activeStepView = when (currentStep) {
+                1 -> step1ConsentContainer
+                2 -> step2AccountContainer
+                3 -> step3VehicleContainer
+                4 -> step4RulesContainer
+                5 -> step5PermissionsContainer
+                else -> step6GuideContainer
+            }
+            UiMotion.animateStepEnter(activeStepView, forward)
+        }
 
         btnBack.visibility = View.VISIBLE
         val lang = config.appLanguage

@@ -28,6 +28,7 @@ import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -75,6 +76,7 @@ class MainActivity : AppCompatActivity() {
     private var selectedFeedbackCategory: String = "BUG"
     private var lastFeedbackSignature: String = ""
     private var activeTabName: String = "dashboard"
+    private var mainScrollView: ScrollView? = null
 
     private lateinit var tvKpiNetToday: TextView
     private lateinit var tvKpiAvgNetKm: TextView
@@ -224,6 +226,7 @@ class MainActivity : AppCompatActivity() {
         sectionSettings = findViewById(R.id.sectionSettings)
         sectionFeedback = findViewById(R.id.sectionFeedback)
         sectionBilling = findViewById(R.id.sectionBilling)
+        mainScrollView = findViewById(R.id.mainScrollView)
 
         tvFeedbackTitle = findViewById(R.id.tvFeedbackTitle)
         tvFeedbackSubtitle = findViewById(R.id.tvFeedbackSubtitle)
@@ -316,6 +319,12 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnDashSimGreen).setOnClickListener { simulateScenario("GREEN") }
         findViewById<Button>(R.id.btnDashSimOrange).setOnClickListener { simulateScenario("ORANGE") }
         findViewById<Button>(R.id.btnDashSimRed).setOnClickListener { simulateScenario("RED") }
+        UiMotion.attachPressScale(
+            findViewById(R.id.btnDashSimGreen),
+            findViewById(R.id.btnDashSimOrange),
+            findViewById(R.id.btnDashSimRed),
+            btnSendFeedback
+        )
 
         findViewById<Button>(R.id.btnClearHistory).setOnClickListener {
             historyStore.clearAll()
@@ -382,7 +391,7 @@ class MainActivity : AppCompatActivity() {
         val btnToggleAdvancedDev = findViewById<Button>(R.id.btnToggleAdvancedDev)
         btnToggleAdvancedDev.setOnClickListener {
             val showing = sectionAdvancedDev.visibility == View.VISIBLE
-            sectionAdvancedDev.visibility = if (showing) View.GONE else View.VISIBLE
+            UiMotion.animateSectionToggle(sectionAdvancedDev, !showing)
             btnToggleAdvancedDev.text = if (showing) {
                 "Developer options ▸"
             } else {
@@ -450,6 +459,7 @@ class MainActivity : AppCompatActivity() {
             it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             applyManualDestination()
         }
+        UiMotion.attachPressScale(findViewById(R.id.btnApplyDest))
         etTargetDest.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
                 applyManualDestination()
@@ -504,7 +514,7 @@ class MainActivity : AppCompatActivity() {
         val initialTab = intent?.getStringExtra(EXTRA_OPEN_TAB)?.takeIf {
             it in setOf("dashboard", "settings", "feedback")
         } ?: "dashboard"
-        selectTab(initialTab)
+        selectTab(initialTab, animate = false)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -677,6 +687,7 @@ class MainActivity : AppCompatActivity() {
             refreshStatuses()
             Toast.makeText(this, "Settings saved ✓", Toast.LENGTH_SHORT).show()
         }
+        UiMotion.attachPressScale(findViewById(R.id.btnSave))
 
         findViewById<Button>(R.id.btnSyncRemoteConfig).setOnClickListener {
             saveFields()
@@ -1320,12 +1331,23 @@ class MainActivity : AppCompatActivity() {
         refreshFeedbackUi(force = false)
     }
 
-    private fun selectTab(tab: String) {
+    private fun selectTab(tab: String, animate: Boolean = true) {
+        val changed = tab != activeTabName
         activeTabName = tab
         sectionDashboard.visibility = if (tab == "dashboard") View.VISIBLE else View.GONE
         sectionSettings.visibility = if (tab == "settings") View.VISIBLE else View.GONE
         sectionFeedback.visibility = if (tab == "feedback") View.VISIBLE else View.GONE
         sectionBilling.visibility = View.GONE
+
+        if (animate && changed) {
+            mainScrollView?.scrollTo(0, 0)
+            val targetSection = when (tab) {
+                "settings" -> sectionSettings
+                "feedback" -> sectionFeedback
+                else -> sectionDashboard
+            }
+            UiMotion.animateTabEnter(targetSection)
+        }
 
         val activeColor = ContextCompat.getColor(this, R.color.text_primary)
         val inactiveColor = ContextCompat.getColor(this, R.color.text_muted)
@@ -1339,6 +1361,7 @@ class MainActivity : AppCompatActivity() {
             val c = if (active) activeColor else inactiveColor
             btn.setTextColor(c)
             btn.compoundDrawableTintList = ColorStateList.valueOf(c)
+            btn.setBackgroundResource(if (active) R.drawable.bg_nav_pill_active else android.R.color.transparent)
         }
     }
 

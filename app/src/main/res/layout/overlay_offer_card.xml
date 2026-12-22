@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:paddingStart="12dp"
@@ -14,7 +15,16 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- TOP ROW: UBER VERDICT PILL + CLOSE -->
+        <!-- TOP SEMANTIC ACCENT BAR -->
+        <View
+            android:id="@+id/viewOverlayAccentBar"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_chip_selected"
+            android:backgroundTint="@color/verdict_green" />
+
+        <!-- TOP ROW: VERDICT PILL + CLOSE -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -23,43 +33,47 @@
 
             <TextView
                 android:id="@+id/tvOverlayHeadline"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:background="@drawable/bg_badge_green"
                 android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
+                android:paddingStart="11dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="11dp"
+                android:paddingBottom="4dp"
                 android:text="Accept · Rapido"
+                android:textAppearance="@style/TextAppearance.Tafer.Badge"
                 android:textColor="@color/verdict_green_text"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:textSize="12.5sp" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
 
             <ImageButton
                 android:id="@+id/btnCloseOverlay"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Close offer card"
-                android:padding="12dp"
+                android:padding="11dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_close"
-                android:tint="@color/overlay_subtext" />
+                app:tint="@color/overlay_subtext" />
         </LinearLayout>
 
-        <!-- HUGE UBER TRIP RADAR FARE HERO -->
+        <!-- HERO NET PROFIT FIGURE -->
         <TextView
             android:id="@+id/tvOverlayMetricNet"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-medium"
-            android:fontFeatureSettings="tnum"
-            android:letterSpacing="-0.02"
+            android:layout_marginTop="6dp"
             android:text="₹176"
-            android:textColor="@color/overlay_text"
-            android:textSize="34sp"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.Tafer.OverlayMetric" />
 
-        <!-- SECONDARY METRICS ROW (Flat Uber tonal tiles) -->
+        <!-- SECONDARY METRICS ROW -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -73,15 +87,16 @@
                 android:background="@drawable/bg_metric_pill_dark"
                 android:orientation="vertical"
                 android:paddingStart="12dp"
-                android:paddingTop="8dp"
+                android:paddingTop="9dp"
                 android:paddingEnd="12dp"
-                android:paddingBottom="8dp">
+                android:paddingBottom="9dp">
 
                 <TextView
                     android:id="@+id/tvOverlayMetricPerKmLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Net / km"
+                    android:textAppearance="@style/TextAppearance.Tafer.Caption"
                     android:textColor="@color/overlay_subtext"
                     android:textSize="11.5sp" />
 
@@ -90,12 +105,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/plus_jakarta_sans_bold"
                     android:fontFeatureSettings="tnum"
                     android:text="₹19.3"
                     android:textColor="@color/overlay_text"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:textSize="16.5sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -106,15 +120,16 @@
                 android:background="@drawable/bg_metric_pill_dark"
                 android:orientation="vertical"
                 android:paddingStart="12dp"
-                android:paddingTop="8dp"
+                android:paddingTop="9dp"
                 android:paddingEnd="12dp"
-                android:paddingBottom="8dp">
+                android:paddingBottom="9dp">
 
                 <TextView
                     android:id="@+id/tvOverlayMetricThirdLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Distance"
+                    android:textAppearance="@style/TextAppearance.Tafer.Caption"
                     android:textColor="@color/overlay_subtext"
                     android:textSize="11.5sp" />
 
@@ -123,12 +138,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/plus_jakarta_sans_bold"
                     android:fontFeatureSettings="tnum"
                     android:text="9.1 km"
                     android:textColor="@color/overlay_text"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:textSize="16.5sp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -141,17 +155,17 @@
             android:ellipsize="end"
             android:maxLines="2"
             android:text="Pickup near Maps destination (0.4 km)"
+            android:textAppearance="@style/TextAppearance.Tafer.Body"
             android:textColor="@color/overlay_subtext"
             android:textSize="13sp" />
 
-        <!-- FULL-WIDTH UBER SOLID ACTION BUTTON (8dp radius, 50dp tall) -->
-        <Button
+        <!-- FULL-WIDTH ACTION BUTTON -->
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLogOverlayRide"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:backgroundTint="@color/primary"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/plus_jakarta_sans_bold"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:minHeight="50dp"
@@ -159,7 +173,9 @@
             android:textAllCaps="false"
             android:textColor="@color/on_primary"
             android:textSize="15sp"
-            android:textStyle="bold" />
+            app:backgroundTint="@color/primary"
+            app:cornerRadius="10dp"
+            app:elevation="0dp" />
 
         <!-- COUNTDOWN BAR -->
         <ProgressBar

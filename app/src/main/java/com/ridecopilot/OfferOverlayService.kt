@@ -28,6 +28,8 @@ class OfferOverlayService : Service() {
 
     private var windowManager: WindowManager? = null
     private var overlayView: View? = null
+    private var overlayAtBottom: Boolean = false
+    private var overlayRemoving: Boolean = false
     private var countdownAnimator: ObjectAnimator? = null
     private var overlayShownMs: Long = 0L
     private var activeOverlayVerdict: String = ""
@@ -41,7 +43,7 @@ class OfferOverlayService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private val autoDismissRunnable = Runnable {
         logOverlayDismiss("auto_timeout")
-        removeOverlay()
+        dismissOverlayAnimated()
     }
 
     override fun onCreate() {
@@ -171,17 +173,19 @@ class OfferOverlayService : Service() {
         val btnLogRide = view.findViewById<Button>(R.id.btnLogOverlayRide)
         val progressCountdown = view.findViewById<ProgressBar>(R.id.progressOverlayCountdown)
 
-        val (bgRes, headlineColorRes, barColorRes) = when (verdict) {
-            DecisionVerdict.ACCEPT -> Triple(R.drawable.bg_overlay_green, R.color.verdict_green_text, R.color.verdict_green)
-            DecisionVerdict.MAYBE -> Triple(R.drawable.bg_overlay_orange, R.color.verdict_amber_text, R.color.verdict_amber)
-            DecisionVerdict.DECLINE -> Triple(R.drawable.bg_overlay_red, R.color.verdict_red_text, R.color.verdict_red)
+        val (bgRes, badgeBgRes, headlineColorRes, barColorRes) = when (verdict) {
+            DecisionVerdict.ACCEPT -> Quad(R.drawable.bg_overlay_green, R.drawable.bg_badge_green, R.color.verdict_green_text, R.color.verdict_green)
+            DecisionVerdict.MAYBE -> Quad(R.drawable.bg_overlay_orange, R.drawable.bg_badge_amber, R.color.verdict_amber_text, R.color.verdict_amber)
+            DecisionVerdict.DECLINE -> Quad(R.drawable.bg_overlay_red, R.drawable.bg_badge_red, R.color.verdict_red_text, R.color.verdict_red)
         }
+        val signalColor = ContextCompat.getColor(themedContext, barColorRes)
         container.setBackgroundResource(bgRes)
+        view.findViewById<View>(R.id.viewOverlayAccentBar)?.backgroundTintList =
+            android.content.res.ColorStateList.valueOf(signalColor)
+        tvHeadline.setBackgroundResource(badgeBgRes)
         tvHeadline.text = headline
         tvHeadline.setTextColor(ContextCompat.getColor(themedContext, headlineColorRes))
-        progressCountdown.progressTintList = android.content.res.ColorStateList.valueOf(
-            ContextCompat.getColor(themedContext, barColorRes)
-        )
+        progressCountdown.progressTintList = android.content.res.ColorStateList.valueOf(signalColor)
 
         val netRounded = netProfit.roundToInt()
         val perKmRounded = (netPerKm * 10.0).roundToInt() / 10.0
@@ -204,12 +208,13 @@ class OfferOverlayService : Service() {
             RideHistoryStore(applicationContext).markAcceptedById(entryId)
             logOverlayDismiss("logged_ride")
             Toast.makeText(applicationContext, AppStrings.rideLoggedToast(lang), Toast.LENGTH_SHORT).show()
-            removeOverlay()
+            dismissOverlayAnimated()
         }
         btnClose.setOnClickListener {
             logOverlayDismiss("manual_close")
-            removeOverlay()
+            dismissOverlayAnimated()
         }
+        UiMotion.attachPressScale(btnLogRide)
 
         val density = resources.displayMetrics.density
         val yOffsetPx = ((if (placeAtBottom) 84 else 68) * density).roundToInt()
@@ -239,11 +244,15 @@ class OfferOverlayService : Service() {
         if (!added) return
 
         overlayView = view
+        overlayAtBottom = placeAtBottom
+        overlayRemoving = false
         overlayShownMs = System.currentTimeMillis()
         activeOverlayVerdict = verdict.name
         activeOverlayHeadline = headline
         activeOverlayEntryId = entryId
         activeOverlayNetProfit = netProfit
+
+        UiMotion.animateOverlayEnter(container, placeAtBottom)
 
         progressCountdown.progress = 1000
         countdownAnimator = ObjectAnimator.ofInt(progressCountdown, "progress", 1000, 0).apply {
@@ -280,15 +289,36 @@ class OfferOverlayService : Service() {
         overlayShownMs = 0L
     }
 
+    private fun dismissOverlayAnimated() {
+        val current = overlayView ?: return
+        if (overlayRemoving) return
+        overlayRemoving = true
+        handler.removeCallbacks(autoDismissRunnable)
+        countdownAnimator?.cancel()
+        countdownAnimator = null
+        val card = current.findViewById<View>(R.id.overlayContainer) ?: current
+        UiMotion.animateOverlayExit(card, overlayAtBottom) {
+            if (overlayView === current) {
+                runCatching { windowManager?.removeView(current) }
+                overlayView = null
+            }
+            overlayRemoving = false
+        }
+    }
+
     private fun removeOverlay() {
         handler.removeCallbacks(autoDismissRunnable)
         countdownAnimator?.cancel()
         countdownAnimator = null
+        overlayRemoving = false
         overlayView?.let {
+            it.findViewById<View>(R.id.overlayContainer)?.animate()?.cancel()
             runCatching { windowManager?.removeView(it) }
             overlayView = null
         }
     }
+
+    private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 
     override fun onDestroy() {
         removeOverlay()

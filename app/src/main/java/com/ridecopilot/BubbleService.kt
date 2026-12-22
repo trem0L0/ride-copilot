@@ -17,6 +17,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
 import android.util.TypedValue
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -26,6 +27,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -221,17 +224,20 @@ class BubbleService : Service() {
         val a11yOk = OemSetupHelper.isAccessibilityEnabled(this)
         val paused = config.isPausedNow()
 
-        val (label, bgColor) = when {
-            !a11yOk -> "⚠ TAFER" to Color.parseColor("#D97706")
-            paused -> "⏸ ${config.pauseRemainingMinutes()}m" to Color.parseColor("#475569")
-            else -> "● ON" to Color.parseColor("#059669")
+        val themedCtx = ContextThemeWrapper(this, R.style.Theme_RideCopilot)
+        val (label, bgColor, textColor) = when {
+            !a11yOk -> Triple("⚠ TAFER", ContextCompat.getColor(themedCtx, R.color.verdict_amber), Color.WHITE)
+            paused -> Triple("⏸ ${config.pauseRemainingMinutes()}m", ContextCompat.getColor(themedCtx, R.color.btn_secondary_bg), ContextCompat.getColor(themedCtx, R.color.btn_secondary_ink))
+            else -> Triple("● ON", ContextCompat.getColor(themedCtx, R.color.verdict_green), Color.WHITE)
         }
         pill.text = label
+        pill.setTextColor(textColor)
+        pill.typeface = ResourcesCompat.getFont(themedCtx, R.font.plus_jakarta_sans_bold)
         pill.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(20).toFloat()
             setColor(bgColor)
-            setStroke(dp(1), Color.parseColor("#33FFFFFF"))
+            setStroke(dp(1), ContextCompat.getColor(themedCtx, R.color.border_subtle))
         }
     }
 
@@ -247,23 +253,34 @@ class BubbleService : Service() {
         val a11yOk = OemSetupHelper.isAccessibilityEnabled(this)
         val paused = config.isPausedNow()
 
-        val card = LinearLayout(this).apply {
+        val themedCtx = ContextThemeWrapper(this, R.style.Theme_RideCopilot)
+        val textPrimary = ContextCompat.getColor(themedCtx, R.color.text_primary)
+        val textSecondary = ContextCompat.getColor(themedCtx, R.color.text_secondary)
+        val primaryBg = ContextCompat.getColor(themedCtx, R.color.primary)
+        val onPrimaryInk = ContextCompat.getColor(themedCtx, R.color.on_primary)
+        val secBg = ContextCompat.getColor(themedCtx, R.color.btn_secondary_bg)
+        val secInk = ContextCompat.getColor(themedCtx, R.color.btn_secondary_ink)
+        val greenBg = ContextCompat.getColor(themedCtx, R.color.verdict_green)
+        val borderColor = ContextCompat.getColor(themedCtx, R.color.border_subtle)
+        val surfaceBg = ContextCompat.getColor(themedCtx, R.color.overlay_surface)
+
+        val card = LinearLayout(themedCtx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(dp(16), dp(14), dp(16), dp(14))
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(14).toFloat()
-                setColor(Color.parseColor("#F20F172A"))
-                setStroke(dp(1), Color.parseColor("#334155"))
+                cornerRadius = dp(16).toFloat()
+                setColor(surfaceBg)
+                setStroke(dp(1), borderColor)
             }
-            elevation = dp(8).toFloat()
+            elevation = dp(10).toFloat()
         }
 
-        val title = TextView(this).apply {
+        val title = TextView(themedCtx).apply {
             text = if (!a11yOk) "⚠ Accessibility OFF" else if (paused) "⏸ Paused (${config.pauseRemainingMinutes()}m)" else "● Tafer Copilot Active"
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+            typeface = ResourcesCompat.getFont(themedCtx, R.font.plus_jakarta_sans_bold)
         }
         card.addView(title)
 
@@ -273,30 +290,33 @@ class BubbleService : Service() {
             config.targetDestination.isNotBlank() -> "Maps dest: ${config.targetDestination}"
             else -> "Destination: not set"
         }
-        val info = TextView(this).apply {
+        val info = TextView(themedCtx).apply {
             text = "$destLine\nToday: ${config.currencySymbol}${stats.totalNet.roundToInt()} net · ${stats.acceptedCount} logged · ${stats.seenCount} seen\nMode: ${config.workMode}"
-            setTextColor(Color.parseColor("#CBD5E1"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            setPadding(0, dp(4), 0, dp(8))
+            setTextColor(textSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            fontFeatureSettings = "tnum"
+            setLineSpacing(2f * resources.displayMetrics.density, 1f)
+            typeface = ResourcesCompat.getFont(themedCtx, R.font.plus_jakarta_sans_regular)
+            setPadding(0, dp(6), 0, dp(10))
         }
         card.addView(info)
 
-        val row1 = LinearLayout(this).apply {
+        val row1 = LinearLayout(themedCtx).apply {
             orientation = LinearLayout.HORIZONTAL
         }
         if (paused) {
-            row1.addView(quickBtn("Resume", Color.parseColor("#059669")) {
+            row1.addView(quickBtn(themedCtx, "Resume", greenBg, Color.WHITE) {
                 config.resumeFromPause()
                 refreshBubbleState()
                 removePanel()
             })
         } else {
-            row1.addView(quickBtn("Pause 15m", Color.parseColor("#475569")) {
+            row1.addView(quickBtn(themedCtx, "Pause 15m", secBg, secInk) {
                 config.pauseForMinutes(15)
                 refreshBubbleState()
                 removePanel()
             })
-            row1.addView(quickBtn("Pause 30m", Color.parseColor("#475569")) {
+            row1.addView(quickBtn(themedCtx, "Pause 30m", secBg, secInk) {
                 config.pauseForMinutes(30)
                 refreshBubbleState()
                 removePanel()
@@ -304,7 +324,7 @@ class BubbleService : Service() {
         }
         card.addView(row1)
 
-        val row2 = LinearLayout(this).apply {
+        val row2 = LinearLayout(themedCtx).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(6), 0, 0)
         }
@@ -313,12 +333,12 @@ class BubbleService : Service() {
             ConfigStore.WORK_MODE_RIDE -> ConfigStore.WORK_MODE_DELIVERY
             else -> ConfigStore.WORK_MODE_AUTO
         }
-        row2.addView(quickBtn("Mode → $nextMode", Color.parseColor("#1D4ED8")) {
+        row2.addView(quickBtn(themedCtx, "Mode → $nextMode", primaryBg, onPrimaryInk) {
             config.workMode = nextMode
             refreshBubbleState()
             removePanel()
         })
-        row2.addView(quickBtn("Open App", Color.parseColor("#334155")) {
+        row2.addView(quickBtn(themedCtx, "Open App", secBg, secInk) {
             removePanel()
             startActivity(Intent(this, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -326,11 +346,11 @@ class BubbleService : Service() {
         })
         card.addView(row2)
 
-        val row3 = LinearLayout(this).apply {
+        val row3 = LinearLayout(themedCtx).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(6), 0, 0)
         }
-        row3.addView(quickBtn("Hide Bubble", Color.parseColor("#334155")) {
+        row3.addView(quickBtn(themedCtx, "Hide Bubble", secBg, secInk) {
             bubbleHidden = true
             removePanel()
             removeBubble()
@@ -366,26 +386,31 @@ class BubbleService : Service() {
         }.getOrDefault(false)
         if (added) {
             panelView = card
+            UiMotion.animateOverlayEnter(card, fromBottom = false)
         }
     }
 
-    private fun quickBtn(label: String, bgColor: Int, onClick: () -> Unit): Button {
-        return Button(this).apply {
+    private fun quickBtn(ctx: Context, label: String, bgColor: Int, inkColor: Int, onClick: () -> Unit): Button {
+        return Button(ctx).apply {
             text = label
             isAllCaps = false
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            setPadding(dp(8), dp(6), dp(8), dp(6))
-            minHeight = 0
-            minimumHeight = 0
+            setTextColor(inkColor)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            typeface = ResourcesCompat.getFont(ctx, R.font.plus_jakarta_sans_semibold)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            minHeight = dp(40)
+            minimumHeight = dp(40)
+            stateListAnimator = null
+            elevation = 0f
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(8).toFloat()
+                cornerRadius = dp(10).toFloat()
                 setColor(bgColor)
             }
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 setMargins(dp(3), 0, dp(3), 0)
             }
+            UiMotion.attachPressScale(this)
             setOnClickListener { onClick() }
         }
     }

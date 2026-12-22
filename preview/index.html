@@ -4,60 +4,69 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Interactive Uber-inspired driver profit copilot preview for Tafer on Android." />
-  <title>Tafer v2.3.0, Driver Preview</title>
+  <title>Tafer v2.4.0, Driver Preview</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       color-scheme: light dark;
-      --bg: #f6f6f6;
+      --bg: #f4f5f7;
       --surface: #ffffff;
-      --tonal: #f6f6f6;
-      --elev: #eeeeee;
-      --ink: #000000;
+      --tonal: #ffffff;
+      --elev: #eff1f5;
+      --track: #eaecef;
+      --ink: #0f1115;
       --on-ink: #ffffff;
-      --ink-2: #545454;
-      --muted: #6b6b6b;
-      --rule: #e2e2e2;
-      --blue: #276ef1;
-      --green: #05944f;
-      --green-bg: #e6f4ec;
-      --green-ink: #057a40;
-      --amber: #ffc043;
-      --amber-bg: #fff6df;
-      --amber-ink: #996500;
-      --red: #e11900;
-      --red-bg: #ffefed;
-      --red-ink: #c41600;
+      --ink-2: #525866;
+      --muted: #788091;
+      --rule: #e4e7ee;
+      --blue: #1d5eff;
+      --green: #0a8754;
+      --green-bg: #eaf7f1;
+      --green-stroke: #bae6d0;
+      --green-ink: #066c42;
+      --amber: #d97706;
+      --amber-bg: #fff6e5;
+      --amber-stroke: #f6d79a;
+      --amber-ink: #9a4d00;
+      --red: #dc2626;
+      --red-bg: #fef0ee;
+      --red-stroke: #f8c5c0;
+      --red-ink: #b42318;
       --font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
-      --r-btn: 8px;
-      --r-card: 12px;
-      --r-hud: 16px;
+      --r-btn: 10px;
+      --r-card: 16px;
+      --r-hud: 18px;
       --r-pill: 999px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #000000;
-        --surface: #0d0d0d;
-        --tonal: #1a1a1a;
-        --elev: #292929;
-        --ink: #ffffff;
-        --on-ink: #000000;
-        --ink-2: #afafaf;
-        --muted: #8c8c8c;
-        --rule: #2e2e2e;
-        --blue: #5b91f5;
-        --green: #3aa76d;
-        --green-bg: #11261b;
-        --green-ink: #5ce09a;
-        --amber: #ffc043;
-        --amber-bg: #29200a;
-        --amber-ink: #ffd275;
-        --red: #f25138;
-        --red-bg: #2b120e;
-        --red-ink: #ff7a66;
+        --bg: #090b0e;
+        --surface: #13161c;
+        --tonal: #13161c;
+        --elev: #1c2029;
+        --track: #191d25;
+        --ink: #f5f7fa;
+        --on-ink: #090b0e;
+        --ink-2: #9fa6b8;
+        --muted: #6d7588;
+        --rule: #232834;
+        --blue: #5e93ff;
+        --green: #22b573;
+        --green-bg: #0e241a;
+        --green-stroke: #1d4a35;
+        --green-ink: #5ee0a4;
+        --amber: #f59e0b;
+        --amber-bg: #271d0a;
+        --amber-stroke: #4e3914;
+        --amber-ink: #fcd34d;
+        --red: #ef4444;
+        --red-bg: #2a1214;
+        --red-stroke: #562328;
+        --red-ink: #fca5a5;
       }
     }
     * { box-sizing: border-box; font-family: var(--font); }
@@ -77,26 +86,32 @@
     .statusbar { padding: 8px 20px 6px; display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; color: var(--ink-2); background: var(--surface); }
     .scr-root { flex: 1; display: flex; flex-direction: column; min-height: 0; }
     .scroll { flex: 1; overflow-y: auto; padding: 14px 16px 20px; display: flex; flex-direction: column; gap: 12px; }
-    .card { background: var(--surface); border-radius: var(--r-card); padding: 18px; }
-    .tonal { background: var(--tonal); border-radius: var(--r-card); padding: 16px; }
-    .btn { cursor: pointer; border: none; border-radius: var(--r-btn); font-weight: 600; font-size: 13.5px; padding: 10px 16px; min-height: 44px; white-space: nowrap; transition: opacity 120ms ease; }
-    .btn:active { opacity: 0.78; }
+    .card { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-card); padding: 18px; }
+    .tonal { background: var(--tonal); border: 1px solid var(--rule); border-radius: var(--r-card); padding: 16px; }
+    .btn { cursor: pointer; border: none; border-radius: var(--r-btn); font-weight: 600; font-size: 13.5px; padding: 10px 16px; min-height: 44px; white-space: nowrap; transition: opacity 120ms ease, transform 150ms var(--ease-out); }
+    .btn:active { opacity: 0.88; transform: scale(0.97); }
     .btn-primary { background: var(--ink); color: var(--on-ink); }
-    .btn-ghost { background: var(--elev); color: var(--ink); }
+    .btn-ghost { background: var(--elev); color: var(--ink); border: 1px solid var(--rule); }
     .sc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-top: 12px; }
-    .sc-btn { text-align: left; background: var(--tonal); color: var(--ink); border: none; border-radius: 10px; padding: 12px; cursor: pointer; transition: background-color 120ms ease; }
-    .sc-btn:hover { background: var(--elev); }
-    textarea, select, input[type=text], input[type=number] { width: 100%; border: none; border-radius: var(--r-btn); background: var(--elev); color: var(--ink); padding: 11px 12px; font-size: 13.5px; }
+    .sc-btn { text-align: left; background: var(--elev); color: var(--ink); border: 1px solid var(--rule); border-radius: 12px; padding: 12px; cursor: pointer; transition: background-color 140ms ease, transform 150ms var(--ease-out); }
+    .sc-btn:hover { background: var(--track); }
+    .sc-btn:active { transform: scale(0.97); }
+    textarea, select, input[type=text], input[type=number] { width: 100%; border: 1px solid var(--rule); border-radius: var(--r-btn); background: var(--elev); color: var(--ink); padding: 11px 12px; font-size: 13.5px; transition: border-color 140ms ease, background-color 140ms ease; }
     .mono { font-family: var(--mono); white-space: pre-wrap; font-size: 11.5px; }
     .ov-slot { position: absolute; left: 12px; right: 12px; z-index: 40; }
     .ov-top { top: 40px; } .ov-bot { bottom: 72px; }
-    .ov-card { border-radius: var(--r-hud); padding: 16px; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.22); }
+    @keyframes ovEnter { from { opacity: 0; transform: translateY(-14px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes ovEnterBot { from { opacity: 0; transform: translateY(14px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .ov-card { border-radius: var(--r-hud); padding: 16px; color: var(--ink); background: var(--surface); border: 1.5px solid var(--rule); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22); animation: ovEnter 240ms var(--ease-out) both; }
+    .ov-bot .ov-card { animation-name: ovEnterBot; }
+    .ov-stripe { height: 4px; border-radius: 999px; margin-bottom: 12px; }
     .pill2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-    .pill { background: var(--tonal); border-radius: var(--r-btn); padding: 9px 12px; }
+    .pill { background: var(--elev); border: 1px solid var(--rule); border-radius: var(--r-btn); padding: 9px 12px; }
     .toast { position: absolute; bottom: 74px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--on-ink); font-size: 12.5px; font-weight: 600; padding: 9px 16px; border-radius: var(--r-pill); z-index: 50; white-space: nowrap; }
-    .p-btn { cursor: pointer; border: none; font-weight: 600; white-space: nowrap; }
-    .p-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--elev); padding: 4px; border-radius: var(--r-btn); gap: 4px; }
-    .p-tab { border: none; border-radius: 6px; padding: 9px 4px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .p-btn { cursor: pointer; border: none; font-weight: 600; white-space: nowrap; transition: transform 150ms var(--ease-out), opacity 120ms ease; }
+    .p-btn:active { transform: scale(0.97); }
+    .p-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--track); border: 1px solid var(--rule); padding: 4px; border-radius: 12px; gap: 4px; }
+    .p-tab { border: none; border-radius: 9px; padding: 9px 4px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
     .bnav { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface); border-top: 1px solid var(--rule); padding: 6px 8px 8px; }
     .bnav-btn { background: transparent; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px; cursor: pointer; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
     .list-row { padding: 13px 0; border-bottom: 1px solid var(--rule); }
@@ -110,7 +125,7 @@
     .veh-tag { font-size: 12px; font-weight: 600; background: var(--elev); color: var(--ink); padding: 6px 12px; border-radius: var(--r-pill); }
     .insp-box { background: var(--tonal); color: var(--ink-2); border-radius: var(--r-btn); padding: 12px; }
     @media (prefers-reduced-motion: reduce) {
-      * { transition-duration: 0.01ms !important; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
     }
   </style>
 </head>
@@ -120,8 +135,8 @@
       <div style="display:flex;align-items:center;gap:12px">
         <div class="brand-mark" aria-hidden="true">T</div>
         <div>
-          <div class="title-main">Tafer v2.3.0, Uber Base preview</div>
-          <div class="sub-muted">System light and dark mode with flat tonal surfaces and live audio chimes.</div>
+          <div class="title-main">Tafer v2.4.0, Driver preview</div>
+          <div class="sub-muted">Plus Jakarta Sans, calibrated light/dark palettes, semantic verdict depth, and ease-out motion.</div>
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -282,10 +297,12 @@ function hideOv(){clearTimeout(S.ovT);clearInterval(S.ovP);document.getElementBy
 function showOv(ev,id){
   hideOv();const sl=document.getElementById("ovSlot");
   const col=ev.v==="ACCEPT"?"var(--green-ink)":ev.v==="MAYBE"?"var(--amber-ink)":"var(--red-ink)";
+  const bg=ev.v==="ACCEPT"?"var(--green-bg)":ev.v==="MAYBE"?"var(--amber-bg)":"var(--red-bg)";
+  const str=ev.v==="ACCEPT"?"var(--green-stroke)":ev.v==="MAYBE"?"var(--amber-stroke)":"var(--red-stroke)";
   const bar=ev.v==="ACCEPT"?"var(--green)":ev.v==="MAYBE"?"var(--amber)":"var(--red)";
   const lbl=ev.v==="ACCEPT"?"Accept":ev.v==="MAYBE"?"Maybe":"Skip";
   sl.className=`ov-slot ${ev.plat==="Rapido"?"ov-bot":"ov-top"}`;
-  sl.innerHTML=`<div class="ov-card"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;font-weight:700;font-size:14px;color:${col}">${lbl} · ${ev.plat}</div><button id="ovX" class="p-btn" style="background:transparent;color:var(--ink-2);font-size:16px;padding:4px 6px" aria-label="Close">✕</button></div><div style="font-size:32px;font-weight:800;letter-spacing:-0.03em;margin-top:2px">${ev.cur}${Math.round(ev.net)}</div><div class="pill2"><div class="pill"><div style="font-size:11px;color:var(--ink-2)">Net / km</div><div style="font-weight:700;font-size:15px;margin-top:2px">${ev.cur}${fk(ev.npk)}</div></div><div class="pill"><div style="font-size:11px;color:var(--ink-2)">${ev.nph?"Net / hr":"Distance"}</div><div style="font-weight:700;font-size:15px;margin-top:2px">${ev.nph?ev.cur+Math.round(ev.nph):fk(ev.tot)+" km"}</div></div></div><div style="font-size:12.5px;color:var(--ink-2);margin-top:10px">${ev.reason}</div><button id="ovL" class="btn btn-primary" style="width:100%;margin-top:12px">${tr("log")}</button><div style="height:4px;background:var(--elev);border-radius:99px;margin-top:10px;overflow:hidden"><div id="ovB" style="height:100%;background:${bar};width:100%"></div></div></div>`;
+  sl.innerHTML=`<div class="ov-card" style="border-color:${str}"><div class="ov-stripe" style="background:${bar}"></div><div style="display:flex;align-items:center;gap:8px"><div style="font-weight:700;font-size:12.5px;color:${col};background:${bg};border:1px solid ${str};padding:4px 10px;border-radius:999px">${lbl} · ${ev.plat}</div><div style="flex:1"></div><button id="ovX" class="p-btn" style="background:transparent;color:var(--ink-2);font-size:16px;padding:4px 6px" aria-label="Close">✕</button></div><div style="font-size:34px;font-weight:800;letter-spacing:-0.03em;margin-top:6px">${ev.cur}${Math.round(ev.net)}</div><div class="pill2"><div class="pill"><div style="font-size:11px;color:var(--ink-2)">Net / km</div><div style="font-weight:700;font-size:15.5px;margin-top:2px">${ev.cur}${fk(ev.npk)}</div></div><div class="pill"><div style="font-size:11px;color:var(--ink-2)">${ev.nph?"Net / hr":"Distance"}</div><div style="font-weight:700;font-size:15.5px;margin-top:2px">${ev.nph?ev.cur+Math.round(ev.nph):fk(ev.tot)+" km"}</div></div></div><div style="font-size:12.5px;color:var(--ink-2);margin-top:10px">${ev.reason}</div><button id="ovL" class="btn btn-primary" style="width:100%;margin-top:12px">${tr("log")}</button><div style="height:4px;background:var(--elev);border-radius:99px;margin-top:10px;overflow:hidden"><div id="ovB" style="height:100%;background:${bar};width:100%"></div></div></div>`;
   document.getElementById("ovX").onclick=hideOv;
   document.getElementById("ovL").onclick=()=>{const h=S.hist.find(x=>x.id===id);if(h)h.acc=true;hideOv();toast("Ride logged");render();};
   const st=Date.now();S.ovP=setInterval(()=>{const b=document.getElementById("ovB");if(b)b.style.width=Math.max(0,100-(Date.now()-st)/120)+"%";},100);
