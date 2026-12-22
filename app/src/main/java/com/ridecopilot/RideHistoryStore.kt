@@ -92,12 +92,15 @@ class RideHistoryStore(context: Context) {
 
     fun getAll(): List<RideLogEntry> = synchronized(HISTORY_LOCK) {
         val raw = prefs.getString(KEY_HISTORY_JSON, "[]") ?: "[]"
+        if (raw == memoRaw) return memoEntries
         val arr = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
         val out = mutableListOf<RideLogEntry>()
         for (i in 0 until arr.length()) {
             val obj = arr.optJSONObject(i) ?: continue
             RideLogEntry.fromJson(obj)?.let { out.add(it) }
         }
+        memoRaw = raw
+        memoEntries = out
         out
     }
 
@@ -228,14 +231,20 @@ class RideHistoryStore(context: Context) {
         return if (needsQuotes) "\"${raw.replace("\"", "\"\"")}\"" else raw
     }
 
-    fun clearAll() {
+    fun clearAll() = synchronized(HISTORY_LOCK) {
+        memoRaw = "[]"
+        memoEntries = emptyList()
         prefs.edit().putString(KEY_HISTORY_JSON, "[]").apply()
     }
 
     private fun saveAll(entries: List<RideLogEntry>) {
+        val trimmed = entries.take(MAX_ENTRIES)
         val arr = JSONArray()
-        entries.take(MAX_ENTRIES).forEach { arr.put(it.toJson()) }
-        prefs.edit().putString(KEY_HISTORY_JSON, arr.toString()).apply()
+        trimmed.forEach { arr.put(it.toJson()) }
+        val encoded = arr.toString()
+        memoRaw = encoded
+        memoEntries = trimmed
+        prefs.edit().putString(KEY_HISTORY_JSON, encoded).apply()
     }
 
     companion object {
@@ -243,6 +252,8 @@ class RideHistoryStore(context: Context) {
         private const val KEY_HISTORY_JSON = "history_json"
         private const val MAX_ENTRIES = 100
         private val HISTORY_LOCK = Any()
+        @Volatile private var memoRaw: String? = null
+        @Volatile private var memoEntries: List<RideLogEntry> = emptyList()
         private val TIME_FMT = DateTimeFormatter.ofPattern("HH:mm")
 
         fun startOfTodayMs(): Long =

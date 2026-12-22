@@ -39,37 +39,43 @@ object OfferSoundPlayer {
         }
     }
 
-    fun playGreen(context: Context) {
+    private val greenChime by lazy {
         // GREEN (Good): bright ascending major-fifth validation chime: A5 (880 Hz) -> E6 (1318.5 Hz)
         val steps = listOf(
             ToneStep(freqHz = 880.0, harmonicRatio = 2.0, harmonicAmp = 0.25, durationMs = 115, gapAfterMs = 20, volume = 0.85, decayRate = 4.5),
             ToneStep(freqHz = 1318.5, harmonicRatio = 2.0, harmonicAmp = 0.22, durationMs = 215, gapAfterMs = 0, volume = 0.90, decayRate = 3.8)
         )
-        playStepsAsync(steps)
+        buildPcmBuffer(steps) to (steps.sumOf { it.durationMs + it.gapAfterMs } + 60)
     }
 
-    fun playOrange(context: Context) {
+    private val orangeChime by lazy {
         // ORANGE (Maybe / Borderline): neutral mid-pitch double beep: F5 (698.5 Hz) -> F5 (698.5 Hz)
         val steps = listOf(
             ToneStep(freqHz = 698.5, harmonicRatio = 2.0, harmonicAmp = 0.16, durationMs = 110, gapAfterMs = 45, volume = 0.78, decayRate = 3.2),
             ToneStep(freqHz = 698.5, harmonicRatio = 2.0, harmonicAmp = 0.16, durationMs = 135, gapAfterMs = 0, volume = 0.78, decayRate = 3.2)
         )
-        playStepsAsync(steps)
+        buildPcmBuffer(steps) to (steps.sumOf { it.durationMs + it.gapAfterMs } + 60)
     }
 
-    fun playRed(context: Context) {
+    private val redChime by lazy {
         // RED (Skip / Bad): low descending negative buzzer-chime: F#4 (370 Hz) -> C4 (261.6 Hz)
         val steps = listOf(
             ToneStep(freqHz = 370.0, harmonicRatio = 3.0, harmonicAmp = 0.18, durationMs = 125, gapAfterMs = 30, volume = 0.80, decayRate = 2.2),
             ToneStep(freqHz = 261.6, harmonicRatio = 3.0, harmonicAmp = 0.18, durationMs = 195, gapAfterMs = 0, volume = 0.82, decayRate = 2.4)
         )
-        playStepsAsync(steps)
+        buildPcmBuffer(steps) to (steps.sumOf { it.durationMs + it.gapAfterMs } + 60)
     }
 
-    private fun playStepsAsync(steps: List<ToneStep>) {
+    fun playGreen(context: Context) = playCachedAsync { greenChime }
+
+    fun playOrange(context: Context) = playCachedAsync { orangeChime }
+
+    fun playRed(context: Context) = playCachedAsync { redChime }
+
+    private fun playCachedAsync(provider: () -> Pair<ShortArray, Int>) {
         audioExecutor.execute {
             runCatching {
-                val pcm = buildPcmBuffer(steps)
+                val (pcm, totalMs) = provider()
                 if (pcm.isEmpty()) return@runCatching
                 val byteSize = pcm.size * 2
                 val attrs = AudioAttributes.Builder()
@@ -90,7 +96,6 @@ object OfferSoundPlayer {
                 try {
                     track.write(pcm, 0, pcm.size)
                     track.play()
-                    val totalMs = steps.sumOf { it.durationMs + it.gapAfterMs } + 60
                     Thread.sleep(totalMs.toLong())
                 } finally {
                     runCatching { track.stop() }

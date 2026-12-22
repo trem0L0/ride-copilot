@@ -139,6 +139,7 @@ data class AppTuningConfig(
     val maybeDetourMultiplier: Double = 1.8,
     val tomtomDeclineMultiplier: Double = 1.4,
     val bottomOverlayPlatforms: Set<String> = setOf("rapido", "shadowfax"),
+    val ocrFallbackEnabled: Boolean = true,
     val remoteDefaults: RemoteDefaultSettings = RemoteDefaultSettings()
 )
 
@@ -521,6 +522,7 @@ data class ParserConfig(
                         maybeDetourMultiplier = tuningObj.optDouble("maybe_detour_multiplier", 1.8).coerceIn(1.05, 4.0),
                         tomtomDeclineMultiplier = tuningObj.optDouble("tomtom_decline_multiplier", 1.4).coerceIn(1.05, 4.0),
                         bottomOverlayPlatforms = bottomPlats,
+                        ocrFallbackEnabled = tuningObj.optBoolean("ocr_fallback_enabled", true),
                         remoteDefaults = remoteDefaults
                     )
                 } else {

@@ -45,6 +45,11 @@ class OfferOverlayService : Service() {
         logOverlayDismiss("auto_timeout")
         dismissOverlayAnimated()
     }
+    private val idleStopRunnable = Runnable {
+        if (overlayView == null && !overlayRemoving) {
+            stopSelf()
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -53,11 +58,13 @@ class OfferOverlayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent == null) return START_NOT_STICKY
+        handler.removeCallbacks(idleStopRunnable)
 
         if (intent.action == ACTION_DISMISS) {
             val reason = intent.getStringExtra(EXTRA_DISMISS_REASON) ?: "programmatic_dismiss"
             logOverlayDismiss(reason)
             removeOverlay()
+            scheduleIdleStop()
             return START_NOT_STICKY
         }
 
@@ -241,7 +248,10 @@ class OfferOverlayService : Service() {
             )
         }.getOrDefault(false)
 
-        if (!added) return
+        if (!added) {
+            scheduleIdleStop()
+            return
+        }
 
         overlayView = view
         overlayAtBottom = placeAtBottom
@@ -303,7 +313,13 @@ class OfferOverlayService : Service() {
                 overlayView = null
             }
             overlayRemoving = false
+            scheduleIdleStop()
         }
+    }
+
+    private fun scheduleIdleStop() {
+        handler.removeCallbacks(idleStopRunnable)
+        handler.postDelayed(idleStopRunnable, IDLE_STOP_DELAY_MS)
     }
 
     private fun removeOverlay() {
@@ -321,6 +337,7 @@ class OfferOverlayService : Service() {
     private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 
     override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
         removeOverlay()
         runCatching {
             tts?.stop()
@@ -333,6 +350,7 @@ class OfferOverlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        private const val IDLE_STOP_DELAY_MS = 45_000L
         private const val ACTION_DISMISS = "com.ridecopilot.ACTION_DISMISS_OVERLAY"
         private const val EXTRA_DISMISS_REASON = "dismiss_reason"
         private const val EXTRA_VERDICT = "verdict"

@@ -5,16 +5,21 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
@@ -22,6 +27,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -40,24 +46,63 @@ import kotlin.math.roundToInt
  */
 class BubbleService : Service() {
 
+    private lateinit var config: ConfigStore
     private var windowManager: WindowManager? = null
+    private var powerManager: PowerManager? = null
+    private var accessibilityManager: AccessibilityManager? = null
+    private var boldTypeface: Typeface? = null
     private var bubbleView: TextView? = null
     private var bubbleParams: WindowManager.LayoutParams? = null
     private var panelView: LinearLayout? = null
     private var bubbleHidden = false
+    private var lastNotifText: String? = null
+    private var lastBubbleKey: String? = null
+    private var receiverRegistered = false
 
     private val handler = Handler(Looper.getMainLooper())
-    private val refreshRunnable = object : Runnable {
-        override fun run() {
-            refreshBubbleState()
-            handler.postDelayed(this, REFRESH_INTERVAL_MS)
+    private val pauseRefreshRunnable = Runnable {
+        refreshBubbleState()
+    }
+
+    private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == null || key in WATCHED_PREF_KEYS) {
+            handler.post { refreshBubbleState() }
+        }
+    }
+
+    private val a11yListener = AccessibilityManager.AccessibilityStateChangeListener {
+        handler.post { refreshBubbleState() }
+    }
+
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> handler.removeCallbacks(pauseRefreshRunnable)
+                Intent.ACTION_SCREEN_ON -> refreshBubbleState()
+            }
         }
     }
 
     override fun onCreate() {
         super.onCreate()
+        config = ConfigStore(applicationContext)
         windowManager = getSystemService(WINDOW_SERVICE) as? WindowManager
+        powerManager = getSystemService(POWER_SERVICE) as? PowerManager
+        accessibilityManager = getSystemService(ACCESSIBILITY_SERVICE) as? AccessibilityManager
+        boldTypeface = runCatching {
+            ResourcesCompat.getFont(ContextThemeWrapper(this, R.style.Theme_RideCopilot), R.font.plus_jakarta_sans_bold)
+        }.getOrNull()
         ensureChannel()
+        config.registerChangeListener(prefListener)
+        runCatching { accessibilityManager?.addAccessibilityStateChangeListener(a11yListener) }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+        }
+        runCatching {
+            ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            receiverRegistered = true
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -71,7 +116,9 @@ class BubbleService : Service() {
             }
         }
 
-        val notif = buildNotification()
+        val destText = buildNotificationText()
+        lastNotifText = destText
+        val notif = buildNotification(destText)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
@@ -82,13 +129,17 @@ class BubbleService : Service() {
             showBubbleIfNeeded()
         }
         refreshBubbleState()
-        handler.removeCallbacks(refreshRunnable)
-        handler.postDelayed(refreshRunnable, REFRESH_INTERVAL_MS)
         return START_STICKY
     }
 
     override fun onDestroy() {
-        handler.removeCallbacks(refreshRunnable)
+        handler.removeCallbacksAndMessages(null)
+        config.unregisterChangeListener(prefListener)
+        runCatching { accessibilityManager?.removeAccessibilityStateChangeListener(a11yListener) }
+        if (receiverRegistered) {
+            runCatching { unregisterReceiver(screenReceiver) }
+            receiverRegistered = false
+        }
         removePanel()
         removeBubble()
         super.onDestroy()
@@ -111,14 +162,14 @@ class BubbleService : Service() {
         }
     }
 
-    private fun buildNotification(): Notification {
-        val config = ConfigStore(applicationContext)
-        val destText = when {
-            config.isPausedNow() -> "Paused (${config.pauseRemainingMinutes()} min left)"
-            config.goToKeywords.isNotBlank() -> "Go-To: ${config.goToKeywords.take(36)}"
-            config.targetDestination.isNotBlank() -> "Dest: ${config.targetDestination.take(36)}"
-            else -> "Mode: ${config.workMode} · Ready"
-        }
+    private fun buildNotificationText(): String = when {
+        config.isPausedNow() -> "Paused (${config.pauseRemainingMinutes()} min left)"
+        config.goToKeywords.isNotBlank() -> "Go-To: ${config.goToKeywords.take(36)}"
+        config.targetDestination.isNotBlank() -> "Dest: ${config.targetDestination.take(36)}"
+        else -> "Mode: ${config.workMode} · Ready"
+    }
+
+    private fun buildNotification(destText: String = buildNotificationText()): Notification {
         val openIntent = PendingIntent.getActivity(
             this,
             0,
@@ -207,32 +258,48 @@ class BubbleService : Service() {
     }
 
     private fun refreshBubbleState() {
-        val config = ConfigStore(applicationContext)
         if (!config.copilotEnabled || !config.floatingBubbleEnabled) {
             stopSelf()
             return
         }
 
-        val nm = getSystemService(NotificationManager::class.java)
-        runCatching { nm?.notify(NOTIF_ID, buildNotification()) }
+        val destText = buildNotificationText()
+        if (destText != lastNotifText) {
+            lastNotifText = destText
+            val nm = getSystemService(NotificationManager::class.java)
+            runCatching { nm?.notify(NOTIF_ID, buildNotification(destText)) }
+        }
+
+        val paused = config.isPausedNow()
+        handler.removeCallbacks(pauseRefreshRunnable)
+        if (paused && powerManager?.isInteractive != false) {
+            val remMs = (config.pausedUntilMs - System.currentTimeMillis()).coerceAtLeast(1_000L)
+            val delayMs = (remMs % PAUSE_REFRESH_INTERVAL_MS).let { if (it < 1_000L) PAUSE_REFRESH_INTERVAL_MS else it }
+                .coerceAtMost(remMs)
+            handler.postDelayed(pauseRefreshRunnable, delayMs)
+        }
 
         if (!bubbleHidden && bubbleView == null && Settings.canDrawOverlays(this)) {
             showBubbleIfNeeded()
+            lastBubbleKey = null
         }
 
         val pill = bubbleView ?: return
         val a11yOk = OemSetupHelper.isAccessibilityEnabled(this)
-        val paused = config.isPausedNow()
+        val pauseMin = if (paused) config.pauseRemainingMinutes() else 0
+        val bubbleKey = "$a11yOk|$paused|$pauseMin"
+        if (bubbleKey == lastBubbleKey) return
+        lastBubbleKey = bubbleKey
 
         val themedCtx = ContextThemeWrapper(this, R.style.Theme_RideCopilot)
         val (label, bgColor, textColor) = when {
             !a11yOk -> Triple("⚠ TAFER", ContextCompat.getColor(themedCtx, R.color.verdict_amber), Color.WHITE)
-            paused -> Triple("⏸ ${config.pauseRemainingMinutes()}m", ContextCompat.getColor(themedCtx, R.color.btn_secondary_bg), ContextCompat.getColor(themedCtx, R.color.btn_secondary_ink))
+            paused -> Triple("⏸ ${pauseMin}m", ContextCompat.getColor(themedCtx, R.color.btn_secondary_bg), ContextCompat.getColor(themedCtx, R.color.btn_secondary_ink))
             else -> Triple("● ON", ContextCompat.getColor(themedCtx, R.color.verdict_green), Color.WHITE)
         }
         pill.text = label
         pill.setTextColor(textColor)
-        pill.typeface = ResourcesCompat.getFont(themedCtx, R.font.plus_jakarta_sans_bold)
+        if (boldTypeface != null) pill.typeface = boldTypeface
         pill.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(20).toFloat()
@@ -431,7 +498,15 @@ class BubbleService : Service() {
     companion object {
         private const val CHANNEL_ID = "tafer_copilot_fgs"
         private const val NOTIF_ID = 4102
-        private const val REFRESH_INTERVAL_MS = 5_000L
+        private const val PAUSE_REFRESH_INTERVAL_MS = 60_000L
+        private val WATCHED_PREF_KEYS = setOf(
+            "copilot_enabled",
+            "floating_bubble_enabled",
+            "paused_until_ms",
+            "go_to_keywords",
+            "target_dest",
+            "work_mode"
+        )
         const val ACTION_SHOW_BUBBLE = "com.ridecopilot.action.SHOW_BUBBLE"
         const val ACTION_STOP = "com.ridecopilot.action.STOP_BUBBLE"
 

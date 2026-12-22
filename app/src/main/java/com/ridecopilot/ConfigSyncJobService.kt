@@ -28,14 +28,16 @@ class ConfigSyncJobService : JobService() {
 
     companion object {
         private const val JOB_ID = 42_001
-        private const val PERIOD_MS = 15 * 60_000L
+        private const val PERIOD_MS = 2 * 60 * 60_000L
 
         fun schedule(context: Context) {
             val appCtx = context.applicationContext
             val scheduler = appCtx.getSystemService(Context.JOB_SCHEDULER_SERVICE) as? JobScheduler ?: return
-            if (scheduler.getPendingJob(JOB_ID) != null) return
+            val existing = scheduler.getPendingJob(JOB_ID)
+            if (existing != null && existing.intervalMillis == PERIOD_MS) return
             val job = JobInfo.Builder(JOB_ID, ComponentName(appCtx, ConfigSyncJobService::class.java))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setRequiresBatteryNotLow(true)
                 .setPeriodic(PERIOD_MS)
                 .setPersisted(true)
                 .build()

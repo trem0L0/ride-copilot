@@ -1137,4 +1137,48 @@ class RideOfferAndCalculatorTest {
         assertTrue(redacted.contains("[REDACTED_NUM]"))
         assertTrue(redacted.contains("₹180"))
     }
+
+    @Test
+    fun ocrFallbackSkipsIdleScreensBacksOffAndMultiCardGateSkipsSingleCard() {
+        // Idle home screen (>6 lines, passive words like "Captain"/"Wallet" + earnings fare) must NOT trigger OCR
+        val idleLines = listOf(
+            "Rapido Captain", "You are online", "Wallet", "Today's earnings ₹520",
+            "Incentives", "Help", "Profile", "Settings"
+        )
+        val idleDiag = RideOfferParser.parseWithDiagnosis("com.rapido.captain", idleLines, ParserConfig.DEFAULT)
+        assertEquals("no_distance_matched", idleDiag.failReason)
+        assertFalse(OfferOcrFallback.shouldTriggerForDiagnosis(idleLines, idleDiag))
+
+        // Remote-added custom trigger word in parser_config.json DOES trigger OCR automatically
+        val customCfg = ParserConfig.fromJson(
+            """{"config_version":"2.4.1","offer_trigger_words":["स्वीकार"],"app_tuning":{"ocr_fallback_enabled":false}}"""
+        )!!
+        assertFalse(customCfg.tuning.ocrFallbackEnabled)
+        val hindiOfferLines = listOf("Rapido", "स्वीकार", "Indiranagar", "Koramangala", "Cash", "Bike", "4.8")
+        val hindiDiag = RideOfferParser.parseWithDiagnosis("com.rapido.captain", hindiOfferLines, customCfg)
+        assertTrue(OfferOcrFallback.shouldTriggerForDiagnosis(hindiOfferLines, hindiDiag))
+
+        // Sparse Canvas screen (<=6 lines) and partial offer cards with Accept DO trigger OCR
+        val sparseLines = listOf("Rapido", "Online")
+        val sparseDiag = RideOfferParser.parseWithDiagnosis("com.rapido.captain", sparseLines, ParserConfig.DEFAULT)
+        assertTrue(OfferOcrFallback.shouldTriggerForDiagnosis(sparseLines, sparseDiag))
+
+        val partialOfferLines = listOf(
+            "Rapido Captain", "Indiranagar", "Koramangala", "Accept", "Cash", "Bike", "4.8", "Pickup"
+        )
+        val partialDiag = RideOfferParser.parseWithDiagnosis("com.rapido.captain", partialOfferLines, ParserConfig.DEFAULT)
+        assertTrue(OfferOcrFallback.shouldTriggerForDiagnosis(partialOfferLines, partialDiag))
+
+        // Backoff progression and cap on unchanged screens, immediate reset on new screen
+        assertEquals(2_000L, OfferOcrFallback.backoffIntervalMs(0, isWindowStateChange = true))
+        assertEquals(3_500L, OfferOcrFallback.backoffIntervalMs(0, isWindowStateChange = false))
+        assertEquals(10_000L, OfferOcrFallback.backoffIntervalMs(1, isWindowStateChange = false))
+        assertEquals(30_000L, OfferOcrFallback.backoffIntervalMs(2, isWindowStateChange = false))
+        assertFalse(OfferOcrFallback.canAttemptOnScreen(sameScreen = true, misses = 3, elapsedMs = 60_000L, isWindowStateChange = false))
+        assertTrue(OfferOcrFallback.canAttemptOnScreen(sameScreen = false, misses = 3, elapsedMs = 3_500L, isWindowStateChange = false))
+
+        // Multi-card tree walk gate only triggers when 2+ action buttons are present
+        assertFalse(RideOfferAccessibilityService.hasMultipleActionButtons(listOf("₹120", "3.2 km", "Accept")))
+        assertTrue(RideOfferAccessibilityService.hasMultipleActionButtons(listOf("₹120", "Choose Order", "₹150", "Choose Order")))
+    }
 }

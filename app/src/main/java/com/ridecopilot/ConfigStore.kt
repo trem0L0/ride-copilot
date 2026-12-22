@@ -1,13 +1,23 @@
 package com.ridecopilot
 
 import android.content.Context
+import android.content.SharedPreferences
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
 
 class ConfigStore(context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun registerChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    fun unregisterChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs.unregisterOnSharedPreferenceChangeListener(listener)
+    }
 
     /** Parsed remote config from the local cache, memoized so getters never re-parse JSON on hot paths. */
     fun cachedRemoteParserConfig(): ParserConfig? {
@@ -165,7 +175,7 @@ class ConfigStore(context: Context) {
         val cfg = remoteConfig ?: cachedRemoteParserConfig()
         if (cfg != null && !cfg.telemetry.enabled) return false
         if (cfg?.telemetry?.forceDebugLogs == true) return true
-        return debugModeEnabled && (cfg?.telemetry?.captureRawUnparsed != false)
+        return cfg?.telemetry?.captureRawUnparsed == true
     }
 
     var remoteConfigUrl: String
@@ -525,8 +535,13 @@ class ConfigStore(context: Context) {
 
     fun nextLogSequence(): Long {
         synchronized(SEQ_LOCK) {
-            val next = prefs.getLong(KEY_LOG_EVENT_SEQ, 0L) + 1L
-            prefs.edit().putLong(KEY_LOG_EVENT_SEQ, next).commit()
+            var counter = logSeqCounter
+            if (counter == null) {
+                counter = AtomicLong(prefs.getLong(KEY_LOG_EVENT_SEQ, 0L))
+                logSeqCounter = counter
+            }
+            val next = counter.incrementAndGet()
+            prefs.edit().putLong(KEY_LOG_EVENT_SEQ, next).apply()
             return next
         }
     }
@@ -637,11 +652,18 @@ class ConfigStore(context: Context) {
         raw.split(',', ';', '\n').map { it.trim() }.filter { it.length >= 2 }
 
     fun appendDebugCapture(source: String, packageName: String, lines: List<String>, force: Boolean = false) {
-        if ((!debugModeEnabled && !force) || lines.isEmpty()) return
-        val time = LocalDateTime.now().format(TIME_FMT)
+        if ((!isRawCaptureActive(null) && !force) || lines.isEmpty()) return
         val compact = lines.distinct().take(18).joinToString(" | ")
-        val entry = "[$time] [$source] $packageName\n$compact"
+        val dedupeKey = "$source|$packageName|$compact"
+        val now = System.currentTimeMillis()
         synchronized(DEBUG_LOG_LOCK) {
+            if (!force && dedupeKey == lastDebugCaptureKey && (now - lastDebugCaptureMs) < DEBUG_CAPTURE_DEDUPE_MS) {
+                return
+            }
+            lastDebugCaptureKey = dedupeKey
+            lastDebugCaptureMs = now
+            val time = LocalDateTime.now().format(TIME_FMT)
+            val entry = "[$time] [$source] $packageName\n$compact"
             val existing = prefs.getString(KEY_DEBUG_LOGS, "") ?: ""
             val entries = buildList {
                 add(entry)
@@ -664,6 +686,10 @@ class ConfigStore(context: Context) {
         private val SEQ_LOCK = Any()
         private val DEBUG_LOG_LOCK = Any()
         private val MEMO_LOCK = Any()
+        @Volatile private var logSeqCounter: AtomicLong? = null
+        @Volatile private var lastDebugCaptureKey: String = ""
+        @Volatile private var lastDebugCaptureMs: Long = 0L
+        private const val DEBUG_CAPTURE_DEDUPE_MS = 10_000L
         @Volatile private var memoRaw: String? = null
         @Volatile private var memoParsed: ParserConfig? = null
 

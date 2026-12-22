@@ -1,12 +1,18 @@
 package com.ridecopilot
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import java.util.concurrent.ConcurrentHashMap
 
 class RideOfferAccessibilityService : AccessibilityService() {
+
+    private lateinit var config: ConfigStore
+    private var powerManager: PowerManager? = null
 
     @Volatile
     private var lastMapsScanMs: Long = 0L
@@ -14,10 +20,21 @@ class RideOfferAccessibilityService : AccessibilityService() {
     @Volatile
     private var lastOfferScanMs: Long = 0L
 
+    @Volatile
+    private var configuredPackagesKey: Set<String> = emptySet()
+
+    private val lastScannedHashByPkg = ConcurrentHashMap<String, Pair<Int, Long>>()
+
+    private val remoteConfigListener: (ParserConfig) -> Unit = { updated ->
+        applyPackageFilter(updated)
+    }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
+        config = ConfigStore(applicationContext)
+        powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
         Log.d(TAG, "AccessibilityService connected")
-        ConfigStore(applicationContext).appendDebugCapture(
+        config.appendDebugCapture(
             "Service",
             packageName,
             listOf("AccessibilityService connected")
@@ -27,10 +44,14 @@ class RideOfferAccessibilityService : AccessibilityService() {
             serviceName = "AccessibilityService",
             eventType = "Connected"
         )
-        RemoteConfigManager.getActiveConfig(applicationContext)
+        val active = RemoteConfigManager.getActiveConfig(applicationContext)
+        applyPackageFilter(active)
+        RemoteConfigManager.addListener(remoteConfigListener)
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
+        RemoteConfigManager.removeListener(remoteConfigListener)
+        lastScannedHashByPkg.clear()
         Log.w(TAG, "AccessibilityService unbound")
         RemoteLogUploader.sendServiceHealthEvent(
             context = applicationContext,
@@ -40,34 +61,63 @@ class RideOfferAccessibilityService : AccessibilityService() {
         return super.onUnbind(intent)
     }
 
+    private fun applyPackageFilter(activeConfig: ParserConfig) {
+        val watched = activeConfig.driverPackages + ParserConfig.GOOGLE_MAPS_PACKAGE
+        if (watched == configuredPackagesKey) return
+        runCatching {
+            val info = serviceInfo ?: return
+            info.packageNames = watched.toTypedArray()
+            serviceInfo = info
+            configuredPackagesKey = watched
+        }
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
 
         try {
+            if (!::config.isInitialized) {
+                config = ConfigStore(applicationContext)
+                powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
+            }
+            if (!config.copilotEnabled) return
+            if (powerManager?.isInteractive == false) return
+
             val activeConfig = RemoteConfigManager.getActiveConfig(applicationContext)
             val targetPackages = activeConfig.driverPackages
             val eventPkg = event.packageName?.toString()
             val isWindowState = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+            val isMapsEvent = eventPkg == ParserConfig.GOOGLE_MAPS_PACKAGE
+            val isDriverEvent = eventPkg != null && eventPkg in targetPackages
 
-            // Fast-path: ignore noisy scroll/content events from unrelated apps (saves battery & CPU)
-            if (!isWindowState && eventPkg != null && eventPkg !in targetPackages && eventPkg != ParserConfig.GOOGLE_MAPS_PACKAGE) {
+            // Fast-path: ignore unrelated apps or null-package storms before touching WindowManager IPC
+            if (!isMapsEvent && !isDriverEvent) {
                 return
             }
-            if (!isWindowState && eventPkg != ParserConfig.GOOGLE_MAPS_PACKAGE) {
-                val now = System.currentTimeMillis()
-                if ((now - lastOfferScanMs) < MIN_OFFER_SCAN_INTERVAL_MS) return
+
+            val now = System.currentTimeMillis()
+            if (isMapsEvent) {
+                if (!isWindowState && (now - lastMapsScanMs) < activeConfig.tuning.mapsScanIntervalMs) {
+                    return
+                }
+            } else {
+                if (config.isPausedNow()) return
+                if (!isWindowState && (now - lastOfferScanMs) < MIN_OFFER_SCAN_INTERVAL_MS) {
+                    return
+                }
                 lastOfferScanMs = now
             }
 
             val candidateRoots = LinkedHashMap<String, AccessibilityNodeInfo>()
             var mapsRoot: AccessibilityNodeInfo? = null
+            val paused = config.isPausedNow()
 
             val allWindows = runCatching { windows }.getOrNull()
             if (allWindows != null) {
                 for (win in allWindows) {
                     val root = runCatching { win.root }.getOrNull() ?: continue
                     val pkg = root.packageName?.toString() ?: continue
-                    if (pkg in targetPackages) {
+                    if (!paused && pkg in targetPackages) {
                         candidateRoots[pkg] = root
                     } else if (pkg == ParserConfig.GOOGLE_MAPS_PACKAGE && mapsRoot == null) {
                         mapsRoot = root
@@ -75,12 +125,12 @@ class RideOfferAccessibilityService : AccessibilityService() {
                 }
             }
 
-            if (eventPkg != null && eventPkg in targetPackages && eventPkg !in candidateRoots) {
-                val fallbackRoot = findRootForPackage(event, eventPkg)
+            if (!paused && isDriverEvent && eventPkg !in candidateRoots) {
+                val fallbackRoot = findRootForPackage(event, eventPkg!!)
                 if (fallbackRoot != null) {
                     candidateRoots[eventPkg] = fallbackRoot
                 }
-            } else if (eventPkg == ParserConfig.GOOGLE_MAPS_PACKAGE && mapsRoot == null) {
+            } else if (isMapsEvent && mapsRoot == null) {
                 mapsRoot = findRootForPackage(event, ParserConfig.GOOGLE_MAPS_PACKAGE)
             }
 
@@ -89,28 +139,43 @@ class RideOfferAccessibilityService : AccessibilityService() {
             }
 
             for ((pkg, root) in candidateRoots) {
-                val cardGroups = extractMultiCardLineGroups(root, activeConfig)
-                if (cardGroups.size >= 2) {
-                    val bestLines = cardGroups.firstOrNull { card ->
-                        RideOfferParser.parse(pkg, card, activeConfig) != null
-                    } ?: cardGroups.first()
-                    OfferDispatcher.processLines(applicationContext, "Overlay/Card", pkg, bestLines)
-                } else {
-                    val lines = mutableListOf<String>()
-                    collectTextNodes(root, lines, depth = 0, maxNodes = MAX_OFFER_NODES, maxDepth = MAX_TREE_DEPTH)
-                    if (lines.isNotEmpty()) {
-                        OfferDispatcher.processLines(applicationContext, "Overlay/App", pkg, lines)
-                        ActiveTripDestinationParser.parse(pkg, lines, activeConfig)?.let { activeTrip ->
-                            MapsDestinationTracker.onRideAcceptedDestination(
-                                context = applicationContext,
-                                platform = activeTrip.platform,
-                                destination = activeTrip.destination,
-                                channel = "active_trip_ui"
-                            )
-                        }
-                    }
-                    OfferOcrFallback.tryFallbackIfNeeded(this, pkg, lines, activeConfig)
+                val lines = mutableListOf<String>()
+                collectTextNodes(root, lines, depth = 0, maxNodes = MAX_OFFER_NODES, maxDepth = MAX_TREE_DEPTH)
+                if (lines.isEmpty()) {
+                    OfferOcrFallback.tryFallbackIfNeeded(this, pkg, lines, activeConfig, isWindowState)
+                    continue
                 }
+
+                // Skip redundant parsing/dispatch when the exact same text is still on screen
+                val contentHash = lines.hashCode()
+                val prev = lastScannedHashByPkg[pkg]
+                if (!isWindowState && prev != null && prev.first == contentHash && (now - prev.second) < UNCHANGED_SCREEN_COOLDOWN_MS) {
+                    continue
+                }
+                lastScannedHashByPkg[pkg] = contentHash to now
+
+                // Only pay for the second multi-card tree walk when 2+ action buttons are actually visible
+                if (hasMultipleActionButtons(lines)) {
+                    val cardGroups = extractMultiCardLineGroups(root, activeConfig)
+                    if (cardGroups.size >= 2) {
+                        val bestLines = cardGroups.firstOrNull { card ->
+                            RideOfferParser.parse(pkg, card, activeConfig) != null
+                        } ?: cardGroups.first()
+                        OfferDispatcher.processLines(applicationContext, "Overlay/Card", pkg, bestLines)
+                        continue
+                    }
+                }
+
+                OfferDispatcher.processLines(applicationContext, "Overlay/App", pkg, lines)
+                ActiveTripDestinationParser.parse(pkg, lines, activeConfig)?.let { activeTrip ->
+                    MapsDestinationTracker.onRideAcceptedDestination(
+                        context = applicationContext,
+                        platform = activeTrip.platform,
+                        destination = activeTrip.destination,
+                        channel = "active_trip_ui"
+                    )
+                }
+                OfferOcrFallback.tryFallbackIfNeeded(this, pkg, lines, activeConfig, isWindowState)
             }
         } catch (e: Exception) {
             RemoteLogUploader.sendErrorEvent(
@@ -271,8 +336,21 @@ class RideOfferAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val TAG = "RideCopilotA11y"
-        private const val MIN_OFFER_SCAN_INTERVAL_MS = 150L
+        private const val MIN_OFFER_SCAN_INTERVAL_MS = 350L
+        private const val UNCHANGED_SCREEN_COOLDOWN_MS = 4_000L
         private const val MAX_OFFER_NODES = 160
         private const val MAX_TREE_DEPTH = 18
+        private val ACTION_BUTTON_LABELS = setOf("accept", "accept order", "choose order", "confirm")
+
+        internal fun hasMultipleActionButtons(lines: List<String>): Boolean {
+            var hits = 0
+            for (line in lines) {
+                if (line.trim().lowercase() in ACTION_BUTTON_LABELS) {
+                    hits++
+                    if (hits >= 2) return true
+                }
+            }
+            return false
+        }
     }
 }

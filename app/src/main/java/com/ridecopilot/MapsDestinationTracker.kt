@@ -164,31 +164,28 @@ object MapsDestinationTracker {
         }
 
         if (parsed == null) {
-            RemoteLogUploader.sendMapsNavEvent(
-                context = appCtx,
-                captureChannel = channel,
-                raw = rawNotif,
-                rawUiLines = rawUiLines,
-                parsed = null,
-                geocodeOk = false,
-                point = null
-            )
             return
         }
 
-        config.lastMapsUpdatedMs = now
-        config.lastMapsCaptureChannel = channel
-        parsed.eta?.let { config.currentEta = it }
-        if (parsed.etaMinutes != null && parsed.etaMinutes > 0) {
-            config.currentEtaMinutes = parsed.etaMinutes
-        } else {
-            parsed.eta?.let { etaStr ->
-                val minMatch = Regex("""(\d+)\s*(?:min|m)\b""", RegexOption.IGNORE_CASE).find(etaStr)
-                val hrMatch = Regex("""(\d+)\s*(?:h|hr|hour)""", RegexOption.IGNORE_CASE).find(etaStr)
-                val mins = (hrMatch?.groupValues?.get(1)?.toIntOrNull() ?: 0) * 60 +
-                    (minMatch?.groupValues?.get(1)?.toIntOrNull() ?: 0)
-                if (mins > 0) config.currentEtaMinutes = mins
+        val parsedEtaMins = when {
+            parsed.etaMinutes != null && parsed.etaMinutes > 0 -> parsed.etaMinutes
+            parsed.eta != null -> {
+                val minMatch = Regex("""(\d+)\s*(?:min|m)\b""", RegexOption.IGNORE_CASE).find(parsed.eta)
+                val hrMatch = Regex("""(\d+)\s*(?:h|hr|hour)""", RegexOption.IGNORE_CASE).find(parsed.eta)
+                ((hrMatch?.groupValues?.get(1)?.toIntOrNull() ?: 0) * 60 +
+                    (minMatch?.groupValues?.get(1)?.toIntOrNull() ?: 0)).takeIf { it > 0 }
             }
+            else -> null
+        }
+
+        // Avoid rewriting SharedPreferences on every Maps frame when ETA and channel are unchanged
+        val etaChanged = (parsed.eta != null && parsed.eta != config.currentEta) ||
+            (parsedEtaMins != null && parsedEtaMins != config.currentEtaMinutes)
+        if (etaChanged || config.lastMapsCaptureChannel != channel || (now - config.lastMapsUpdatedMs) >= 15_000L) {
+            config.lastMapsUpdatedMs = now
+            if (config.lastMapsCaptureChannel != channel) config.lastMapsCaptureChannel = channel
+            if (parsed.eta != null && parsed.eta != config.currentEta) config.currentEta = parsed.eta
+            if (parsedEtaMins != null && parsedEtaMins != config.currentEtaMinutes) config.currentEtaMinutes = parsedEtaMins
         }
 
         val dest = parsed.destination?.trim()

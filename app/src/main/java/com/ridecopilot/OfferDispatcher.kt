@@ -11,11 +11,19 @@ object OfferDispatcher {
     private val executor by lazy { Executors.newSingleThreadExecutor() }
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
+    private const val NO_TRIGGER_SAMPLE_INTERVAL_MS = 120_000L
+
     @Volatile
     private var lastOfferSignature: String? = null
 
     @Volatile
     private var lastOfferTimeMs: Long = 0L
+
+    @Volatile
+    private var lastNoTriggerSampleHash: Int = 0
+
+    @Volatile
+    private var lastNoTriggerSampleMs: Long = 0L
 
     fun processLines(
         context: Context,
@@ -36,18 +44,33 @@ object OfferDispatcher {
         val offer = diagnosis.offer
 
         if (offer == null) {
-            if (cleaned.size >= 2) {
-                val failNote = diagnosis.failReason ?: "unknown"
-                config.appendDebugCapture("$sourceLabel (unparsed:$failNote)", packageName, cleaned)
-                RemoteLogUploader.uploadCapture(
-                    context = appCtx,
-                    source = "$sourceLabel (unparsed)",
-                    packageName = packageName,
-                    lines = cleaned,
-                    parsedOffer = null,
-                    configVersion = parserConfig.configVersion,
-                    diagnosis = diagnosis
-                )
+            val failNote = diagnosis.failReason ?: "unknown"
+            if (cleaned.size >= 2 && config.isRawCaptureActive(parserConfig)) {
+                val shouldLog = if (failNote != "no_trigger_word") {
+                    true
+                } else {
+                    // Remote-controlled beta discovery: sample unknown screens at most once every 2 min
+                    val nowMs = System.currentTimeMillis()
+                    val skel = RideOfferParser.normalizeForUnparsedSignature(packageName, cleaned)
+                    val due = (nowMs - lastNoTriggerSampleMs) >= NO_TRIGGER_SAMPLE_INTERVAL_MS && skel != lastNoTriggerSampleHash
+                    if (due) {
+                        lastNoTriggerSampleHash = skel
+                        lastNoTriggerSampleMs = nowMs
+                    }
+                    due
+                }
+                if (shouldLog) {
+                    config.appendDebugCapture("$sourceLabel (unparsed:$failNote)", packageName, cleaned)
+                    RemoteLogUploader.uploadCapture(
+                        context = appCtx,
+                        source = "$sourceLabel (unparsed)",
+                        packageName = packageName,
+                        lines = cleaned,
+                        parsedOffer = null,
+                        configVersion = parserConfig.configVersion,
+                        diagnosis = diagnosis
+                    )
+                }
             }
             return
         }

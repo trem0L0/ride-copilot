@@ -93,6 +93,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnFilterLogged: Button
     private var activeFeedFilter = "ALL"
     private var lastDashboardSignature = ""
+    private var lastAppliedLang = ""
+    private var lastDebugLogsText = ""
+    private var lastDecisionText = ""
     private var reloadFieldsOnResume = false
     private var isBindingFields = false
 
@@ -150,7 +153,7 @@ class MainActivity : AppCompatActivity() {
     private val liveRefreshRunnable = object : Runnable {
         override fun run() {
             refreshStatuses()
-            liveRefreshHandler.postDelayed(this, 2_000L)
+            liveRefreshHandler.postDelayed(this, 5_000L)
         }
     }
 
@@ -338,6 +341,7 @@ class MainActivity : AppCompatActivity() {
         switchSoundChimes = findViewById(R.id.switchSoundChimes)
         switchVoiceAlerts = findViewById(R.id.switchVoiceAlerts)
         switchDebug = findViewById(R.id.switchDebug)
+        switchDebug.visibility = View.GONE // Controlled remotely via parser_config.json (telemetry.capture_raw_unparsed)
         btnAlertAll = findViewById(R.id.btnAlertAll)
         btnAlertGoodOnly = findViewById(R.id.btnAlertGoodOnly)
         btnAlertGreenOnly = findViewById(R.id.btnAlertGreenOnly)
@@ -781,7 +785,7 @@ class MainActivity : AppCompatActivity() {
         BubbleService.sync(applicationContext)
         refreshStatuses()
         liveRefreshHandler.removeCallbacks(liveRefreshRunnable)
-        liveRefreshHandler.postDelayed(liveRefreshRunnable, 2_000L)
+        liveRefreshHandler.postDelayed(liveRefreshRunnable, 5_000L)
     }
 
     override fun onPause() {
@@ -1197,8 +1201,6 @@ class MainActivity : AppCompatActivity() {
             todayStats = todayStatsNow
         )
 
-        btnTabDashboard.text = AppStrings.tabDashboard(lang)
-        btnTabSettings.text = AppStrings.tabSettings(lang)
         val fbCfgNow = activeCfgNow.feedbackChannel
         btnTabFeedback.visibility = if (fbCfgNow.enabled) View.VISIBLE else View.GONE
         val matchingRepliesNow = fbCfgNow.repliesFor(config.installId, config.testerAlias, config.driverPhone)
@@ -1210,38 +1212,43 @@ class MainActivity : AppCompatActivity() {
         } else {
             AppStrings.tabFeedback(lang)
         }
-        btnTabBilling.text = AppStrings.tabPro(lang)
-        findViewById<TextView>(R.id.tvDashboardTitle).text = AppStrings.dashboardSectionTitle(lang)
-        findViewById<TextView>(R.id.tvKpiLabelNet).text = AppStrings.kpiNetProfit(lang)
-        findViewById<TextView>(R.id.tvKpiLabelAvg).text = AppStrings.kpiAvgNetKm(lang)
-        findViewById<TextView>(R.id.tvKpiLabelAccepted).text = AppStrings.kpiAcceptedRides(lang)
-        findViewById<TextView>(R.id.tvKpiLabelFiltered).text = AppStrings.kpiOffersFiltered(lang)
-        findViewById<TextView>(R.id.tvFeedTitle).text = AppStrings.feedTitle(lang)
-        findViewById<TextView>(R.id.tvQuickTestLabel).text = AppStrings.quickTestLabel(lang)
-        findViewById<TextView>(R.id.tvDestSectionTitle).text = AppStrings.destSectionTitle(lang)
-        etTargetDest.hint = AppStrings.destHint(lang)
-        findViewById<Button>(R.id.btnApplyDest).text = AppStrings.btnSetDest(lang)
-        findViewById<Button>(R.id.btnDashSimGreen).text = AppStrings.simAccept(lang)
-        findViewById<Button>(R.id.btnDashSimOrange).text = AppStrings.simMaybe(lang)
-        findViewById<Button>(R.id.btnDashSimRed).text = AppStrings.simSkip(lang)
-        btnFilterAll.text = AppStrings.chipAll(lang)
-        btnFilterAccept.text = AppStrings.simAccept(lang)
-        btnFilterMaybe.text = AppStrings.simMaybe(lang)
-        btnFilterDecline.text = AppStrings.simSkip(lang)
-        btnFilterLogged.text = AppStrings.chipLogged(lang)
-        findViewById<TextView>(R.id.tvLastDecisionTitle).text = AppStrings.lastDecisionTitle(lang)
-        findViewById<TextView>(R.id.tvSettingsQuickTitle).text = AppStrings.settingsQuickTitle(lang)
-        findViewById<TextView>(R.id.tvSettingsProfileTitle).text = AppStrings.settingsProfileTitle(lang)
-        findViewById<TextView>(R.id.tvSettingsProfitTitle).text = AppStrings.settingsProfitTitle(lang)
-        findViewById<TextView>(R.id.tvSettingsRouteTitle).text = AppStrings.settingsRouteTitle(lang)
-        findViewById<TextView>(R.id.tvSettingsPermissionsTitle).text = AppStrings.settingsPermissionsTitle(lang)
-        findViewById<Button>(R.id.btnSave).text = AppStrings.btnSaveSettings(lang)
-        findViewById<Button>(R.id.btnEditVehicleProfile).text = AppStrings.btnEditProfile(lang)
-        findViewById<Button>(R.id.btnClearHistory).text = AppStrings.btnClear(lang)
-        btnFixSetup.text = AppStrings.btnCompleteSetup(lang)
-        btnAlertAll.text = AppStrings.chipAll(lang)
-        btnAlertGoodOnly.text = AppStrings.alertFilterGoodOnly(lang)
-        btnAlertGreenOnly.text = AppStrings.alertFilterGreenOnly(lang)
+        if (lang != lastAppliedLang) {
+            lastAppliedLang = lang
+            btnTabDashboard.text = AppStrings.tabDashboard(lang)
+            btnTabSettings.text = AppStrings.tabSettings(lang)
+            btnTabBilling.text = AppStrings.tabPro(lang)
+            findViewById<TextView>(R.id.tvDashboardTitle).text = AppStrings.dashboardSectionTitle(lang)
+            findViewById<TextView>(R.id.tvKpiLabelNet).text = AppStrings.kpiNetProfit(lang)
+            findViewById<TextView>(R.id.tvKpiLabelAvg).text = AppStrings.kpiAvgNetKm(lang)
+            findViewById<TextView>(R.id.tvKpiLabelAccepted).text = AppStrings.kpiAcceptedRides(lang)
+            findViewById<TextView>(R.id.tvKpiLabelFiltered).text = AppStrings.kpiOffersFiltered(lang)
+            findViewById<TextView>(R.id.tvFeedTitle).text = AppStrings.feedTitle(lang)
+            findViewById<TextView>(R.id.tvQuickTestLabel).text = AppStrings.quickTestLabel(lang)
+            findViewById<TextView>(R.id.tvDestSectionTitle).text = AppStrings.destSectionTitle(lang)
+            etTargetDest.hint = AppStrings.destHint(lang)
+            findViewById<Button>(R.id.btnApplyDest).text = AppStrings.btnSetDest(lang)
+            findViewById<Button>(R.id.btnDashSimGreen).text = AppStrings.simAccept(lang)
+            findViewById<Button>(R.id.btnDashSimOrange).text = AppStrings.simMaybe(lang)
+            findViewById<Button>(R.id.btnDashSimRed).text = AppStrings.simSkip(lang)
+            btnFilterAll.text = AppStrings.chipAll(lang)
+            btnFilterAccept.text = AppStrings.simAccept(lang)
+            btnFilterMaybe.text = AppStrings.simMaybe(lang)
+            btnFilterDecline.text = AppStrings.simSkip(lang)
+            btnFilterLogged.text = AppStrings.chipLogged(lang)
+            findViewById<TextView>(R.id.tvLastDecisionTitle).text = AppStrings.lastDecisionTitle(lang)
+            findViewById<TextView>(R.id.tvSettingsQuickTitle).text = AppStrings.settingsQuickTitle(lang)
+            findViewById<TextView>(R.id.tvSettingsProfileTitle).text = AppStrings.settingsProfileTitle(lang)
+            findViewById<TextView>(R.id.tvSettingsProfitTitle).text = AppStrings.settingsProfitTitle(lang)
+            findViewById<TextView>(R.id.tvSettingsRouteTitle).text = AppStrings.settingsRouteTitle(lang)
+            findViewById<TextView>(R.id.tvSettingsPermissionsTitle).text = AppStrings.settingsPermissionsTitle(lang)
+            findViewById<Button>(R.id.btnSave).text = AppStrings.btnSaveSettings(lang)
+            findViewById<Button>(R.id.btnEditVehicleProfile).text = AppStrings.btnEditProfile(lang)
+            findViewById<Button>(R.id.btnClearHistory).text = AppStrings.btnClear(lang)
+            btnFixSetup.text = AppStrings.btnCompleteSetup(lang)
+            btnAlertAll.text = AppStrings.chipAll(lang)
+            btnAlertGoodOnly.text = AppStrings.alertFilterGoodOnly(lang)
+            btnAlertGreenOnly.text = AppStrings.alertFilterGreenOnly(lang)
+        }
         tvAlertFilterDesc.text = AppStrings.alertFilterDesc(lang, config.alertFilterMode)
 
         if (!etTargetDest.hasFocus() && etTargetDest.text.toString() != config.targetDestination) {
@@ -1324,8 +1331,16 @@ class MainActivity : AppCompatActivity() {
 
         tvRemoteConfigVersion.text = "v${config.activeConfigVersion}"
         updateTelemetryHealthUi()
-        tvLastDecision.text = config.lastDecisionSummary
-        tvDebugLogs.text = config.debugLogs
+        val decisionText = config.lastDecisionSummary
+        if (decisionText != lastDecisionText) {
+            lastDecisionText = decisionText
+            tvLastDecision.text = decisionText
+        }
+        val logsText = config.debugLogs
+        if (logsText != lastDebugLogsText) {
+            lastDebugLogsText = logsText
+            tvDebugLogs.text = logsText
+        }
         refreshBillingUi()
         refreshDashboardUi(force = false)
         refreshFeedbackUi(force = false)

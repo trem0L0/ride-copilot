@@ -200,8 +200,18 @@ object RemoteLogUploader {
         val webhookUrl = store.resolveEffectiveWebhookUrl(remoteCfg)
         if (webhookUrl.isBlank()) return
 
-        val dedupeMs = remoteCfg.telemetry.mapsDedupeSec * 1000L
-        val key = "$captureChannel|${parsed?.destination ?: "NONE"}|${parsed?.eta ?: "NONE"}|$geocodeOk|${raw?.title ?: ""}"
+        if (parsed == null) return // Avoid waking radio for non-navigation Maps UI frames
+        val isEtaOnly = parsed.destination.isNullOrBlank()
+        val dedupeMs = if (isEtaOnly) {
+            maxOf(remoteCfg.telemetry.mapsDedupeSec * 1000L, 180_000L)
+        } else {
+            remoteCfg.telemetry.mapsDedupeSec * 1000L
+        }
+        val key = if (isEtaOnly) {
+            "$captureChannel|ETA_ONLY|$geocodeOk"
+        } else {
+            "$captureChannel|${parsed.destination}|$geocodeOk"
+        }
         val now = System.currentTimeMillis()
         if (key == lastMapsLogKey && (now - lastMapsLogMs) < dedupeMs) return
         lastMapsLogKey = key
@@ -214,16 +224,15 @@ object RemoteLogUploader {
                 store,
                 source = "GoogleMapsNav",
                 eventType = when {
-                    parsed == null -> "MapsUnparsed"
                     parsed.destination.isNullOrBlank() -> "MapsEtaOnly"
                     geocodeOk -> "MapsDestinationGeocoded"
                     else -> "MapsDestinationGeocodeFailed"
                 }
             )
             put("capture_channel", captureChannel)
-            put("maps_parsed_ok", parsed != null)
-            put("has_maps_destination", !parsed?.destination.isNullOrBlank())
-            put("maps_eta_min", parsed?.etaMinutes ?: JSONObject.NULL)
+            put("maps_parsed_ok", true)
+            put("has_maps_destination", !parsed.destination.isNullOrBlank())
+            put("maps_eta_min", parsed.etaMinutes ?: JSONObject.NULL)
             put("maps_geocode_ok", geocodeOk)
             put("has_maps_coords", point != null)
             put("is_ongoing", raw?.isOngoing ?: JSONObject.NULL)
@@ -740,6 +749,19 @@ object RemoteLogUploader {
         Log.d(TAG, "POST #$seq [$src/$evt] -> ${payload.toString().take(320)}")
 
         executor.execute {
+            if (detectNetworkType(context) == "offline") {
+                enqueuePendingPayload(
+                    context = context,
+                    payload = payload,
+                    maxQueueSize = remoteCfg.telemetry.maxOfflineQueueSize,
+                    synchronousCommit = false
+                )
+                val qCount = pendingQueueCount(context)
+                store.lastLogSyncStatus = "Queued ($qCount) · offline"
+                onDone(false, "Offline (saved to offline queue: $qCount pending)")
+                return@execute
+            }
+
             // 1. First opportunistically flush any older offline-queued events in strict FIFO order
             drainPendingQueueBlocking(context, store, url)
 
@@ -768,6 +790,9 @@ object RemoteLogUploader {
         store: ConfigStore,
         url: String
     ): Pair<Boolean, String> {
+        if (detectNetworkType(context) == "offline") {
+            return false to "Offline"
+        }
         val snapshot: List<JSONObject> = synchronized(QUEUE_LOCK) {
             val prefs = context.getSharedPreferences(QUEUE_PREFS_NAME, Context.MODE_PRIVATE)
             val raw = prefs.getString(KEY_PENDING_QUEUE, "[]") ?: "[]"

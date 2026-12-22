@@ -46,7 +46,16 @@ object OemSetupHelper {
         return pm.isIgnoringBatteryOptimizations(context.packageName)
     }
 
+    @Volatile private var cachedAppsKey: Set<String> = emptySet()
+    @Volatile private var cachedAppsMs: Long = 0L
+    @Volatile private var cachedAppsList: List<String> = emptyList()
+    private const val INSTALLED_APPS_TTL_MS = 60_000L
+
     fun detectInstalledDriverApps(context: Context, parserConfig: ParserConfig): List<String> {
+        val now = System.currentTimeMillis()
+        if (parserConfig.driverPackages == cachedAppsKey && (now - cachedAppsMs) < INSTALLED_APPS_TTL_MS) {
+            return cachedAppsList
+        }
         val pm = context.packageManager
         val found = LinkedHashSet<String>()
         for (pkg in parserConfig.driverPackages) {
@@ -63,7 +72,11 @@ object OemSetupHelper {
                 found.add(parserConfig.resolvePlatformName(pkg))
             }
         }
-        return found.toList()
+        val result = found.toList()
+        cachedAppsKey = parserConfig.driverPackages
+        cachedAppsMs = now
+        cachedAppsList = result
+        return result
     }
 
     fun buildHealthReport(context: Context): CopilotHealthReport {
@@ -90,7 +103,7 @@ object OemSetupHelper {
             !batteryOk ->
                 "Warning: Battery optimization is active — ${getPlaybook().brandLabel} may stop Tafer in the background. Set Battery to Unrestricted."
             installed.isEmpty() ->
-                "No supported driver/delivery app detected on this phone yet."
+                "No driver or delivery app detected on this phone. Download Uber Driver, Rapido, Ola, Zomato, or Swiggy to start evaluating offers."
             lastEntry == null ->
                 "All systems healthy (${installed.joinToString(", ")} detected). Open your driver app to evaluate offers."
             else -> {
