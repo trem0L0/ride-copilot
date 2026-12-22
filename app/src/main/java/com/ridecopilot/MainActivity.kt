@@ -173,6 +173,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var etRemoteConfigUrl: EditText
     private lateinit var etTargetDest: EditText
     private lateinit var etCurrency: EditText
+    private lateinit var tvFuelPriceLabel: TextView
     private lateinit var etFuelCost: EditText
     private lateinit var etCommission: EditText
     private lateinit var etMinNetKm: EditText
@@ -447,6 +448,7 @@ class MainActivity : AppCompatActivity() {
         etRemoteConfigUrl = findViewById(R.id.etRemoteConfigUrl)
         etTargetDest = findViewById(R.id.etTargetDest)
         etCurrency = findViewById(R.id.etCurrency)
+        tvFuelPriceLabel = findViewById(R.id.tvFuelPriceLabel)
         etFuelCost = findViewById(R.id.etFuelCost)
         etCommission = findViewById(R.id.etCommission)
         etMinNetKm = findViewById(R.id.etMinNetKm)
@@ -882,7 +884,16 @@ class MainActivity : AppCompatActivity() {
         }
 
         etCurrency.text.toString().trim().takeIf { it.isNotEmpty() }?.let { config.currencySymbol = it }
-        etFuelCost.text.toString().toDoubleOrNull()?.let { if (it >= 0.0) config.fuelCostPerKm = it }
+        etFuelCost.text.toString().toDoubleOrNull()?.let { fuelPrice ->
+            if (fuelPrice >= 0.0) {
+                config.fuelUnitPrice = fuelPrice
+                config.fuelCostPerKm = VehicleCatalog.computeFuelCostPerKm(
+                    mileage = effectiveVehicleMileage(),
+                    fuelPrice = fuelPrice,
+                    fallback = config.fuelCostPerKm
+                )
+            }
+        }
         etCommission.text.toString().toDoubleOrNull()?.let { if (it in 0.0..60.0) config.commissionPercent = it }
         etMinNetKm.text.toString().toDoubleOrNull()?.let { if (it >= 0.5) config.minNetPerKm = it }
         etMaxDetour.text.toString().toDoubleOrNull()?.let { if (it >= 0.2) config.maxDetourKm = it }
@@ -933,20 +944,27 @@ class MainActivity : AppCompatActivity() {
             etRemoteConfigUrl.setText(config.remoteConfigUrl)
             etTargetDest.setText(config.targetDestination)
             etCurrency.setText(config.currencySymbol)
-            etFuelCost.setText(config.fuelCostPerKm.toString())
-            etCommission.setText(config.commissionPercent.toString())
-            etMinNetKm.setText(config.minNetPerKm.toString())
-            etMaxDetour.setText(config.maxDetourKm.toString())
-            etMinNetHour.setText(config.minNetPerHour.toString())
-            etMaxPickupKm.setText(config.maxPickupKm.toString())
-            etMaxTripKm.setText(config.maxTripKm.toString())
+            val fuelType = FuelType.fromName(config.vehicleFuelType)
+            tvFuelPriceLabel.text = when (fuelType) {
+                FuelType.CNG -> "CNG price / kg"
+                FuelType.DIESEL -> "Diesel price / L"
+                FuelType.ELECTRIC -> "Full charge cost"
+                FuelType.PETROL -> "Fuel price / L"
+            }
+            etFuelCost.setText(formatCleanDecimal(effectiveFuelUnitPrice()))
+            etCommission.setText(formatCleanDecimal(config.commissionPercent))
+            etMinNetKm.setText(formatCleanDecimal(config.minNetPerKm))
+            etMaxDetour.setText(formatCleanDecimal(config.maxDetourKm))
+            etMinNetHour.setText(formatCleanDecimal(config.minNetPerHour))
+            etMaxPickupKm.setText(formatCleanDecimal(config.maxPickupKm))
+            etMaxTripKm.setText(formatCleanDecimal(config.maxTripKm))
             etMaxDurationMin.setText(config.maxDurationMin.toString())
             etMaxExtraTargetMin.setText(config.maxExtraTargetMin.toString())
             etOverlayDurationSec.setText(config.overlayDurationSec.toString())
-            etDeliveryMinNetKm.setText(config.deliveryMinNetPerKm.toString())
-            etDeliveryMinNetHour.setText(config.deliveryMinNetPerHour.toString())
+            etDeliveryMinNetKm.setText(formatCleanDecimal(config.deliveryMinNetPerKm))
+            etDeliveryMinNetHour.setText(formatCleanDecimal(config.deliveryMinNetPerHour))
             etDeliveryAvgWaitMin.setText(config.deliveryAvgWaitMin.toString())
-            etDeliveryMaxTripKm.setText(config.deliveryMaxTripKm.toString())
+            etDeliveryMaxTripKm.setText(formatCleanDecimal(config.deliveryMaxTripKm))
             etTomTomApiKey.setText(config.tomtomApiKey)
             updateAlertFilterUi()
             updateOverlayPositionUi()
@@ -1022,10 +1040,44 @@ class MainActivity : AppCompatActivity() {
         updateTelemetryHealthUi()
     }
 
+    private fun currentVehiclePreset(): VehicleModelPreset {
+        return VehicleCatalog.findById(config.vehicleModelId)
+            ?: VehicleCatalog.customPresetFor(
+                VehicleCategory.fromName(config.vehicleCategory),
+                FuelType.fromName(config.vehicleFuelType)
+            )
+    }
+
+    private fun effectiveVehicleMileage(): Double =
+        config.vehicleMileage.takeIf { it > 0.0 } ?: currentVehiclePreset().defaultMileage
+
+    private fun effectiveFuelUnitPrice(): Double {
+        if (config.fuelUnitPrice > 0.0) return config.fuelUnitPrice
+        val mileage = effectiveVehicleMileage()
+        if (config.fuelCostPerKm > 0.0 && mileage > 0.0) {
+            return Math.round(config.fuelCostPerKm * mileage * 10.0) / 10.0
+        }
+        return currentVehiclePreset().defaultFuelPrice
+    }
+
+    private fun formatCleanDecimal(value: Double): String {
+        val rounded = Math.round(value * 100.0) / 100.0
+        return if (rounded % 1.0 == 0.0) {
+            rounded.toLong().toString()
+        } else {
+            String.format(java.util.Locale.US, "%.2f", rounded).trimEnd('0').trimEnd('.')
+        }
+    }
+
     private fun updateProfitExamplePreview() {
         val activeCfg = RemoteConfigManager.getActiveConfig(applicationContext)
         val cur = etCurrency.text.toString().trim().ifEmpty { config.currencySymbol }
-        val fuel = etFuelCost.text.toString().toDoubleOrNull() ?: config.fuelCostPerKm
+        val fuelPriceInput = etFuelCost.text.toString().toDoubleOrNull()
+        val fuel = if (fuelPriceInput != null && fuelPriceInput >= 0.0) {
+            VehicleCatalog.computeFuelCostPerKm(effectiveVehicleMileage(), fuelPriceInput, config.fuelCostPerKm)
+        } else {
+            config.fuelCostPerKm
+        }
         val comm = etCommission.text.toString().toDoubleOrNull() ?: config.commissionPercent
         val minKm = etMinNetKm.text.toString().toDoubleOrNull() ?: config.minNetPerKm
         val minHr = etMinNetHour.text.toString().toDoubleOrNull() ?: config.minNetPerHour

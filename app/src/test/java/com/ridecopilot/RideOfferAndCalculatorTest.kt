@@ -1180,5 +1180,9 @@ class RideOfferAndCalculatorTest {
         // Multi-card tree walk gate only triggers when 2+ action buttons are present
         assertFalse(RideOfferAccessibilityService.hasMultipleActionButtons(listOf("₹120", "3.2 km", "Accept")))
         assertTrue(RideOfferAccessibilityService.hasMultipleActionButtons(listOf("₹120", "Choose Order", "₹150", "Choose Order")))
+
+        // Fuel price per liter -> fuel cost per km calculation
+        assertEquals(2.1, VehicleCatalog.computeFuelCostPerKm(mileage = 50.0, fuelPrice = 105.0, fallback = 3.5), 0.001)
+        assertEquals(3.5, VehicleCatalog.computeFuelCostPerKm(mileage = 0.0, fuelPrice = 105.0, fallback = 3.5), 0.001)
     }
 }

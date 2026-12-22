@@ -1457,9 +1457,10 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:id="@+id/tvFuelPriceLabel"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Fuel cost / km"
+                                android:text="Fuel price / L"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="12.5sp" />
 
