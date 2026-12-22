@@ -31,7 +31,6 @@ class CopilotPowerFeaturesUi(
 ) {
     private var tvDiagSummary: TextView? = null
     private var tvInstalledApps: TextView? = null
-    private var btnPauseResume: Button? = null
     private var btnBatteryFix: Button? = null
 
     fun attachToDashboard(sectionDashboard: LinearLayout, anchorCard: View) {
@@ -54,21 +53,6 @@ class CopilotPowerFeaturesUi(
         })
 
         val row1 = makeRow()
-        val pauseBtn = makeButton("Pause 15m", Color.parseColor("#334155")) {
-            if (config.isPausedNow()) {
-                config.resumeFromPause()
-                Toast.makeText(activity, "Copilot resumed", Toast.LENGTH_SHORT).show()
-            } else {
-                config.pauseForMinutes(15)
-                Toast.makeText(activity, "Copilot paused for 15 min", Toast.LENGTH_SHORT).show()
-            }
-            BubbleService.sync(activity)
-            refreshDashboardCard()
-            onStateChanged()
-        }
-        btnPauseResume = pauseBtn
-        row1.addView(pauseBtn)
-
         val battBtn = makeButton("Battery Fix", Color.parseColor("#D97706")) {
             OemSetupHelper.requestIgnoreBatteryOptimizations(activity)
         }
@@ -95,11 +79,6 @@ class CopilotPowerFeaturesUi(
             "Detected apps: none"
         } else {
             "Detected apps: ${report.installedDriverApps.joinToString(", ")}"
-        }
-        btnPauseResume?.text = if (report.isPaused) {
-            "Resume (${report.pauseRemainingMin}m)"
-        } else {
-            "Pause 15m"
         }
         btnBatteryFix?.visibility = if (report.batteryUnrestricted) View.GONE else View.VISIBLE
     }
