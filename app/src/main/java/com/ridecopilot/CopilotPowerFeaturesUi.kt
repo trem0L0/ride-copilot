@@ -37,7 +37,7 @@ class CopilotPowerFeaturesUi(
         val idx = sectionDashboard.indexOfChild(anchorCard).let { if (it >= 0) it + 1 else sectionDashboard.childCount }
         val card = makeCard()
 
-        card.addView(makeTitle("Health & OEM Survival"))
+        card.addView(makeTitle("Phone & Battery Setup"))
 
         val diagTv = makeBody("").apply { setPadding(0, dp(4), 0, dp(4)) }
         tvDiagSummary = diagTv

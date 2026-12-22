@@ -532,7 +532,7 @@ object AppStrings {
         "ml" -> "GPS ലോക്ക് ✓"
         "gu" -> "GPS લોક ✓"
         "pa" -> "GPS ਲੌਕ ✓"
-        else -> "GPS locked ✓"
+        else -> "GPS locked"
     }
 
     fun filterPrefix(lang: String, filterLabel: String, maxKm: Double, maxMin: Int) = when (lang) {
