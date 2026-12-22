@@ -3,21 +3,22 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val ghRepo = System.getenv("GITHUB_REPOSITORY") ?: ""
-val ghBranch = System.getenv("GITHUB_REF_NAME") ?: "main"
-val autoRemoteConfigUrl = if (ghRepo.isNotBlank()) {
-    "https://raw.githubusercontent.com/$ghRepo/$ghBranch/parser_config.json"
-} else {
-    "https://raw.githubusercontent.com/trem0L0/ride-copilot/main/parser_config.json"
-}
+val defaultApiBaseUrl = (System.getenv("TAFER_API_BASE_URL")
+    ?: (findProperty("tafer.apiBaseUrl") as? String)
+    ?: "https://tafer-api.andeol-lestienne.workers.dev").trim().trimEnd('/')
 
-// Secrets must be injected via environment variables or local Gradle properties (never hardcoded).
+val autoRemoteConfigUrl = "$defaultApiBaseUrl/v1/config"
+
 val defaultLogWebhook = (System.getenv("TAFER_LOG_WEBHOOK")
     ?: (findProperty("tafer.logWebhook") as? String)
-    ?: "").trim()
+    ?: "$defaultApiBaseUrl/v1/telemetry").trim()
 
 val defaultTomTomKey = (System.getenv("TAFER_TOMTOM_API_KEY")
     ?: (findProperty("tafer.tomtomApiKey") as? String)
+    ?: "").trim()
+
+val defaultAppApiKey = (System.getenv("TAFER_APP_API_KEY")
+    ?: (findProperty("tafer.appApiKey") as? String)
     ?: "").trim()
 
 val releaseKeystorePath = (System.getenv("TAFER_KEYSTORE_PATH")
@@ -56,6 +57,8 @@ android {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
 
+        buildConfigField("String", "DEFAULT_API_BASE_URL", "\"$defaultApiBaseUrl\"")
+        buildConfigField("String", "DEFAULT_APP_API_KEY", "\"$defaultAppApiKey\"")
         buildConfigField("String", "DEFAULT_LOG_WEBHOOK", "\"$defaultLogWebhook\"")
         buildConfigField("String", "DEFAULT_REMOTE_CONFIG_URL", "\"$autoRemoteConfigUrl\"")
         buildConfigField("String", "DEFAULT_TOMTOM_API_KEY", "\"$defaultTomTomKey\"")
@@ -141,9 +144,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
 
-    kotlinOptions {
-        jvmTarget = "17"
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 

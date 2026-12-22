@@ -53,6 +53,7 @@ jobs:
           TAFER_KEY_PASSWORD: ${{ secrets.TAFER_KEY_PASSWORD }}
           TAFER_LOG_WEBHOOK: ${{ secrets.TAFER_LOG_WEBHOOK }}
           TAFER_TOMTOM_API_KEY: ${{ secrets.TAFER_TOMTOM_API_KEY }}
+          TAFER_APP_API_KEY: ${{ secrets.TAFER_APP_API_KEY }}
         run: gradle testDirectDebugUnitTest lintDirectRelease assembleDirectRelease assemblePlayRelease
 
       - name: Prepare Tafer-Direct.apk and SHA-256

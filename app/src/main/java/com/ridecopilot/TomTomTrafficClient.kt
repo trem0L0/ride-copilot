@@ -1,7 +1,9 @@
 package com.ridecopilot
 
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -32,6 +34,64 @@ object TomTomTrafficClient {
     fun travelModeForVehicle(vehicleCategoryName: String): String = when (VehicleCategory.fromName(vehicleCategoryName)) {
         VehicleCategory.BIKE_SCOOTER -> "motorcycle"
         VehicleCategory.CAR, VehicleCategory.AUTO -> "car"
+    }
+
+    private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
+
+    fun fetchLiveLegViaBackend(
+        apiBaseUrl: String,
+        from: LatLngPoint,
+        to: LatLngPoint,
+        travelMode: String = "car"
+    ): TrafficLegSummary? {
+        val base = apiBaseUrl.trim().trimEnd('/')
+        if (!base.startsWith("https://")) return null
+        val mode = travelMode.trim().lowercase().ifEmpty { "car" }
+
+        val cacheKey = buildCacheKey(from, to, mode)
+        val now = System.currentTimeMillis()
+        cache[cacheKey]?.let { entry ->
+            if ((now - entry.savedAtMs) < CACHE_TTL_MS) {
+                return entry.summary.copy(latencyMs = 0L)
+            }
+        }
+
+        val payload = JSONObject().apply {
+            put("from_lat", from.lat)
+            put("from_lng", from.lng)
+            put("to_lat", to.lat)
+            put("to_lng", to.lng)
+            put("travel_mode", mode)
+        }.toString()
+
+        val startMs = System.currentTimeMillis()
+        return runCatching {
+            val reqBuilder = Request.Builder()
+                .url("$base/v1/traffic/route")
+                .header("User-Agent", "Tafer-Android/${BuildConfig.VERSION_NAME}")
+                .post(payload.toRequestBody(JSON_MEDIA))
+            if (BuildConfig.DEFAULT_APP_API_KEY.isNotBlank()) {
+                reqBuilder.header("X-Tafer-Key", BuildConfig.DEFAULT_APP_API_KEY)
+            }
+            val req = reqBuilder.build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return null
+                val body = resp.body?.string() ?: return null
+                val root = JSONObject(body)
+                val travelMin = root.optInt("travel_time_min", -1)
+                if (travelMin < 0) return null
+                val elapsed = (System.currentTimeMillis() - startMs).coerceAtLeast(0L)
+                val summary = TrafficLegSummary(
+                    travelTimeMin = travelMin.coerceAtLeast(1),
+                    trafficDelayMin = root.optInt("traffic_delay_min", 0).coerceAtLeast(0),
+                    distanceKm = root.optDouble("distance_km", 0.0).coerceAtLeast(0.0),
+                    travelMode = root.optString("travel_mode", mode),
+                    latencyMs = elapsed
+                )
+                cache[cacheKey] = CacheEntry(summary, System.currentTimeMillis())
+                summary
+            }
+        }.getOrNull()
     }
 
     fun fetchLiveLeg(

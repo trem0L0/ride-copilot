@@ -72,13 +72,16 @@ object RemoteConfigManager {
             try {
                 val sep = if (url.contains("?")) "&" else "?"
                 val bustUrl = "$url${sep}_t=$startMs"
-                val req = Request.Builder()
+                val reqBuilder = Request.Builder()
                     .url(bustUrl)
                     .cacheControl(CacheControl.FORCE_NETWORK)
                     .header("Cache-Control", "no-cache, no-store, must-revalidate")
                     .header("Pragma", "no-cache")
                     .get()
-                    .build()
+                if (BuildConfig.DEFAULT_APP_API_KEY.isNotBlank()) {
+                    reqBuilder.header("X-Tafer-Key", BuildConfig.DEFAULT_APP_API_KEY)
+                }
+                val req = reqBuilder.build()
                 client.newCall(req).execute().use { resp ->
                     val latencyMs = (System.currentTimeMillis() - startMs).coerceAtLeast(0L)
                     if (!resp.isSuccessful) {

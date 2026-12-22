@@ -8,6 +8,9 @@ enabled = true
 [observability.traces]
 enabled = true
 
+[triggers]
+crons = ["0 3 * * *"]
+
 # Create with: npx wrangler d1 create tafer-db
 # Then replace database_id below with the ID returned by Wrangler.
 [[d1_databases]]

@@ -90,7 +90,7 @@ class RideHistoryStore(context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun getAll(): List<RideLogEntry> {
+    fun getAll(): List<RideLogEntry> = synchronized(HISTORY_LOCK) {
         val raw = prefs.getString(KEY_HISTORY_JSON, "[]") ?: "[]"
         val arr = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
         val out = mutableListOf<RideLogEntry>()
@@ -98,7 +98,7 @@ class RideHistoryStore(context: Context) {
             val obj = arr.optJSONObject(i) ?: continue
             RideLogEntry.fromJson(obj)?.let { out.add(it) }
         }
-        return out
+        out
     }
 
     fun recordOffer(
@@ -129,11 +129,13 @@ class RideHistoryStore(context: Context) {
             bannerShown = bannerShown,
             filterNote = filterNote
         )
-        val updated = buildList {
-            add(entry)
-            addAll(getAll().take(MAX_ENTRIES - 1))
+        synchronized(HISTORY_LOCK) {
+            val updated = buildList {
+                add(entry)
+                addAll(getAll().take(MAX_ENTRIES - 1))
+            }
+            saveAll(updated)
         }
-        saveAll(updated)
         return entry
     }
 
@@ -142,7 +144,7 @@ class RideHistoryStore(context: Context) {
         verdict: String,
         filterNote: String,
         bannerShown: Boolean? = null
-    ) {
+    ) = synchronized(HISTORY_LOCK) {
         val list = getAll().map { entry ->
             if (entry.id == id) {
                 entry.copy(
@@ -157,15 +159,15 @@ class RideHistoryStore(context: Context) {
         saveAll(list)
     }
 
-    fun markLastAccepted(): Boolean {
+    fun markLastAccepted(): Boolean = synchronized(HISTORY_LOCK) {
         val list = getAll().toMutableList()
         if (list.isEmpty()) return false
         list[0] = list[0].copy(accepted = true)
         saveAll(list)
-        return true
+        true
     }
 
-    fun markAcceptedById(id: String?): Boolean {
+    fun markAcceptedById(id: String?): Boolean = synchronized(HISTORY_LOCK) {
         if (id.isNullOrBlank()) return markLastAccepted()
         var found = false
         val updated = getAll().map { entry ->
@@ -176,7 +178,7 @@ class RideHistoryStore(context: Context) {
                 entry
             }
         }
-        return if (found) {
+        if (found) {
             saveAll(updated)
             true
         } else {
@@ -184,7 +186,7 @@ class RideHistoryStore(context: Context) {
         }
     }
 
-    fun toggleAccepted(id: String) {
+    fun toggleAccepted(id: String) = synchronized(HISTORY_LOCK) {
         val list = getAll().map { entry ->
             if (entry.id == id) entry.copy(accepted = !entry.accepted) else entry
         }
@@ -240,6 +242,7 @@ class RideHistoryStore(context: Context) {
         private const val PREFS_NAME = "ride_copilot_history"
         private const val KEY_HISTORY_JSON = "history_json"
         private const val MAX_ENTRIES = 100
+        private val HISTORY_LOCK = Any()
         private val TIME_FMT = DateTimeFormatter.ofPattern("HH:mm")
 
         fun startOfTodayMs(): Long =

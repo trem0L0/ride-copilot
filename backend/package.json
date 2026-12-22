@@ -6,6 +6,7 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
+    "test": "node --test src/index.test.ts",
     "db:init:local": "wrangler d1 execute tafer-db --local --file=./schema.sql",
     "db:init:remote": "wrangler d1 execute tafer-db --remote --file=./schema.sql"
   },

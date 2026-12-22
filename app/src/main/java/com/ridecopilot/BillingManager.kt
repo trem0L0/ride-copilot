@@ -1,8 +1,17 @@
 package com.ridecopilot
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -34,6 +43,15 @@ data class LicenseResult(
 object BillingManager {
 
     private const val DAY_MS = 24L * 60L * 60L * 1000L
+    private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
+    private val executor by lazy { Executors.newSingleThreadExecutor() }
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+    private val httpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .build()
+    }
 
     fun normalizePhoneDigits(raw: String): String =
         raw.filter { it.isDigit() }
@@ -70,7 +88,8 @@ object BillingManager {
         }
 
         val activePaidKey = config.lastPaymentUtr.trim().uppercase()
-        val hasVerifiedPaidKey = activePaidKey.isNotEmpty() && activePaidKey in billingConfig.validLicenseKeys
+        val hasVerifiedPaidKey = activePaidKey.isNotEmpty() &&
+            (activePaidKey in billingConfig.validLicenseKeys || config.proExpiresAtMs > nowMs)
         if (!billingConfig.betaEnabled && !hasVerifiedPaidKey) {
             val msg = billingConfig.killMessage.ifBlank {
                 "FREE BETA ENDED · Upgrade to Pro to continue"
@@ -222,6 +241,114 @@ object BillingManager {
     ): Boolean = activateLicenseKeyDetailed(
         context, rawKey, planName, amountInr, durationDays, config, nowMs, validLicenseKeys
     ).ok
+
+    fun activateLicenseKeyRemote(
+        context: Context,
+        rawKey: String,
+        config: ConfigStore,
+        onDone: (LicenseResult) -> Unit
+    ) {
+        val key = rawKey.trim().uppercase()
+        if (key.length < 6) {
+            onDone(LicenseResult(false, "Key is too short — enter at least 6 characters from your receipt."))
+            return
+        }
+        val base = BuildConfig.DEFAULT_API_BASE_URL.trim().trimEnd('/')
+        if (!base.startsWith("https://")) {
+            onDone(LicenseResult(false, "Backend URL not configured."))
+            return
+        }
+        val appCtx = context.applicationContext
+        executor.execute {
+            val result = runCatching {
+                val payload = JSONObject().apply {
+                    put("install_id", config.installId)
+                    put("license_key", key)
+                }.toString()
+                val reqBuilder = Request.Builder()
+                    .url("$base/v1/license/activate")
+                    .header("User-Agent", "Tafer-Android/${BuildConfig.VERSION_NAME}")
+                    .post(payload.toRequestBody(JSON_MEDIA))
+                if (BuildConfig.DEFAULT_APP_API_KEY.isNotBlank()) {
+                    reqBuilder.header("X-Tafer-Key", BuildConfig.DEFAULT_APP_API_KEY)
+                }
+                httpClient.newCall(reqBuilder.build()).execute().use { resp ->
+                    val body = resp.body?.string().orEmpty()
+                    val json = runCatching { JSONObject(body) }.getOrNull()
+                    val ok = resp.isSuccessful && (json?.optBoolean("ok", false) == true)
+                    val msg = json?.optString("message").orEmpty()
+                        .ifBlank { if (ok) "License activated!" else "License key not recognized (HTTP ${resp.code})." }
+                    if (ok) {
+                        val expiresAt = json?.optLong("expires_at_ms", 0L) ?: 0L
+                        if (expiresAt > 0L) config.proExpiresAtMs = expiresAt
+                        config.lastPaymentUtr = key
+                        RemoteLogUploader.sendBillingEvent(appCtx, "LicenseActivated", mapOf("source" to "server"))
+                    }
+                    LicenseResult(ok, msg)
+                }
+            }.getOrElse { err ->
+                LicenseResult(false, "Network error: ${err.message ?: "try again"}")
+            }
+            mainHandler.post { onDone(result) }
+        }
+    }
+
+    fun applyPromoCodeRemote(
+        context: Context,
+        rawCode: String,
+        config: ConfigStore,
+        billingConfig: BillingConfig,
+        onDone: (PromoResult) -> Unit
+    ) {
+        val code = rawCode.trim().uppercase()
+        if (code.isEmpty()) {
+            onDone(PromoResult(false, "Please enter a promo code"))
+            return
+        }
+        val base = BuildConfig.DEFAULT_API_BASE_URL.trim().trimEnd('/')
+        val appCtx = context.applicationContext
+        executor.execute {
+            val serverResult = if (base.startsWith("https://")) {
+                runCatching {
+                    val payload = JSONObject().apply {
+                        put("install_id", config.installId)
+                        put("code", code)
+                    }.toString()
+                    val reqBuilder = Request.Builder()
+                        .url("$base/v1/promo/redeem")
+                        .header("User-Agent", "Tafer-Android/${BuildConfig.VERSION_NAME}")
+                        .post(payload.toRequestBody(JSON_MEDIA))
+                    if (BuildConfig.DEFAULT_APP_API_KEY.isNotBlank()) {
+                        reqBuilder.header("X-Tafer-Key", BuildConfig.DEFAULT_APP_API_KEY)
+                    }
+                    httpClient.newCall(reqBuilder.build()).execute().use { resp ->
+                        val json = runCatching { JSONObject(resp.body?.string().orEmpty()) }.getOrNull()
+                        if (resp.isSuccessful && json?.optBoolean("ok", false) == true) {
+                            val unlocked = json.optBoolean("unlocked_pro", false)
+                            val pct = json.optInt("discount_percent", 0)
+                            val exp = json.optLong("expires_at_ms", 0L)
+                            config.appliedPromoCode = code
+                            if (unlocked && exp > 0L) {
+                                config.proExpiresAtMs = exp
+                                config.discountPercent = 100
+                            } else if (pct > 0) {
+                                config.discountPercent = pct
+                            }
+                            PromoResult(true, json.optString("message").ifBlank { "Promo applied!" }, unlocked, pct)
+                        } else if (resp.code == 409) {
+                            PromoResult(false, json?.optString("message").orEmpty().ifBlank { "Promo already used" })
+                        } else {
+                            null // Fall through to local beta promo config if not seeded in D1 yet
+                        }
+                    }
+                }.getOrNull()
+            } else null
+
+            // shortcut: falls back to local parser_config promoCodes until all promos are seeded in D1
+            val finalResult = serverResult ?: applyPromoCode(appCtx, code, config, billingConfig)
+            mainHandler.post { onDone(finalResult) }
+        }
+    }
 
     fun buildCheckoutUrl(
         baseUrl: String,

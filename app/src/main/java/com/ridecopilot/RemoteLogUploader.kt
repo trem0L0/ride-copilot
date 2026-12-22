@@ -841,11 +841,14 @@ object RemoteLogUploader {
         while (attempt < 2) {
             attempt++
             try {
-                val req = Request.Builder()
+                val reqBuilder = Request.Builder()
                     .url(url)
                     .header("User-Agent", "Tafer-Android/${BuildConfig.VERSION_NAME}")
                     .post(bodyStr.toRequestBody(JSON_MEDIA))
-                    .build()
+                if (BuildConfig.DEFAULT_APP_API_KEY.isNotBlank()) {
+                    reqBuilder.header("X-Tafer-Key", BuildConfig.DEFAULT_APP_API_KEY)
+                }
+                val req = reqBuilder.build()
                 client.newCall(req).execute().use { resp ->
                     if (resp.isSuccessful) {
                         return true to "HTTP ${resp.code}"

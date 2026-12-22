@@ -1126,4 +1126,15 @@ class RideOfferAndCalculatorTest {
         )
         assertEquals(DecisionVerdict.DECLINE, minFareDeclined.verdict)
     }
+
+    @Test
+    fun redactsEmailsAndPhoneNumbersFromDiagnosticsAndTelemetry() {
+        val raw = "Driver Ravi +91 98765 43210 email driver.test@example.com fare ₹180 4.5 km"
+        val redacted = RemoteLogUploader.redactPii(raw)
+        assertFalse(redacted.contains("98765"))
+        assertFalse(redacted.contains("driver.test@example.com"))
+        assertTrue(redacted.contains("[REDACTED_EMAIL]"))
+        assertTrue(redacted.contains("[REDACTED_NUM]"))
+        assertTrue(redacted.contains("₹180"))
+    }
 }

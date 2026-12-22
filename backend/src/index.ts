@@ -61,7 +61,7 @@ async function readJsonBody<T = Record<string, unknown>>(request: Request): Prom
 /**
  * Strips server-only fields from parser_config before returning to mobile clients.
  */
-function sanitizeConfigForClient(raw: Record<string, unknown>): Record<string, unknown> {
+export function sanitizeConfigForClient(raw: Record<string, unknown>): Record<string, unknown> {
   const copy: Record<string, unknown> = structuredClone(raw);
   delete copy.tomtom_api_key;
   if (copy.billing && typeof copy.billing === "object") {
@@ -147,16 +147,6 @@ async function handleLicenseActivate(request: Request, env: Env): Promise<Respon
     return jsonResponse({ ok: false, message: "License key not recognized or inactive" }, 403);
   }
 
-  const existing = await env.DB.prepare(
-    "SELECT COUNT(*) as cnt FROM device_entitlements WHERE license_key = ? AND install_id != ?"
-  )
-    .bind(licenseKey, installId)
-    .first<{ cnt: number }>();
-
-  if ((existing?.cnt ?? 0) >= lic.max_activations) {
-    return jsonResponse({ ok: false, message: "License key activation limit reached" }, 403);
-  }
-
   const currentDevice = await env.DB.prepare(
     "SELECT expires_at_ms, blocked FROM device_entitlements WHERE install_id = ?"
   )
@@ -171,17 +161,23 @@ async function handleLicenseActivate(request: Request, env: Env): Promise<Respon
   const baseStart = Math.max(now, currentDevice?.expires_at_ms ?? 0);
   const expiresAtMs = baseStart + lic.duration_days * DAY_MS;
 
-  await env.DB.prepare(
+  // Atomic activation guard: only write if this device or fewer than max_activations hold the key
+  const writeRes = await env.DB.prepare(
     `INSERT INTO device_entitlements (install_id, license_key, state, expires_at_ms, blocked, updated_at)
-     VALUES (?, ?, 'PRO', ?, 0, datetime('now'))
+     SELECT ?, ?, 'PRO', ?, 0, datetime('now')
+     WHERE (SELECT COUNT(*) FROM device_entitlements WHERE license_key = ? AND install_id != ?) < ?
      ON CONFLICT(install_id) DO UPDATE SET
        license_key = excluded.license_key,
        state = 'PRO',
        expires_at_ms = excluded.expires_at_ms,
        updated_at = datetime('now')`
   )
-    .bind(installId, licenseKey, expiresAtMs)
+    .bind(installId, licenseKey, expiresAtMs, licenseKey, installId, lic.max_activations)
     .run();
+
+  if ((writeRes.meta?.changes ?? 0) === 0) {
+    return jsonResponse({ ok: false, message: "License key activation limit reached" }, 403);
+  }
 
   return jsonResponse({
     ok: true,
@@ -221,20 +217,29 @@ async function handlePromoRedeem(request: Request, env: Env): Promise<Response> 
     return jsonResponse({ ok: false, message: `Invalid or expired promo code: ${code}` }, 404);
   }
 
-  const already = await env.DB.prepare(
-    "SELECT 1 FROM promo_redemptions WHERE install_id = ? AND code = ?"
+  // Atomic per-device claim + usage-cap increment to prevent concurrent double-redemption
+  const claim = await env.DB.prepare(
+    "INSERT OR IGNORE INTO promo_redemptions (install_id, code) VALUES (?, ?)"
   )
     .bind(installId, code)
-    .first();
+    .run();
 
-  if (already) {
+  if ((claim.meta?.changes ?? 0) === 0) {
     return jsonResponse({ ok: false, message: "Promo code already redeemed on this device" }, 409);
   }
 
-  await env.DB.batch([
-    env.DB.prepare("INSERT INTO promo_redemptions (install_id, code) VALUES (?, ?)").bind(installId, code),
-    env.DB.prepare("UPDATE promo_codes SET used_count = used_count + 1 WHERE code = ?").bind(code),
-  ]);
+  const inc = await env.DB.prepare(
+    "UPDATE promo_codes SET used_count = used_count + 1 WHERE code = ? AND active = 1 AND used_count < max_uses"
+  )
+    .bind(code)
+    .run();
+
+  if ((inc.meta?.changes ?? 0) === 0) {
+    await env.DB.prepare("DELETE FROM promo_redemptions WHERE install_id = ? AND code = ?")
+      .bind(installId, code)
+      .run();
+    return jsonResponse({ ok: false, message: `Invalid or expired promo code: ${code}` }, 404);
+  }
 
   if (promo.type === "free_days" && promo.days > 0) {
     const currentDevice = await env.DB.prepare(
@@ -461,5 +466,11 @@ export default {
     }
 
     return jsonResponse({ error: "Not found" }, 404);
+  },
+
+  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+    await env.DB.prepare(
+      "DELETE FROM telemetry_events WHERE created_at < datetime('now', '-7 days')"
+    ).run();
   },
 };

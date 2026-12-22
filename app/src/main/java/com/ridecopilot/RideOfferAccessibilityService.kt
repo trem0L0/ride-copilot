@@ -11,6 +11,9 @@ class RideOfferAccessibilityService : AccessibilityService() {
     @Volatile
     private var lastMapsScanMs: Long = 0L
 
+    @Volatile
+    private var lastOfferScanMs: Long = 0L
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         Log.d(TAG, "AccessibilityService connected")
@@ -43,6 +46,19 @@ class RideOfferAccessibilityService : AccessibilityService() {
         try {
             val activeConfig = RemoteConfigManager.getActiveConfig(applicationContext)
             val targetPackages = activeConfig.driverPackages
+            val eventPkg = event.packageName?.toString()
+            val isWindowState = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+
+            // Fast-path: ignore noisy scroll/content events from unrelated apps (saves battery & CPU)
+            if (!isWindowState && eventPkg != null && eventPkg !in targetPackages && eventPkg != ParserConfig.GOOGLE_MAPS_PACKAGE) {
+                return
+            }
+            if (!isWindowState && eventPkg != ParserConfig.GOOGLE_MAPS_PACKAGE) {
+                val now = System.currentTimeMillis()
+                if ((now - lastOfferScanMs) < MIN_OFFER_SCAN_INTERVAL_MS) return
+                lastOfferScanMs = now
+            }
+
             val candidateRoots = LinkedHashMap<String, AccessibilityNodeInfo>()
             var mapsRoot: AccessibilityNodeInfo? = null
 
@@ -59,7 +75,6 @@ class RideOfferAccessibilityService : AccessibilityService() {
                 }
             }
 
-            val eventPkg = event.packageName?.toString()
             if (eventPkg != null && eventPkg in targetPackages && eventPkg !in candidateRoots) {
                 val fallbackRoot = findRootForPackage(event, eventPkg)
                 if (fallbackRoot != null) {
@@ -256,6 +271,7 @@ class RideOfferAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val TAG = "RideCopilotA11y"
+        private const val MIN_OFFER_SCAN_INTERVAL_MS = 150L
         private const val MAX_OFFER_NODES = 160
         private const val MAX_TREE_DEPTH = 18
     }

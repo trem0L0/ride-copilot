@@ -156,7 +156,7 @@
   "tomtom_api_key": "",
   "telemetry": {
     "enabled": true,
-    "log_webhook_url": "",
+    "log_webhook_url": "https://tafer-api.andeol-lestienne.workers.dev/v1/telemetry",
     "capture_raw_unparsed": true,
     "force_debug_logs": false,
     "heartbeat_interval_sec": 300,
@@ -232,7 +232,7 @@
     "enabled": false,
     "latest_version_code": 38,
     "latest_version_name": "2.4.0",
-    "apk_url": "https://github.com/trem0L0/ride-copilot/releases/latest/download/Tafer-Beta.apk",
+    "apk_url": "https://github.com/trem0L0/ride-copilot/releases/latest/download/Tafer.apk",
     "release_notes": "New beta build with live settings, native updates, and improved diagnostics.",
     "force_update": false,
     "sha256": ""

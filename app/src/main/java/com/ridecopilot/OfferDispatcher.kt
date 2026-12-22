@@ -164,18 +164,28 @@ object OfferDispatcher {
                 var finalEval = eval
                 var tomtomCalled = false
                 var tomtomLeg: TrafficLegSummary? = null
+                val hasBackendTraffic = parserConfig.tomtomEnabled && BuildConfig.DEFAULT_API_BASE_URL.startsWith("https://")
                 if (eval.verdict == DecisionVerdict.ACCEPT &&
-                    activeTomTomKey.isNotBlank() &&
+                    (activeTomTomKey.isNotBlank() || hasBackendTraffic) &&
                     pickupPoint != null &&
                     targetPoint != null
                 ) {
                     tomtomCalled = true
-                    val leg = TomTomTrafficClient.fetchLiveLeg(
-                        apiKey = activeTomTomKey,
-                        from = targetPoint,
-                        to = pickupPoint,
-                        travelMode = travelMode
-                    )
+                    val leg = if (activeTomTomKey.isNotBlank()) {
+                        TomTomTrafficClient.fetchLiveLeg(
+                            apiKey = activeTomTomKey,
+                            from = targetPoint,
+                            to = pickupPoint,
+                            travelMode = travelMode
+                        )
+                    } else {
+                        TomTomTrafficClient.fetchLiveLegViaBackend(
+                            apiBaseUrl = BuildConfig.DEFAULT_API_BASE_URL,
+                            from = targetPoint,
+                            to = pickupPoint,
+                            travelMode = travelMode
+                        )
+                    }
                     tomtomLeg = leg
                     if (leg != null) {
                         val refined = TomTomTrafficClient.refineGreenEvaluation(

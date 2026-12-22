@@ -521,21 +521,25 @@ class MainActivity : AppCompatActivity() {
             selectedPlanYearly = true
             refreshBillingUi()
         }
-        findViewById<Button>(R.id.btnApplyPromo).setOnClickListener {
+        findViewById<Button>(R.id.btnApplyPromo).setOnClickListener { btn ->
+            btn.isEnabled = false
             val billingCfg = RemoteConfigManager.getActiveConfig(applicationContext).billing
-            val result = BillingManager.applyPromoCode(
+            BillingManager.applyPromoCodeRemote(
                 applicationContext,
                 etPromoCode.text.toString(),
                 config,
                 billingCfg
-            )
-            tvPromoFeedback.setTextColor(
-                ContextCompat.getColor(this, if (result.ok) R.color.verdict_green_text else R.color.verdict_red_text)
-            )
-            tvPromoFeedback.text = result.message
-            Toast.makeText(this, result.message, Toast.LENGTH_LONG).show()
-            refreshBillingUi()
-            refreshStatuses()
+            ) { result ->
+                btn.isEnabled = true
+                if (isFinishing || isDestroyed) return@applyPromoCodeRemote
+                tvPromoFeedback.setTextColor(
+                    ContextCompat.getColor(this, if (result.ok) R.color.verdict_green_text else R.color.verdict_red_text)
+                )
+                tvPromoFeedback.text = result.message
+                Toast.makeText(this, result.message, Toast.LENGTH_LONG).show()
+                refreshBillingUi()
+                refreshStatuses()
+            }
         }
         btnPayNow.setOnClickListener {
             val billingCfg = RemoteConfigManager.getActiveConfig(applicationContext).billing
@@ -578,38 +582,25 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, betaMsg, Toast.LENGTH_LONG).show()
             }
         }
-        findViewById<Button>(R.id.btnConfirmUtr).setOnClickListener {
-            val billingCfg = RemoteConfigManager.getActiveConfig(applicationContext).billing
-            val basePrice = if (selectedPlanYearly) billingCfg.yearlyPriceInr else billingCfg.quarterlyPriceInr
-            val finalPrice = BillingManager.discountedPrice(basePrice, config.discountPercent)
-            val planLabel = if (selectedPlanYearly) "Yearly Pro" else "3-Month Pro"
-            val days = if (selectedPlanYearly) 365 else 90
-            val freePromo = billingCfg.promoCodes.values.firstOrNull { it.type == "free_days" && it.days > 0 }
-            val fallbackHint = if (freePromo != null) {
-                "Use promo code ${freePromo.code} above for ${freePromo.days} days free!"
-            } else {
-                ""
-            }
-
-            val result = BillingManager.activateLicenseKeyDetailed(
+        findViewById<Button>(R.id.btnConfirmUtr).setOnClickListener { btn ->
+            btn.isEnabled = false
+            BillingManager.activateLicenseKeyRemote(
                 context = applicationContext,
                 rawKey = etPaymentUtr.text.toString(),
-                planName = planLabel,
-                amountInr = finalPrice,
-                durationDays = days,
-                config = config,
-                validLicenseKeys = billingCfg.validLicenseKeys,
-                fallbackPromoHint = fallbackHint
-            )
-            tvPromoFeedback.setTextColor(
-                ContextCompat.getColor(this, if (result.ok) R.color.verdict_green_text else R.color.verdict_red_text)
-            )
-            tvPromoFeedback.text = result.message
-            Toast.makeText(this, result.message, Toast.LENGTH_LONG).show()
-            if (result.ok) {
-                etPaymentUtr.setText("")
-                refreshBillingUi()
-                refreshStatuses()
+                config = config
+            ) { result ->
+                btn.isEnabled = true
+                if (isFinishing || isDestroyed) return@activateLicenseKeyRemote
+                tvPromoFeedback.setTextColor(
+                    ContextCompat.getColor(this, if (result.ok) R.color.verdict_green_text else R.color.verdict_red_text)
+                )
+                tvPromoFeedback.text = result.message
+                Toast.makeText(this, result.message, Toast.LENGTH_LONG).show()
+                if (result.ok) {
+                    etPaymentUtr.setText("")
+                    refreshBillingUi()
+                    refreshStatuses()
+                }
             }
         }
 
@@ -1087,201 +1078,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun simulateScenario(scenario: String) {
         syncSettingsFromInputs(includeDest = false)
-        val activeCfg = RemoteConfigManager.getActiveConfig(applicationContext)
-        val cur = config.currencySymbol
-        val isSimDelivery = config.workMode == ConfigStore.WORK_MODE_DELIVERY
-        val effectiveComm = if (isSimDelivery) config.deliveryCommissionPercent else config.commissionPercent
-        val effectiveMinKm = if (isSimDelivery) config.deliveryMinNetPerKm else config.minNetPerKm
-        val effectiveMinHr = if (isSimDelivery) config.deliveryMinNetPerHour else config.minNetPerHour
-        val effectiveMaxPickup = if (isSimDelivery) config.deliveryMaxPickupKm else config.maxPickupKm
-        val effectiveMaxTrip = if (isSimDelivery) config.deliveryMaxTripKm else config.maxTripKm
-        val commFactor = (1.0 - effectiveComm / 100.0).coerceAtLeast(0.25)
-
-        val baseTarget = if (config.targetLat != null && config.targetLng != null) {
-            LatLngPoint(config.targetLat!!, config.targetLng!!)
-        } else {
-            LatLngPoint(12.9352, 77.6245)
-        }
-        val current = LatLngPoint(baseTarget.lat + 0.015, baseTarget.lng - 0.012)
-
-        val desiredPickupKm = when (scenario) {
-            "GREEN" -> min(config.maxDetourKm * 0.4, effectiveMaxPickup * 0.4).coerceIn(0.2, 1.5)
-            "ORANGE" -> min(config.maxDetourKm * 1.35, effectiveMaxPickup * 0.85).coerceAtLeast(0.4)
-            else -> max(config.maxDetourKm * 2.4, 2.5)
-        }
-        val degOffset = desiredPickupKm / 111.0
-        val pickupPoint = LatLngPoint(baseTarget.lat + degOffset, baseTarget.lng)
-
-        val tripKm = when (scenario) {
-            "GREEN" -> min(if (isSimDelivery) 4.0 else 8.0, (effectiveMaxTrip * 0.6).coerceAtLeast(2.0))
-            "ORANGE" -> min(if (isSimDelivery) 5.0 else 6.5, (effectiveMaxTrip * 0.55).coerceAtLeast(2.0))
-            else -> min(if (isSimDelivery) 6.5 else 7.5, (effectiveMaxTrip * 0.7).coerceAtLeast(3.0))
-        }
-        val durationMin = when (scenario) {
-            "GREEN" -> min(if (isSimDelivery) 14 else 20, (config.maxDurationMin * 0.5).roundToInt().coerceAtLeast(8))
-            "ORANGE" -> min(if (isSimDelivery) 18 else 24, (config.maxDurationMin * 0.65).roundToInt().coerceAtLeast(10))
-            else -> min(38, (config.maxDurationMin * 0.9).roundToInt().coerceAtLeast(15))
-        }
-        val totalKm = max(0.5, desiredPickupKm + tripKm)
-        val totalMinWithWait = durationMin + if (isSimDelivery) config.deliveryAvgWaitMin else 0
-
-        val targetNetProfit = when (scenario) {
-            "GREEN" -> max(totalKm * effectiveMinKm * 1.28, effectiveMinHr * (totalMinWithWait / 60.0) * 1.25)
-            "ORANGE" -> max(totalKm * effectiveMinKm * 0.85, effectiveMinHr * (totalMinWithWait / 60.0) * 0.88)
-            else -> totalKm * effectiveMinKm * 0.42
-        }
-        val fareAmount = (((targetNetProfit + totalKm * config.fuelCostPerKm) / commFactor).coerceAtLeast(15.0)).roundToInt().toDouble()
-
-        val offer = if (isSimDelivery) {
-            when (scenario) {
-                "GREEN" -> ParsedRideOffer(
-                    platform = "Swiggy",
-                    fareAmount = fareAmount,
-                    currencySymbol = cur,
-                    pickupKm = desiredPickupKm,
-                    tripKm = tripKm,
-                    pickupLocation = "Meghana Foods, Indiranagar",
-                    dropLocation = config.targetDestination.ifBlank { "Koramangala" },
-                    durationMin = durationMin,
-                    category = OfferCategory.FOOD_DELIVERY
-                )
-                "ORANGE" -> ParsedRideOffer(
-                    platform = "Zomato",
-                    fareAmount = fareAmount,
-                    currencySymbol = cur,
-                    pickupKm = desiredPickupKm,
-                    tripKm = tripKm,
-                    pickupLocation = "Fresh Box, HSR Layout",
-                    dropLocation = "BTM Layout",
-                    durationMin = durationMin,
-                    category = OfferCategory.FOOD_DELIVERY,
-                    isCod = true
-                )
-                else -> ParsedRideOffer(
-                    platform = "Shadowfax",
-                    fareAmount = fareAmount,
-                    currencySymbol = cur,
-                    pickupKm = desiredPickupKm,
-                    tripKm = tripKm,
-                    pickupLocation = "Wazwan Legacy (Toing)",
-                    dropLocation = "Yelahanka",
-                    durationMin = durationMin,
-                    category = OfferCategory.FOOD_DELIVERY,
-                    isHighWaitTime = true
-                )
-            }
-        } else {
-            when (scenario) {
-                "GREEN" -> ParsedRideOffer(
-                    platform = "Rapido",
-                    fareAmount = fareAmount,
-                    currencySymbol = cur,
-                    pickupKm = desiredPickupKm,
-                    tripKm = tripKm,
-                    pickupLocation = "Indiranagar",
-                    dropLocation = config.targetDestination.ifBlank { "Koramangala" },
-                    durationMin = durationMin
-                )
-                "ORANGE" -> ParsedRideOffer(
-                    platform = "Ola",
-                    fareAmount = fareAmount,
-                    currencySymbol = cur,
-                    pickupKm = desiredPickupKm,
-                    tripKm = tripKm,
-                    pickupLocation = "HSR Layout",
-                    dropLocation = "BTM Layout",
-                    durationMin = durationMin
-                )
-                else -> ParsedRideOffer(
-                    platform = "Uber",
-                    fareAmount = fareAmount,
-                    currencySymbol = cur,
-                    pickupKm = desiredPickupKm,
-                    tripKm = tripKm,
-                    pickupLocation = "MG Road",
-                    dropLocation = "Yelahanka",
-                    durationMin = durationMin
-                )
-            }
-        }
-
-        val settings = CopilotSettingsFactory.build(
+        OfferScenarioSimulator.simulate(
+            activity = this,
             config = config,
-            parserConfig = activeCfg,
-            targetPoint = baseTarget,
-            targetDestinationOverride = config.targetDestination.ifBlank { "Koramangala" },
-            isDelivery = isSimDelivery
+            historyStore = historyStore,
+            scenario = scenario,
+            onDecisionUpdated = { tvLastDecision.text = it },
+            onDashboardChanged = { refreshDashboardUi(force = true) }
         )
-
-        val eval = RouteAndProfitCalculator.evaluate(offer, settings, current, pickupPoint)
-        val shouldShowByFilter = OfferDispatcher.matchesAlertFilter(config.alertFilterMode, eval.verdict)
-        val overlayOk = Settings.canDrawOverlays(this)
-        val bannerShown = shouldShowByFilter && overlayOk
-
-        RemoteLogUploader.sendUserActionEvent(
-            applicationContext,
-            "SimulateOfferClicked",
-            mapOf(
-                "scenario" to scenario,
-                "verdict" to eval.verdict.name,
-                "filter_mode" to config.alertFilterMode,
-                "passed_filter" to shouldShowByFilter,
-                "overlay_ok" to overlayOk
-            )
-        )
-        config.lastDecisionSummary = "${eval.headline}\n${eval.subtitle}"
-        tvLastDecision.text = config.lastDecisionSummary
-
-        val filterNote = if (shouldShowByFilter) {
-            "Simulated test · ${eval.filterReason ?: "matches all rules"}"
-        } else {
-            "Simulated · Filtered out by ${config.alertFilterMode}"
-        }
-
-        val saved = historyStore.recordOffer(
-            eval = eval,
-            dropLocation = offer.dropLocation ?: settings.targetDestination,
-            currencySymbol = settings.currencySymbol,
-            accepted = false,
-            pickupLocation = offer.pickupLocation ?: "",
-            mapsDestination = settings.targetDestination,
-            bannerShown = bannerShown,
-            filterNote = filterNote
-        )
-
-        refreshDashboardUi(force = true)
-
-        if (!shouldShowByFilter) {
-            val msg = "Filtered out by your active alert filter (${config.alertFilterMode}) — logged to feed"
-            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
-            return
-        }
-
-        if (config.soundChimesEnabled) {
-            OfferSoundPlayer.playForVerdict(this, eval.verdict)
-        }
-
-        if (overlayOk) {
-            OfferOverlayService.show(
-                context = this,
-                eval = eval,
-                speak = config.voiceAlertsEnabled,
-                entryId = saved.id,
-                currencySymbol = settings.currencySymbol
-            )
-        } else {
-            BannerPreviewDialog.show(
-                activity = this,
-                eval = eval,
-                currencySymbol = settings.currencySymbol,
-                noteText = "Saved to Live Offer Feed · Enable Overlay permission in Settings to float this live over Google Maps.",
-                onLogClick = {
-                    historyStore.markAcceptedById(saved.id)
-                    refreshDashboardUi(force = true)
-                    Toast.makeText(this, AppStrings.rideLoggedToast(config.appLanguage), Toast.LENGTH_SHORT).show()
-                }
-            )
-        }
     }
 
     private fun setPermBadge(pill: TextView, ok: Boolean, optional: Boolean = false) {
@@ -1644,66 +1448,7 @@ class MainActivity : AppCompatActivity() {
 
         val driverLabel = config.driverFirstName.ifBlank { "You" }
         val thread = feedbackStore.buildMergedThread(matchingReplies, lang, driverLabel)
-
-        llFeedbackThread.removeAllViews()
-        val density = resources.displayMetrics.density
-        val pad = (13 * density).toInt()
-        val sideIndent = (28 * density).toInt()
-        val gap = (8 * density).toInt()
-
-        for (item in thread) {
-            val bubble = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(pad, pad, pad, pad)
-                setBackgroundResource(if (item.fromTeam) R.drawable.bg_card_white else R.drawable.bg_card_indigo_soft)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    bottomMargin = gap
-                    marginStart = if (item.fromTeam) 0 else sideIndent
-                    marginEnd = if (item.fromTeam) sideIndent else 0
-                }
-            }
-
-            val catTag = when (item.category) {
-                "BUG" -> " · ${AppStrings.feedbackCatBug(lang)}"
-                "QUESTION" -> " · ${AppStrings.feedbackCatQuestion(lang)}"
-                "PARSE_ISSUE" -> " · ${AppStrings.feedbackCatParse(lang)}"
-                "IDEA" -> " · ${AppStrings.feedbackCatIdea(lang)}"
-                else -> ""
-            }
-            val authorTv = TextView(this).apply {
-                text = "${item.author}$catTag"
-                textSize = 12f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(
-                    ContextCompat.getColor(
-                        this@MainActivity,
-                        if (item.fromTeam) R.color.accent else R.color.text_primary
-                    )
-                )
-            }
-            val bodyTv = TextView(this).apply {
-                text = item.body
-                textSize = 13.5f
-                setLineSpacing(2.5f * density, 1f)
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
-                setPadding(0, (4 * density).toInt(), 0, 0)
-            }
-            bubble.addView(authorTv)
-            bubble.addView(bodyTv)
-            if (item.statusLabel.isNotBlank()) {
-                val metaTv = TextView(this).apply {
-                    text = item.statusLabel
-                    textSize = 11f
-                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_muted))
-                    setPadding(0, (5 * density).toInt(), 0, 0)
-                }
-                bubble.addView(metaTv)
-            }
-            llFeedbackThread.addView(bubble)
-        }
+        FeedbackThreadRenderer.render(this, llFeedbackThread, thread, lang)
     }
 
     private fun refreshDashboardUi(force: Boolean = false) {
@@ -1742,185 +1487,15 @@ class MainActivity : AppCompatActivity() {
             else -> entries
         }
 
-        llRideHistoryList.removeAllViews()
-        val density = resources.displayMetrics.density
-        val pad = (13 * density).toInt()
-
-        if (filteredEntries.isEmpty()) {
-            val emptyCard = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                setBackgroundResource(R.drawable.bg_card_white)
-                setPadding((18 * density).toInt(), (24 * density).toInt(), (18 * density).toInt(), (24 * density).toInt())
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-            }
-            val emptyTitle = TextView(this).apply {
-                text = if (entries.isEmpty()) AppStrings.emptyTitle(lang) else "No offers match this filter"
-                textSize = 15f
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding(0, 0, 0, (6 * density).toInt())
-            }
-            val emptySub = TextView(this).apply {
-                text = if (entries.isEmpty()) AppStrings.emptySubtitle(lang) else "Switch back to 'All' to see every tracked offer."
-                textSize = 12.5f
-                gravity = Gravity.CENTER
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
-            }
-            emptyCard.addView(emptyTitle)
-            emptyCard.addView(emptySub)
-            llRideHistoryList.addView(emptyCard)
-            return
-        }
-
-        for (entry in filteredEntries.take(25)) {
-            val bgRes = when (entry.verdict) {
-                "ACCEPT" -> R.drawable.bg_offer_accent_green
-                "MAYBE" -> R.drawable.bg_offer_accent_amber
-                else -> R.drawable.bg_offer_accent_red
-            }
-            val swatchColor = when (entry.verdict) {
-                "ACCEPT" -> ContextCompat.getColor(this, R.color.verdict_green)
-                "MAYBE" -> ContextCompat.getColor(this, R.color.verdict_amber)
-                else -> ContextCompat.getColor(this, R.color.verdict_red)
-            }
-            val accentColor = when (entry.verdict) {
-                "ACCEPT" -> ContextCompat.getColor(this, R.color.verdict_green_text)
-                "MAYBE" -> ContextCompat.getColor(this, R.color.verdict_amber_text)
-                else -> ContextCompat.getColor(this, R.color.verdict_red_text)
-            }
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding((14 * density).toInt(), pad, pad, pad)
-                setBackgroundResource(bgRes)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-            }
-
-            val headerRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            val verdictBadge = AppStrings.verdictBadge(lang, entry.verdict)
-            val timeStr = RideHistoryStore.formatTime(entry.timestampMs)
-
-            val metaCol = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            val pillRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            val swatchView = View(this).apply {
-                setBackgroundColor(swatchColor)
-                val sz = (10 * density).toInt()
-                layoutParams = LinearLayout.LayoutParams(sz, sz).apply {
-                    marginEnd = (8 * density).toInt()
-                }
-            }
-            val platformTimeTv = TextView(this).apply {
-                text = "$verdictBadge  ${entry.platform}  $timeStr"
-                textSize = 12f
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
-                setTypeface(null, android.graphics.Typeface.BOLD)
-            }
-            pillRow.addView(swatchView)
-            pillRow.addView(platformTimeTv)
-
-            val netKmR = (entry.netPerKm * 10.0).roundToInt() / 10.0
-            val kmR = (entry.totalKm * 10.0).roundToInt() / 10.0
-            val moneyTv = TextView(this).apply {
-                text = "Net ${entry.currencySymbol}${entry.netProfit.roundToInt()}   ${entry.currencySymbol}$netKmR/km   $kmR km"
-                textSize = 13.5f
-                fontFeatureSettings = "tnum"
-                setTextColor(accentColor)
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding(0, (5 * density).toInt(), 0, 0)
-            }
-            metaCol.addView(pillRow)
-            metaCol.addView(moneyTv)
-
-            val btnLogToggle = Button(this).apply {
-                text = AppStrings.loggedBtnLabel(lang, entry.accepted)
-                isAllCaps = false
-                textSize = 11.5f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding((12 * density).toInt(), (8 * density).toInt(), (12 * density).toInt(), (8 * density).toInt())
-                minWidth = 0
-                minimumWidth = 0
-                minHeight = (44 * density).toInt()
-                minimumHeight = (44 * density).toInt()
-                if (entry.accepted) {
-                    setBackgroundResource(R.drawable.bg_chip_selected)
-                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_primary))
-                } else {
-                    setBackgroundResource(R.drawable.bg_chip_unselected)
-                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
-                }
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginStart = (8 * density).toInt() }
-                setOnClickListener {
-                    it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    historyStore.toggleAccepted(entry.id)
-                    RemoteLogUploader.sendUserActionEvent(
-                        applicationContext,
-                        "RideLoggedFromDashboard",
-                        mapOf(
-                            "entry_id" to entry.id,
-                            "accepted" to !entry.accepted,
-                            "verdict" to entry.verdict,
-                            "platform" to entry.platform,
-                            "net_profit" to entry.netProfit
-                        )
-                    )
-                    refreshDashboardUi(force = true)
-                }
-            }
-            headerRow.addView(metaCol)
-            headerRow.addView(btnLogToggle)
-
-            val routeSummary = if (entry.pickupLocation.isNotBlank() || entry.dropLocation.isNotBlank()) {
-                "${entry.pickupLocation.ifBlank { "Pickup" }} → ${entry.dropLocation.ifBlank { "Drop" }}"
-            } else {
-                ""
-            }
-            val mapsLine = if (entry.mapsDestination.isNotBlank()) {
-                val distPart = entry.destToPickupKm?.let {
-                    val dR = (it * 10.0).roundToInt() / 10.0
-                    " ($dR km away)"
-                } ?: ""
-                "Maps: ${entry.mapsDestination}$distPart"
-            } else {
-                ""
-            }
-            val alertBadge = AppStrings.alertBadge(lang, entry.bannerShown)
-            val footerParts = buildList {
-                add("Gross ${entry.currencySymbol}${entry.grossFare.roundToInt()}")
-                if (routeSummary.isNotBlank()) add(routeSummary)
-                if (mapsLine.isNotBlank()) add(mapsLine)
-                add(alertBadge)
-                entry.filterNote.takeIf { it.isNotBlank() }?.let { add(it) }
-            }
-            val detailTv = TextView(this).apply {
-                text = footerParts.joinToString("\n")
-                textSize = 12f
-                setLineSpacing(2.5f * density, 1f)
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
-                setPadding(0, (8 * density).toInt(), 0, 0)
-            }
-
-            card.addView(headerRow)
-            card.addView(detailTv)
-            llRideHistoryList.addView(card)
-        }
+        DashboardFeedRenderer.render(
+            context = this,
+            container = llRideHistoryList,
+            allEntriesEmpty = entries.isEmpty(),
+            filteredEntries = filteredEntries,
+            lang = lang,
+            historyStore = historyStore,
+            onRefresh = { refreshDashboardUi(force = true) }
+        )
     }
 
     private fun refreshBillingUi() {
