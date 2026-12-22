@@ -1270,7 +1270,17 @@ class MainActivity : AppCompatActivity() {
         } else {
             cardLiveStatus.setBackgroundResource(R.drawable.bg_card_green_soft)
             tvLiveStatusTitle.setTextColor(ContextCompat.getColor(this, R.color.verdict_green_text))
-            tvLiveStatusTitle.text = AppStrings.copilotActive(lang)
+            val installedApps = OemSetupHelper.detectInstalledDriverApps(
+                applicationContext,
+                RemoteConfigManager.getActiveConfig(applicationContext)
+            )
+            tvLiveStatusTitle.text = if (installedApps.isNotEmpty()) {
+                val shown = installedApps.take(2).joinToString(", ")
+                val extra = if (installedApps.size > 2) " +${installedApps.size - 2}" else ""
+                "TAFER ACTIVE · Watching $shown$extra & Maps"
+            } else {
+                "TAFER ACTIVE · Watching Maps"
+            }
             tvLiveMapsDest.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
             val hasDest = config.targetDestination.isNotBlank()
             val hasGps = config.targetLat != null && config.targetLng != null
