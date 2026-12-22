@@ -38,7 +38,7 @@ class CopilotPowerFeaturesUi(
         val idx = sectionDashboard.indexOfChild(anchorCard).let { if (it >= 0) it + 1 else sectionDashboard.childCount }
         val card = makeCard()
 
-        card.addView(makeTitle("Health, OEM Survival & Export"))
+        card.addView(makeTitle("Health & OEM Survival"))
 
         val diagTv = makeBody("").apply { setPadding(0, dp(4), 0, dp(4)) }
         tvDiagSummary = diagTv
@@ -76,16 +76,13 @@ class CopilotPowerFeaturesUi(
         row1.addView(battBtn)
         card.addView(row1)
 
-        val row2 = makeRow().apply { setPadding(0, dp(6), 0, 0) }
         if (playbook.hasAutostartShortcut) {
+            val row2 = makeRow().apply { setPadding(0, dp(6), 0, 0) }
             row2.addView(makeButton("Autostart", Color.parseColor("#1D4ED8")) {
                 OemSetupHelper.openAutostartSettings(activity)
             })
+            card.addView(row2)
         }
-        row2.addView(makeButton("Export CSV", Color.parseColor("#059669")) {
-            exportHistoryCsv()
-        })
-        card.addView(row2)
 
         sectionDashboard.addView(card, idx)
         refreshDashboardCard()
@@ -121,11 +118,6 @@ class CopilotPowerFeaturesUi(
             onStateChanged()
         }
         card.addView(swBubble)
-
-        val swOcr = makeSwitch("ML Kit OCR fallback (Canvas/hidden cards)", config.ocrFallbackEnabled) { checked ->
-            config.ocrFallbackEnabled = checked
-        }
-        card.addView(swOcr)
 
         val swBoost = makeSwitch("Accept Boost / Saver offers", config.acceptBoostOffers) { checked ->
             config.acceptBoostOffers = checked

@@ -502,7 +502,7 @@ class MainActivity : AppCompatActivity() {
 
         loadFields()
         val initialTab = intent?.getStringExtra(EXTRA_OPEN_TAB)?.takeIf {
-            it in setOf("dashboard", "settings", "feedback", "billing")
+            it in setOf("dashboard", "settings", "feedback")
         } ?: "dashboard"
         selectTab(initialTab)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -1315,7 +1315,7 @@ class MainActivity : AppCompatActivity() {
         sectionDashboard.visibility = if (tab == "dashboard") View.VISIBLE else View.GONE
         sectionSettings.visibility = if (tab == "settings") View.VISIBLE else View.GONE
         sectionFeedback.visibility = if (tab == "feedback") View.VISIBLE else View.GONE
-        sectionBilling.visibility = if (tab == "billing") View.VISIBLE else View.GONE
+        sectionBilling.visibility = View.GONE
 
         val activeColor = ContextCompat.getColor(this, R.color.text_primary)
         val inactiveColor = ContextCompat.getColor(this, R.color.text_muted)
