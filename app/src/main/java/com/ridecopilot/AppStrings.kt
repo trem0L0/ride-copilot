@@ -133,16 +133,16 @@ object AppStrings {
     }
 
     fun destSectionTitle(lang: String) = when (lang) {
-        "hi" -> "गंतव्य (Google Maps से ऑटो)"
-        "bn" -> "গন্তব্য (Google Maps থেকে অটো)"
-        "mr" -> "गंतव्य (Google Maps वरून ऑटो)"
-        "te" -> "గమ్యం (Google Maps నుండి ఆటో)"
-        "ta" -> "இலக்கு (Google Maps-இல் இருந்து)"
-        "kn" -> "ಗಮ್ಯಸ್ಥಾನ (Google Maps ನಿಂದ ಆಟೋ)"
-        "ml" -> "ലക്ഷ്യസ്ഥാനം (Google Maps-ൽ നിന്ന്)"
-        "gu" -> "ગંતવ્ય (Google Maps થી ઓટો)"
-        "pa" -> "ਮੰਜ਼ਿਲ (Google Maps ਤੋਂ ਆਟੋ)"
-        else -> "Destination (auto-filled from Google Maps)"
+        "hi" -> "गंतव्य"
+        "bn" -> "গন্তব্য"
+        "mr" -> "गंतव्य"
+        "te" -> "గమ్యం"
+        "ta" -> "இலக்கு"
+        "kn" -> "ಗಮ್ಯಸ್ಥಾನ"
+        "ml" -> "ലക്ഷ്യസ്ഥാനം"
+        "gu" -> "ગંતવ્ય"
+        "pa" -> "ਮੰਜ਼ਿਲ"
+        else -> "Destination"
     }
 
     fun destHint(lang: String) = when (lang) {
@@ -155,7 +155,7 @@ object AppStrings {
         "ml" -> "എവിടേക്കാണ് പോകുന്നത്? (Maps-ൽ നിന്ന്)"
         "gu" -> "ક્યાં જઈ રહ્યા છો? (Maps થી ઓટો)"
         "pa" -> "ਕਿੱਥੇ ਜਾ ਰਹੇ ਹੋ? (Maps ਤੋਂ ਆਟੋ)"
-        else -> "Where to? (auto from Maps)"
+        else -> "Enter destination or start Maps"
     }
 
     fun btnSetDest(lang: String) = when (lang) {
@@ -273,7 +273,7 @@ object AppStrings {
             "ml" -> "ശാന്ത മോഡ്: നല്ല (ACCEPT) റൈഡുകൾക്ക് മാത്രം അലർട്ട്."
             "gu" -> "શાંત મોડ: ફક્ત સારી (ACCEPT) રાઇડ્સ માટે બેનર અને અવાજ."
             "pa" -> "ਸ਼ਾਂਤ ਮੋਡ: ਸਿਰਫ਼ ਵਧੀਆ (ACCEPT) ਰਾਈਡਾਂ ਲਈ ਬੈਨਰ ਅਤੇ ਆਵਾਜ਼।"
-            else -> "Quiet mode: only HUD & chime for ACCEPT rides."
+            else -> "Only show offer card and chime for Accept rides."
         }
         "GOOD_ONLY" -> when (lang) {
             "hi" -> "खराब राइड्स छुपाएँ: ACCEPT और MAYBE पर बैनर और आवाज़।"
@@ -285,7 +285,7 @@ object AppStrings {
             "ml" -> "കുറഞ്ഞ ലാഭമുള്ളവ മറയ്ക്കുക: ACCEPT, MAYBE മാത്രം."
             "gu" -> "ખરાબ રાઇડ્સ છુપાવો: ACCEPT અને MAYBE માટે જ એલર્ટ."
             "pa" -> "ਮਾੜੀਆਂ ਰਾਈਡਾਂ ਛੁਪਾਓ: ACCEPT ਅਤੇ MAYBE ਲਈ ਹੀ ਅਲਰਟ।"
-            else -> "Hides bad rides: HUD & chime for ACCEPT and MAYBE."
+            else -> "Show offer card and chime for Accept and Maybe rides."
         }
         else -> when (lang) {
             "hi" -> "हर राइड ऑफ़र पर बैनर दिखाता है और आवाज़ बजाता है।"
@@ -297,21 +297,8 @@ object AppStrings {
             "ml" -> "എല്ലാ റൈഡ് ഓഫറിലും കാർഡും ശബ്ദവും കാണിക്കും."
             "gu" -> "દરેક રાઇડ ઓફર પર બેનર અને અવાજ બતાવે છે."
             "pa" -> "ਹਰ ਰਾਈਡ ਆਫਰ ਉੱਤੇ ਬੈਨਰ ਅਤੇ ਆਵਾਜ਼ ਦਿਖਾਉਂਦਾ ਹੈ।"
-            else -> "Shows HUD & plays chime for every ride offer (Accept / Maybe / Skip)."
+            else -> "Show offer card and chime for every offer."
         }
-    }
-
-    fun lastDecisionTitle(lang: String) = when (lang) {
-        "hi" -> "आख़िरी निर्णय"
-        "bn" -> "শেষ সিদ্ধান্ত"
-        "mr" -> "शेवटचा निर्णय"
-        "te" -> "చివరి నిర్ణయం"
-        "ta" -> "கடைசி முடிவு"
-        "kn" -> "ಕೊನೆಯ ನಿರ್ಧಾರ"
-        "ml" -> "അവസാന തീരുമാനം"
-        "gu" -> "છેલ્લો નિર્ણય"
-        "pa" -> "ਆਖਰੀ ਫੈਸਲਾ"
-        else -> "Last decision"
     }
 
     fun restrictedSettingsTip(lang: String) = when (lang) {
@@ -324,7 +311,7 @@ object AppStrings {
         "ml" -> "Android 13+ ടിപ്പ്: Accessibility ഓഫാണെങ്കിൽ, App Info തുറക്കുക → ⋮ മെനു → 'Allow restricted settings' ഓൺ ചെയ്യുക."
         "gu" -> "Android 13+ ટિપ: Accessibility બંધ દેખાય તો App Info ખોલો → ⋮ મેનુ → 'Allow restricted settings' ચાલુ કરો."
         "pa" -> "Android 13+ ਟਿਪ: ਜੇ Accessibility ਬੰਦ ਹੈ, ਤਾਂ App Info ਖੋਲ੍ਹੋ → ⋮ ਮੀਨੂ → 'Allow restricted settings' ਚਾਲੂ ਕਰੋ।"
-        else -> "Android 13+ Beta Tip: If Accessibility is greyed out ('Restricted setting'), tap Open App Info below → tap ⋮ (top-right) → 'Allow restricted settings'."
+        else -> "If Accessibility is greyed out, open App Info, tap the ⋮ menu, and allow restricted settings."
     }
 
     fun btnOpenAppInfo(lang: String) = when (lang) {
@@ -337,7 +324,7 @@ object AppStrings {
         "ml" -> "App Info തുറക്കുക (Android 13+)"
         "gu" -> "App Info ખોલો (Android 13+ અનલોક)"
         "pa" -> "App Info ਖੋਲ੍ਹੋ (Android 13+)"
-        else -> "Open App Info (Unlock Restricted Settings)"
+        else -> "Open App Info"
     }
 
     fun tabDashboard(lang: String) = when (lang) {
@@ -350,7 +337,7 @@ object AppStrings {
         "ml" -> "ഡാഷ്‌ബോർഡ്"
         "gu" -> "ડેશબોર્ડ"
         "pa" -> "ਡੈਸ਼ਬੋਰਡ"
-        else -> "Dashboard"
+        else -> "Home"
     }
 
     fun tabSettings(lang: String) = when (lang) {
@@ -392,32 +379,6 @@ object AppStrings {
         else -> "Support"
     }
 
-    fun heroStatusOn(lang: String) = when (lang) {
-        "hi" -> "● चालू"
-        "bn" -> "● চালু"
-        "mr" -> "● सुरू"
-        "te" -> "● ఆన్"
-        "ta" -> "● இயக்கம்"
-        "kn" -> "● ಆನ್"
-        "ml" -> "● ഓൺ"
-        "gu" -> "● ચાલુ"
-        "pa" -> "● ਚਾਲੂ"
-        else -> "● ON"
-    }
-
-    fun heroStatusOff(lang: String) = when (lang) {
-        "hi" -> "● बंद"
-        "bn" -> "● বন্ধ"
-        "mr" -> "● थांबवले"
-        "te" -> "● ఆఫ్"
-        "ta" -> "● நிறுத்தம்"
-        "kn" -> "● ಆಫ್"
-        "ml" -> "● ഓഫ്"
-        "gu" -> "● બંધ"
-        "pa" -> "● ਬੰਦ"
-        else -> "● PAUSED"
-    }
-
     fun copilotActive(lang: String) = when (lang) {
         "hi" -> "Tafer चालू है · Uber, Rapido और Maps"
         "bn" -> "Tafer চালু · Uber, Rapido ও Maps"
@@ -428,7 +389,7 @@ object AppStrings {
         "ml" -> "Tafer സജീവമാണ് · Uber, Rapido & Maps"
         "gu" -> "Tafer ચાલુ છે · Uber, Rapido અને Maps"
         "pa" -> "Tafer ਚਾਲੂ ਹੈ · Uber, Rapido ਅਤੇ Maps"
-        else -> "TAFER ACTIVE · Watching Uber, Rapido & Maps"
+        else -> "Active — watching Uber, Rapido, and Maps"
     }
 
     fun copilotPaused(lang: String) = when (lang) {
@@ -441,7 +402,7 @@ object AppStrings {
         "ml" -> "Tafer നിർത്തിവച്ചു"
         "gu" -> "Tafer બંધ છે"
         "pa" -> "Tafer ਰੁਕਿਆ ਹੋਇਆ ਹੈ"
-        else -> "TAFER PAUSED"
+        else -> "Tafer paused"
     }
 
     fun copilotPausedDesc(lang: String) = when (lang) {
@@ -454,7 +415,7 @@ object AppStrings {
         "ml" -> "ലൈവ് അലർട്ടുകൾക്കായി സെറ്റിംഗ്സിൽ 'Tafer enabled' ഓൺ ചെയ്യുക."
         "gu" -> "લાઇવ એલર્ટ માટે સેટિંગ્સમાં 'Tafer enabled' ચાલુ કરો."
         "pa" -> "ਲਾਈਵ ਅਲਰਟ ਲਈ ਸੈਟਿੰਗਾਂ ਵਿੱਚ 'Tafer enabled' ਚਾਲੂ ਕਰੋ।"
-        else -> "Tap the PAUSED pill above or enable Tafer in Settings to resume live alerts."
+        else -> "Turn on the switch above to resume offer alerts."
     }
 
     fun setupIncomplete(lang: String, count: Int) = when (lang) {
@@ -467,7 +428,7 @@ object AppStrings {
         "ml" -> "സെറ്റപ്പ് അപൂർണ്ണം ($count/3 അനുമതികൾ)"
         "gu" -> "સેટઅપ અધૂરું ($count/3 પરવાનગીઓ)"
         "pa" -> "ਸੈੱਟਅੱਪ ਅਧੂਰਾ ($count/3 ਇਜਾਜ਼ਤਾਂ)"
-        else -> "SETUP INCOMPLETE ($count/3 permissions enabled)"
+        else -> "Setup incomplete ($count of 3 permissions)"
     }
 
     fun setupIncompleteDesc(lang: String) = when (lang) {
@@ -480,20 +441,20 @@ object AppStrings {
         "ml" -> "Maps-ന് മുകളിൽ അലർട്ട് ലഭിക്കാൻ താഴെ ടാപ്പ് ചെയ്ത് സെറ്റപ്പ് പൂർത്തിയാക്കുക."
         "gu" -> "Maps ઉપર એલર્ટ જોવા માટે નીચે ટેપ કરીને સેટઅપ પૂર્ણ કરો."
         "pa" -> "Maps ਉੱਤੇ ਅਲਰਟ ਦੇਖਣ ਲਈ ਹੇਠਾਂ ਟੈਪ ਕਰਕੇ ਸੈੱਟਅੱਪ ਪੂਰਾ ਕਰੋ।"
-        else -> "Tap below to finish the 30-second setup so alerts pop up over Maps."
+        else -> "Enable the remaining permissions so offer cards appear over Maps."
     }
 
     fun btnCompleteSetup(lang: String) = when (lang) {
-        "hi" -> "सेटअप पूरा करें →"
-        "bn" -> "সেটআপ সম্পূর্ণ করুন →"
-        "mr" -> "सेटअप पूर्ण करा →"
-        "te" -> "సెటప్ పూర్తి చేయండి →"
-        "ta" -> "அமைப்பை முடிக்கவும் →"
-        "kn" -> "ಸೆಟಪ್ ಪೂರ್ಣಗೊಳಿಸಿ →"
-        "ml" -> "സെറ്റപ്പ് പൂർത്തിയാക്കുക →"
-        "gu" -> "સેટઅપ પૂર્ણ કરો →"
-        "pa" -> "ਸੈੱਟਅੱਪ ਪੂਰਾ ਕਰੋ →"
-        else -> "Complete Setup (Enable Permissions) →"
+        "hi" -> "सेटअप पूरा करें"
+        "bn" -> "সেটআপ সম্পূর্ণ করুন"
+        "mr" -> "सेटअप पूर्ण करा"
+        "te" -> "సెటప్ పూర్తి చేయండి"
+        "ta" -> "அமைப்பை முடிக்கவும்"
+        "kn" -> "ಸೆಟಪ್ ಪೂರ್ಣಗೊಳಿಸಿ"
+        "ml" -> "സെറ്റപ്പ് പൂർത്തിയാക്കുക"
+        "gu" -> "સેટઅપ પૂર્ણ કરો"
+        "pa" -> "ਸੈੱਟਅੱਪ ਪੂਰਾ ਕਰੋ"
+        else -> "Complete setup"
     }
 
     fun accessPaused(lang: String) = when (lang) {
@@ -506,7 +467,7 @@ object AppStrings {
         "ml" -> "ആക്സസ് നിർത്തിവച്ചു"
         "gu" -> "એક્સેસ બંધ છે"
         "pa" -> "ਐਕਸੈੱਸ ਰੋਕਿਆ ਗਿਆ ਹੈ"
-        else -> "ACCESS PAUSED"
+        else -> "Access paused"
     }
 
     fun mapsWaiting(lang: String) = when (lang) {
@@ -519,7 +480,7 @@ object AppStrings {
         "ml" -> "Google Maps: റൂട്ട് ഇല്ല — നാവിഗേഷൻ ആരംഭിക്കുക"
         "gu" -> "Google Maps: કોઈ રૂટ નથી — નેવિગેશન શરૂ કરો"
         "pa" -> "Google Maps: ਕੋਈ ਰੂਟ ਨਹੀਂ — ਨੈਵੀਗੇਸ਼ਨ ਸ਼ੁਰੂ ਕਰੋ"
-        else -> "Google Maps: No active route yet — start navigation in Google Maps"
+        else -> "Google Maps: no active route"
     }
 
     fun gpsLocked(lang: String) = when (lang) {
@@ -558,7 +519,7 @@ object AppStrings {
         "ml" -> "ഇന്നത്തെ പ്രകടനം"
         "gu" -> "આજનું પ્રદર્શન"
         "pa" -> "ਅੱਜ ਦੀ ਕਾਰਗੁਜ਼ਾਰੀ"
-        else -> "Today's Performance"
+        else -> "Today's earnings"
     }
 
     fun kpiNetProfit(lang: String) = when (lang) {
@@ -571,7 +532,7 @@ object AppStrings {
         "ml" -> "അറ്റാദായം"
         "gu" -> "ચોખ્ખો નફો"
         "pa" -> "ਸ਼ੁੱਧ ਮੁਨਾਫ਼ਾ"
-        else -> "NET PROFIT"
+        else -> "Net profit"
     }
 
     fun kpiAvgNetKm(lang: String) = when (lang) {
@@ -584,7 +545,7 @@ object AppStrings {
         "ml" -> "ശരാശരി നെറ്റ് / കിമീ"
         "gu" -> "સરેરાશ નેટ / કિમી"
         "pa" -> "ਔਸਤ ਨੈੱਟ / ਕਿਮੀ"
-        else -> "AVG NET / KM"
+        else -> "Avg net / km"
     }
 
     fun kpiAcceptedRides(lang: String) = when (lang) {
@@ -597,7 +558,7 @@ object AppStrings {
         "ml" -> "സ്വീകരിച്ച റൈഡുകൾ"
         "gu" -> "સ્વીકારેલી રાઇડ્સ"
         "pa" -> "ਮਨਜ਼ੂਰ ਰਾਈਡਾਂ"
-        else -> "ACCEPTED RIDES"
+        else -> "Accepted rides"
     }
 
     fun kpiOffersFiltered(lang: String) = when (lang) {
@@ -610,7 +571,7 @@ object AppStrings {
         "ml" -> "പരിശോധിച്ച ഓഫറുകൾ"
         "gu" -> "તपासेલી ઓફર"
         "pa" -> "ਜਾਂਚੇ ਆਫਰ"
-        else -> "OFFERS SCREENED"
+        else -> "Offers screened"
     }
 
     fun feedTitle(lang: String) = when (lang) {
@@ -623,20 +584,20 @@ object AppStrings {
         "ml" -> "ലൈവ് ഓഫർ ഫീഡ്"
         "gu" -> "લાઇવ ઓફર ફીડ"
         "pa" -> "ਲਾਈਵ ਆਫਰ ਫੀਡ"
-        else -> "Live Offer Feed"
+        else -> "Recent offers"
     }
 
     fun quickTestLabel(lang: String) = when (lang) {
-        "hi" -> "ऑफ़र टेस्ट:"
-        "bn" -> "অফার টেস্ট:"
-        "mr" -> "ऑफर तपासा:"
-        "te" -> "ఆఫర్ టెస్ట్:"
-        "ta" -> "சோதனை:"
-        "kn" -> "ಟೆಸ್ಟ್:"
-        "ml" -> "ടെസ്റ്റ്:"
-        "gu" -> "ટેસ્ટ:"
-        "pa" -> "ਟੈਸਟ:"
-        else -> "Simulate:"
+        "hi" -> "ऑफ़र टेस्ट"
+        "bn" -> "অফার টেস্ট"
+        "mr" -> "ऑफर तपासा"
+        "te" -> "ఆఫర్ టెస్ట్"
+        "ta" -> "சோதனை"
+        "kn" -> "ಟೆಸ್ಟ್"
+        "ml" -> "ടെസ്റ്റ്"
+        "gu" -> "ટેસ્ટ"
+        "pa" -> "ਟੈਸਟ"
+        else -> "Test offer"
     }
 
     fun emptyTitle(lang: String) = when (lang) {
@@ -662,73 +623,73 @@ object AppStrings {
         "ml" -> "Google Maps-നൊപ്പം Uber അല്ലെങ്കിൽ Rapido തുറക്കുക — ഓഫറുകൾ ഇവിടെ ലൈവ് കാണാം."
         "gu" -> "Google Maps સાથે Uber અથવા Rapido ખોલો — ઓફર અહીં લાઇવ દેખાશે."
         "pa" -> "Google Maps ਨਾਲ Uber ਜਾਂ Rapido ਖੋਲ੍ਹੋ — ਆਫਰ ਇੱਥੇ ਲਾਈਵ ਦਿਖਣਗੇ।"
-        else -> "Open Uber or Rapido alongside Google Maps — or tap a Simulate button above."
+        else -> "Start a route in Google Maps and open Uber or Rapido, or run a test offer above."
     }
 
     fun verdictBadge(lang: String, verdict: String) = when (verdict) {
         "ACCEPT" -> when (lang) {
-            "hi" -> "लें (ACCEPT)"
-            "bn" -> "নিন (ACCEPT)"
-            "mr" -> "घ्या (ACCEPT)"
+            "hi" -> "लें"
+            "bn" -> "নিন"
+            "mr" -> "घ्या"
             "te" -> "తీసుకోండి"
             "ta" -> "ஏற்கவும்"
             "kn" -> "ತೆಗೆದುಕೊಳ್ಳಿ"
             "ml" -> "എടുക്കാം"
-            "gu" -> "લો (ACCEPT)"
-            "pa" -> "ਲਓ (ACCEPT)"
-            else -> "ACCEPT"
+            "gu" -> "લો"
+            "pa" -> "ਲਓ"
+            else -> "Accept"
         }
         "MAYBE" -> when (lang) {
-            "hi" -> "🟠 सोचें (MAYBE)"
-            "bn" -> "🟠 ভাবুন (MAYBE)"
-            "mr" -> "🟠 विचार करा"
-            "te" -> "🟠 ఆలోచించండి"
-            "ta" -> "🟠 யோசிக்கவும்"
-            "kn" -> "🟠 ಪರಿಗಣಿಸಿ"
-            "ml" -> "🟠 ആലോചിക്കാം"
-            "gu" -> "🟠 વિચારો"
-            "pa" -> "🟠 ਸੋਚੋ (MAYBE)"
-            else -> "🟠 MAYBE"
+            "hi" -> "सोचें"
+            "bn" -> "ভাবুন"
+            "mr" -> "विचार करा"
+            "te" -> "ఆలోచించండి"
+            "ta" -> "யோசிக்கவும்"
+            "kn" -> "ಪರಿಗಣಿಸಿ"
+            "ml" -> "ആലോചിക്കാം"
+            "gu" -> "વિચારો"
+            "pa" -> "ਸੋਚੋ"
+            else -> "Maybe"
         }
         else -> when (lang) {
-            "hi" -> "🔴 छोड़ें (SKIP)"
-            "bn" -> "🔴 বাদ দিন"
-            "mr" -> "🔴 सोडा (SKIP)"
-            "te" -> "🔴 వదిలేయండి"
-            "ta" -> "🔴 தவிர்க்கவும்"
-            "kn" -> "🔴 ಬಿಡಿ (SKIP)"
-            "ml" -> "🔴 ഒഴിവാക്കാം"
-            "gu" -> "🔴 છોડો (SKIP)"
-            "pa" -> "🔴 ਛੱਡੋ (SKIP)"
-            else -> "🔴 SKIP"
+            "hi" -> "छोड़ें"
+            "bn" -> "বাদ দিন"
+            "mr" -> "सोडा"
+            "te" -> "వదిలేయండి"
+            "ta" -> "தவிர்க்கவும்"
+            "kn" -> "ಬಿಡಿ"
+            "ml" -> "ഒഴിവാക്കാം"
+            "gu" -> "છોડો"
+            "pa" -> "ਛੱਡੋ"
+            else -> "Skip"
         }
     }
 
     fun alertBadge(lang: String, shown: Boolean) = if (shown) {
         when (lang) {
-            "hi" -> "🔔 दिखाया गया"
-            "bn" -> "🔔 দেখানো হয়েছে"
-            "mr" -> "🔔 दाखवले"
-            "te" -> "🔔 చూపించబడింది"
-            "ta" -> "🔔 காட்டப்பட்டது"
-            "kn" -> "🔔 ತೋರಿಸಲಾಗಿದೆ"
-            "ml" -> "🔔 കാണിച്ചു"
-            "gu" -> "🔔 બતાવ્યું"
-            "pa" -> "🔔 ਦਿਖਾਇਆ ਗਿਆ"
-            else -> "🔔 SHOWN"
+            "hi" -> "दिखाया गया"
+            "bn" -> "দেখানো হয়েছে"
+            "mr" -> "दाखवले"
+            "te" -> "చూపించబడింది"
+            "ta" -> "காட்டப்பட்டது"
+            "kn" -> "ತೋರಿಸಲಾಗಿದೆ"
+            "ml" -> "കാണിച്ചു"
+            "gu" -> "બતાવ્યું"
+            "pa" -> "ਦਿਖਾਇਆ ਗਿਆ"
+            else -> "Shown"
         }
     } else {
         when (lang) {
-            "hi" -> "🔇 फ़िल्टर किया"
-            "bn" -> "🔇 ফিল্টার করা হয়েছে"
-            "mr" -> "🔇 फिल्टर केले"
-            "te" -> "🔇 ఫిల్టర్ చేయబడింది"
-            "ta" -> "🔇 வடிகட்டப்பட்டது"
-            "kn" -> "🔇 ಫಿಲ್ಟರ್ ಆಗಿದೆ"
-            "ml" -> "🔇 ഫിൽട്ടർ ചെയ്തു"
-            "gu" -> "🔇 ફિલ્ટર થયું"
-            "pa" -> "🔇 ਫਿਲਟਰ ਕੀਤਾ"
-            else -> "🔇 FILTERED"
+            "hi" -> "फ़िल्टर किया"
+            "bn" -> "ফিল্টার করা হয়েছে"
+            "mr" -> "फिल्टर केले"
+            "te" -> "ఫిల్టర్ చేయబడింది"
+            "ta" -> "வடிகட்டப்பட்டது"
+            "kn" -> "ಫಿಲ್ಟರ್ ಆಗಿದೆ"
+            "ml" -> "ഫിൽട്ടർ ചെയ്തു"
+            "gu" -> "ફિલ્ટર થયું"
+            "pa" -> "ਫਿਲਟਰ ਕੀਤਾ"
+            else -> "Filtered"
         }
     }
 
@@ -742,7 +703,7 @@ object AppStrings {
         "ml" -> "സെറ്റിംഗ്സ് സേവ് ചെയ്യുക"
         "gu" -> "સેટિંગ્સ સેવ કરો"
         "pa" -> "ਸੈਟਿੰਗਾਂ ਸੇਵ ਕਰੋ"
-        else -> "Save Settings"
+        else -> "Save settings"
     }
 
     fun btnEditProfile(lang: String) = when (lang) {
@@ -755,7 +716,7 @@ object AppStrings {
         "ml" -> "വാഹനം / പ്രൊഫൈൽ മാറ്റുക"
         "gu" -> "વાહન / પ્રોફાઇલ બદલો"
         "pa" -> "ਵਾਹਨ / ਪ੍ਰੋਫਾਈਲ ਬਦਲੋ"
-        else -> "Change Vehicle / Edit Profile"
+        else -> "Edit vehicle and profile"
     }
 
     fun btnClear(lang: String) = when (lang) {
@@ -772,30 +733,30 @@ object AppStrings {
     }
 
     fun overlayLogBtn(lang: String) = when (lang) {
-        "hi" -> "सेव ✓"
-        "bn" -> "সেভ ✓"
-        "mr" -> "सेव्ह ✓"
-        "te" -> "సేవ్ ✓"
-        "ta" -> "சேமி ✓"
-        "kn" -> "ಸೇವ್ ✓"
-        "ml" -> "സേവ് ✓"
-        "gu" -> "સેવ ✓"
-        "pa" -> "ਸੇਵ ✓"
-        else -> "Log ✓"
+        "hi" -> "सेव"
+        "bn" -> "সেভ"
+        "mr" -> "सेव्ह"
+        "te" -> "సేవ్"
+        "ta" -> "சேமி"
+        "kn" -> "ಸೇವ್"
+        "ml" -> "സേവ്"
+        "gu" -> "સેવ"
+        "pa" -> "ਸੇਵ"
+        else -> "Log ride"
     }
 
     fun loggedBtnLabel(lang: String, logged: Boolean) = if (logged) {
         when (lang) {
-            "hi" -> "✓ सेव है"
-            "bn" -> "✓ সেভ হয়েছে"
-            "mr" -> "✓ सेव्ह केले"
-            "te" -> "✓ సేవ్ అయింది"
-            "ta" -> "✓ சேமிக்கப்பட்டது"
-            "kn" -> "✓ ಸೇವ್ ಆಗಿದೆ"
-            "ml" -> "✓ സേവ് ചെയ്തു"
-            "gu" -> "✓ સેવ થયું"
-            "pa" -> "✓ ਸੇਵ ਹੈ"
-            else -> "✓ Logged"
+            "hi" -> "सेव है"
+            "bn" -> "সেভ হয়েছে"
+            "mr" -> "सेव्ह केले"
+            "te" -> "సేవ్ అయింది"
+            "ta" -> "சேமிக்கப்பட்டது"
+            "kn" -> "ಸೇವ್ ಆಗಿದೆ"
+            "ml" -> "സേവ് ചെയ്തു"
+            "gu" -> "સેવ થયું"
+            "pa" -> "ਸੇਵ ਹੈ"
+            else -> "Logged"
         }
     } else {
         overlayLogBtn(lang)
@@ -811,7 +772,7 @@ object AppStrings {
         "ml" -> "ദ്രുത നിയന്ത്രണങ്ങൾ"
         "gu" -> "ઝડપી નિયંત્રણો અને એલર્ટ"
         "pa" -> "ਤੇਜ਼ ਕੰਟਰੋਲ ਅਤੇ ਅਲਰਟ"
-        else -> "Quick Controls & Alerts"
+        else -> "Quick controls"
     }
 
     fun settingsProfileTitle(lang: String) = when (lang) {
@@ -824,7 +785,7 @@ object AppStrings {
         "ml" -> "ഭാഷയും ഡ്രൈവർ പ്രൊഫൈലും"
         "gu" -> "ભાષા અને ડ્રાઇવર પ્રોફાઇલ"
         "pa" -> "ਭਾਸ਼ਾ ਅਤੇ ਡਰਾਈਵਰ ਪ੍ਰੋਫਾਈਲ"
-        else -> "Language & Driver Profile"
+        else -> "Language and driver profile"
     }
 
     fun settingsProfitTitle(lang: String) = when (lang) {
@@ -837,7 +798,7 @@ object AppStrings {
         "ml" -> "ലാഭ നിയമങ്ങൾ"
         "gu" -> "નફાના નિયમો"
         "pa" -> "ਮੁਨਾਫ਼ੇ ਦੇ ਨਿਯਮ"
-        else -> "Profitability Rules"
+        else -> "Profitability rules"
     }
 
     fun settingsRouteTitle(lang: String) = when (lang) {
@@ -850,20 +811,20 @@ object AppStrings {
         "ml" -> "പിക്കപ്പ് & റൂട്ട് പരിധികൾ"
         "gu" -> "પિકઅપ અને રૂટ મર્યાદા"
         "pa" -> "ਪਿਕਅੱਪ ਅਤੇ ਰੂਟ ਸੀਮਾਵਾਂ"
-        else -> "Pickup & Route Limits"
+        else -> "Pickup and route limits"
     }
 
     fun settingsPermissionsTitle(lang: String) = when (lang) {
-        "hi" -> "अनुमतियाँ स्वास्थ्य जाँच"
-        "bn" -> "অনুমতি যাচাই"
-        "mr" -> "परवानग्या तपासणी"
-        "te" -> "అనుమతుల తనిఖీ"
-        "ta" -> "அனுமதிகள் சரிபார்ப்பு"
-        "kn" -> "ಅನುಮತಿಗಳ ಪರಿಶೀಲನೆ"
-        "ml" -> "അനുമതി പരിശോധന"
-        "gu" -> "પરવાનગી ચકાસણી"
-        "pa" -> "ਇਜਾਜ਼ਤਾਂ ਦੀ ਜਾਂਚ"
-        else -> "Permissions Health Check"
+        "hi" -> "अनुमतियाँ"
+        "bn" -> "অনুমতি"
+        "mr" -> "परवानग्या"
+        "te" -> "అనుమతులు"
+        "ta" -> "அனுமதிகள்"
+        "kn" -> "ಅನುಮತಿಗಳು"
+        "ml" -> "അനുമതികൾ"
+        "gu" -> "પરવાનગીઓ"
+        "pa" -> "ਇਜਾਜ਼ਤਾਂ"
+        else -> "Permissions"
     }
 
     // --- Support / Feedback tab (10 languages) ---
@@ -1079,16 +1040,16 @@ object AppStrings {
     }
 
     fun updateUpToDateTitle(lang: String) = when (lang) {
-        "hi" -> "ऐप अपडेटेड है ✓"
-        "bn" -> "অ্যাপ আপডেটেড আছে ✓"
-        "mr" -> "अ‍ॅप अपडेटेड आहे ✓"
-        "te" -> "యాప్ అప్‌డేట్‌లో ఉంది ✓"
-        "ta" -> "ஆப் புதுப்பிக்கப்பட்டுள்ளது ✓"
-        "kn" -> "ಆ್ಯಪ್ ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ ✓"
-        "ml" -> "ആപ്പ് അപ്‌ഡേറ്റ് ആണ് ✓"
-        "gu" -> "એપ અપડેટ છે ✓"
-        "pa" -> "ਐਪ ਅੱਪਡੇਟ ਹੈ ✓"
-        else -> "You're up to date ✓"
+        "hi" -> "ऐप अपडेटेड है"
+        "bn" -> "অ্যাপ আপডেটেড আছে"
+        "mr" -> "अ‍ॅप अपडेटेड आहे"
+        "te" -> "యాప్ అప్‌డేట్‌లో ఉంది"
+        "ta" -> "ஆப் புதுப்பிக்கப்பட்டுள்ளது"
+        "kn" -> "ಆ್ಯಪ್ ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ"
+        "ml" -> "ആപ്പ് അപ്‌ഡേറ്റ് ആണ്"
+        "gu" -> "એપ અપડેટ છે"
+        "pa" -> "ਐਪ ਅੱਪਡੇਟ ਹੈ"
+        else -> "You're up to date"
     }
 
     fun updateDownloadBtn(lang: String, ver: String) = when (lang) {
@@ -1127,7 +1088,7 @@ object AppStrings {
         "ml" -> "അപ്‌ഡേറ്റ് പേജ് തുറക്കുക →"
         "gu" -> "અપડેટ પેજ ખોલો →"
         "pa" -> "ਅੱਪਡੇਟ ਪੇਜ ਖੋਲ੍ਹੋ →"
-        else -> "Open update page →"
+        else -> "View update"
     }
 
     fun spokenAdvice(lang: String, verdict: DecisionVerdict, netProfit: Double, netPerKm: Double, fallback: String): String {
@@ -1194,7 +1155,7 @@ object AppStrings {
             "ml" -> "Tafer-ലേക്ക് സ്വാഗതം"
             "gu" -> "Tafer માં સ્વાગત છે"
             "pa" -> "Tafer ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ"
-            else -> "Welcome to\nTafer"
+            else -> "Welcome to Tafer"
         }
         2 -> when (lang) {
             "hi" -> "अपना वाहन चुनें"
@@ -1206,7 +1167,7 @@ object AppStrings {
             "ml" -> "നിങ്ങളുടെ വാഹനം തിരഞ്ഞെടുക്കുക"
             "gu" -> "તમારું વાહન પસંદ કરો"
             "pa" -> "ਆਪਣਾ ਵਾਹਨ ਚੁਣੋ"
-            else -> "Select Your Vehicle"
+            else -> "Select your vehicle"
         }
         3 -> when (lang) {
             "hi" -> "Tafer राइड कैसे चुनता है"
@@ -1218,7 +1179,7 @@ object AppStrings {
             "ml" -> "Tafer റൈഡുകൾ എങ്ങനെ തിരഞ്ഞെടുക്കുന്നു"
             "gu" -> "Tafer રાઇડ કેવી રીતે પસંદ કરે છે"
             "pa" -> "Tafer ਰਾਈਡ ਕਿਵੇਂ ਚੁਣਦਾ ਹੈ"
-            else -> "How Tafer Picks Rides"
+            else -> "How Tafer evaluates rides"
         }
         4 -> when (lang) {
             "hi" -> "3 ज़रूरी अनुमतियाँ चालू करें"
@@ -1230,7 +1191,7 @@ object AppStrings {
             "ml" -> "3 അനുമതികൾ ഓൺ ചെയ്യുക"
             "gu" -> "3 જરૂરી પરવાનગીઓ ચાલુ કરો"
             "pa" -> "3 ਜ਼ਰੂਰੀ ਇਜਾਜ਼ਤਾਂ ਚਾਲੂ ਕਰੋ"
-            else -> "Turn On 3 Quick Permissions"
+            else -> "Enable permissions"
         }
         else -> when (lang) {
             "hi" -> "अब आप तैयार हैं!"
@@ -1242,7 +1203,7 @@ object AppStrings {
             "ml" -> "നിങ്ങൾ ഡ്രൈവിംഗിന് തയ്യാർ!"
             "gu" -> "હવે તમે તૈયાર છો!"
             "pa" -> "ਹੁਣ ਤੁਸੀਂ ਤਿਆਰ ਹੋ!"
-            else -> "You're Ready to Drive!"
+            else -> "You're ready to drive"
         }
     }
 
@@ -1257,7 +1218,7 @@ object AppStrings {
             "ml" -> "30 സെക്കൻഡിൽ പ്രൊഫൈൽ ഉണ്ടാക്കൂ. പാസ്‌വേഡ് ആവശ്യമില്ല."
             "gu" -> "30 સેકન્ડમાં પ્રોફાઇલ બનાવો. પાસવર્ડની જરૂર નથી."
             "pa" -> "30 ਸਕਿੰਟਾਂ ਵਿੱਚ ਪ੍ਰੋਫਾਈਲ ਬਣਾਓ। ਕੋਈ ਪਾਸਵਰਡ ਨਹੀਂ ਚਾਹੀਦਾ।"
-            else -> "Create your driver profile in 30 seconds. No password or OTP needed."
+            else -> "Used only on your phone."
         }
         2 -> when (lang) {
             "hi" -> "हम आपके वाहन का ईंधन/EV खर्च और कमीशन अपने आप भर देंगे।"
@@ -1281,7 +1242,7 @@ object AppStrings {
             "ml" -> "ഓരോ ഓഫറും നിങ്ങളുടെ യഥാർത്ഥ ലാഭവും Google Maps റൂട്ടും അടിസ്ഥാനമാക്കി പരിശോധിക്കും."
             "gu" -> "દરેક ઓફર તમારા અસલી નફા અને Google Maps રૂટ મુજબ તપાસાય છે."
             "pa" -> "ਹਰ ਆਫਰ ਤੁਹਾਡੇ ਅਸਲੀ ਮੁਨਾਫ਼ੇ ਅਤੇ Google Maps ਰੂਟ ਮੁਤਾਬਕ ਪਰਖਿਆ ਜਾਂਦਾ ਹੈ।"
-            else -> "Every incoming offer is checked against your real net profit and Google Maps route."
+            else -> "Every offer is checked against your net profit targets and Google Maps route."
         }
         4 -> when (lang) {
             "hi" -> "Tafer सिर्फ़ ऑफ़र पढ़ता है — कभी अपने आप क्लिक नहीं करता।"
@@ -1293,7 +1254,7 @@ object AppStrings {
             "ml" -> "Tafer ഓഫറുകൾ വായിക്കുക മാത്രമേ ചെയ്യൂ — ഒരിക്കലും സ്വയം ക്ലിക്ക് ചെയ്യില്ല."
             "gu" -> "Tafer ફક્ત ઓફર વાંચે છે — ક્યારેય જાતે ક્લિક કરતું નથી."
             "pa" -> "Tafer ਸਿਰਫ਼ ਆਫਰ ਪੜ੍ਹਦਾ ਹੈ — ਕਦੇ ਆਪਣੇ ਆਪ ਕਲਿੱਕ ਨਹੀਂ ਕਰਦਾ।"
-            else -> "Tafer is 100% read-only — it reads offers and NEVER clicks for you."
+            else -> "Tafer only reads offers and never taps buttons for you."
         }
         else -> when (lang) {
             "hi" -> "Google Maps पर Uber या Rapido ऑफ़र आने पर रंग और आवाज़ देखें:"
@@ -1305,7 +1266,7 @@ object AppStrings {
             "ml" -> "Google Maps-ന് മുകളിൽ Uber/Rapido ഓഫർ വരുമ്പോൾ നിറം നോക്കൂ:"
             "gu" -> "Google Maps પર Uber કે Rapido ઓફર આવે ત્યારે રંગ જુઓ:"
             "pa" -> "Google Maps ਉੱਤੇ Uber ਜਾਂ Rapido ਆਫਰ ਆਉਣ ਤੇ ਰੰਗ ਦੇਖੋ:"
-            else -> "When an Uber or Rapido ride pops up over Google Maps, check the color & chime:"
+            else -> "Signal colors and chimes shown over Google Maps:"
         }
     }
 
@@ -1320,7 +1281,7 @@ object AppStrings {
             "ml" -> "അടുത്തത്: വാഹനം തിരഞ്ഞെടുക്കുക →"
             "gu" -> "આગળ: વાહન પસંદ કરો →"
             "pa" -> "ਅੱਗੇ: ਵਾਹਨ ਚੁਣੋ →"
-            else -> "Next: Choose Vehicle →"
+            else -> "Continue"
         }
         2 -> if (isEditMode) {
             when (lang) {
@@ -1333,7 +1294,7 @@ object AppStrings {
                 "ml" -> "വാഹനം സേവ് ചെയ്യുക ✓"
                 "gu" -> "વાહન સેવ કરો ✓"
                 "pa" -> "ਵਾਹਨ ਸੇਵ ਕਰੋ ✓"
-                else -> "Save Vehicle & Apply Stats"
+                else -> "Save vehicle"
             }
         } else {
             when (lang) {
@@ -1346,7 +1307,7 @@ object AppStrings {
                 "ml" -> "അടുത്തത്: റൈഡ് നിയമങ്ങൾ →"
                 "gu" -> "આગળ: રાઇડના નિયમો →"
                 "pa" -> "ਅੱਗੇ: ਰਾਈਡ ਦੇ ਨਿਯਮ →"
-                else -> "Next: Ride Accept Rules →"
+                else -> "Continue"
             }
         }
         3 -> when (lang) {
@@ -1359,7 +1320,7 @@ object AppStrings {
             "ml" -> "അടുത്തത്: അനുമതികൾ →"
             "gu" -> "આગળ: પરવાનગીઓ →"
             "pa" -> "ਅੱਗੇ: ਇਜਾਜ਼ਤਾਂ →"
-            else -> "Next: Enable Permissions →"
+            else -> "Continue"
         }
         4 -> if (isEditMode) {
             when (lang) {
@@ -1385,7 +1346,7 @@ object AppStrings {
                 "ml" -> "അടുത്തത്: നിറങ്ങളുടെ അർത്ഥം →"
                 "gu" -> "આગળ: રંગો કેવી રીતે કામ કરે છે →"
                 "pa" -> "ਅੱਗੇ: ਰੰਗਾਂ ਦਾ ਮਤਲਬ →"
-                else -> "Next: How Colors Work →"
+                else -> "Continue"
             }
         }
         else -> when (lang) {
@@ -1398,7 +1359,7 @@ object AppStrings {
             "ml" -> "ഡ്രൈവിംഗ് തുടങ്ങുക →"
             "gu" -> "ડ્રાઇવિંગ શરૂ કરો →"
             "pa" -> "ਡਰਾਈਵਿੰਗ ਸ਼ੁਰੂ ਕਰੋ →"
-            else -> "Start Driving →"
+            else -> "Start driving"
         }
     }
 
@@ -1426,7 +1387,7 @@ object AppStrings {
             "ml" -> "← പിന്നിലേക്ക്"
             "gu" -> "← પાછળ"
             "pa" -> "← ਪਿੱਛੇ"
-            else -> "← Back"
+            else -> "Back"
         }
     }
 }

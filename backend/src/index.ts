@@ -4,6 +4,9 @@ export interface Env {
   ADMIN_TOKEN: string;
   TOMTOM_API_KEY?: string;
   APP_API_KEY?: string;
+  TRAFFIC_LIMITER?: RateLimit;
+  TELEMETRY_LIMITER?: RateLimit;
+  AUTH_LIMITER?: RateLimit;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -44,6 +47,24 @@ function isAuthorizedApp(request: Request, env: Env): boolean {
   if (!expected) return true; // Optional shared header until app sends X-Tafer-Key
   const provided = (request.headers.get("x-tafer-key") ?? "").trim();
   return constantTimeEqual(provided, expected);
+}
+
+async function checkRateLimit(
+  limiter: RateLimit | undefined,
+  request: Request,
+  bucket: string
+): Promise<Response | null> {
+  if (!limiter) return null;
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const { success } = await limiter.limit({ key: `${bucket}:${ip}` });
+  if (!success) {
+    return jsonResponse(
+      { ok: false, error: "Rate limit exceeded" },
+      429,
+      { "retry-after": "60" }
+    );
+  }
+  return null;
 }
 
 async function readJsonBody<T = Record<string, unknown>>(request: Request): Promise<T | null> {
@@ -103,7 +124,7 @@ async function handleLicenseStatus(request: Request, env: Env): Promise<Response
 
   const now = Date.now();
   if (!row) {
-    return jsonResponse({ ok: true, state: "TRIAL", expires_at_ms: 0, days_remaining: 0, blocked: false });
+    return jsonResponse({ ok: true, state: "TRIAL", expires_at_ms: 0, days_remaining: 0, blocked: false, server_now_ms: now });
   }
   if (row.blocked) {
     return jsonResponse({
@@ -113,6 +134,7 @@ async function handleLicenseStatus(request: Request, env: Env): Promise<Response
       days_remaining: 0,
       blocked: true,
       message: row.block_reason || "Access paused",
+      server_now_ms: now,
     });
   }
   if (row.expires_at_ms > now) {
@@ -123,9 +145,10 @@ async function handleLicenseStatus(request: Request, env: Env): Promise<Response
       expires_at_ms: row.expires_at_ms,
       days_remaining: daysRemaining,
       blocked: false,
+      server_now_ms: now,
     });
   }
-  return jsonResponse({ ok: true, state: "EXPIRED", expires_at_ms: row.expires_at_ms, days_remaining: 0, blocked: false });
+  return jsonResponse({ ok: true, state: "EXPIRED", expires_at_ms: row.expires_at_ms, days_remaining: 0, blocked: false, server_now_ms: now });
 }
 
 async function handleLicenseActivate(request: Request, env: Env): Promise<Response> {
@@ -185,6 +208,7 @@ async function handleLicenseActivate(request: Request, env: Env): Promise<Respon
     plan: lic.plan,
     duration_days: lic.duration_days,
     expires_at_ms: expiresAtMs,
+    server_now_ms: now,
     message: `License activated! Pro unlocked for ${lic.duration_days} days.`,
   });
 }
@@ -265,6 +289,7 @@ async function handlePromoRedeem(request: Request, env: Env): Promise<Response> 
       unlocked_pro: true,
       discount_percent: 100,
       expires_at_ms: expiresAtMs,
+      server_now_ms: Date.now(),
       message: promo.label || `Unlocked ${promo.days} days free Pro`,
     });
   }
@@ -450,18 +475,28 @@ export default {
       return handleGetConfig(env);
     }
     if (method === "POST" && pathname === "/v1/license/status") {
+      const limited = await checkRateLimit(env.AUTH_LIMITER, request, "license-status");
+      if (limited) return limited;
       return handleLicenseStatus(request, env);
     }
     if (method === "POST" && pathname === "/v1/license/activate") {
+      const limited = await checkRateLimit(env.AUTH_LIMITER, request, "license-activate");
+      if (limited) return limited;
       return handleLicenseActivate(request, env);
     }
     if (method === "POST" && pathname === "/v1/promo/redeem") {
+      const limited = await checkRateLimit(env.AUTH_LIMITER, request, "promo-redeem");
+      if (limited) return limited;
       return handlePromoRedeem(request, env);
     }
     if (method === "POST" && pathname === "/v1/traffic/route") {
+      const limited = await checkRateLimit(env.TRAFFIC_LIMITER, request, "traffic");
+      if (limited) return limited;
       return handleTrafficRoute(request, env);
     }
     if (method === "POST" && pathname === "/v1/telemetry") {
+      const limited = await checkRateLimit(env.TELEMETRY_LIMITER, request, "telemetry");
+      if (limited) return limited;
       return handleTelemetry(request, env);
     }
 

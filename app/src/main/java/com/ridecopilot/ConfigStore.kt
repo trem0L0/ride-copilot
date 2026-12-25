@@ -471,6 +471,32 @@ class ConfigStore(context: Context) {
         get() = prefs.getLong(KEY_PRO_EXPIRES_MS, 0L)
         set(value) = prefs.edit().putLong(KEY_PRO_EXPIRES_MS, value).apply()
 
+    var serverBlocked: Boolean
+        get() = prefs.getBoolean(KEY_SERVER_BLOCKED, false)
+        set(value) = prefs.edit().putBoolean(KEY_SERVER_BLOCKED, value).apply()
+
+    var serverBlockMessage: String
+        get() = prefs.getString(KEY_SERVER_BLOCK_MSG, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_SERVER_BLOCK_MSG, value).apply()
+
+    var lastLicenseSyncMs: Long
+        get() = prefs.getLong(KEY_LAST_LICENSE_SYNC_MS, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_LICENSE_SYNC_MS, value).apply()
+
+    var maxObservedClockMs: Long
+        get() = prefs.getLong(KEY_MAX_OBSERVED_CLOCK_MS, 0L)
+        set(value) = prefs.edit().putLong(KEY_MAX_OBSERVED_CLOCK_MS, value).apply()
+
+    fun advanceClockHighWaterMark(candidateMs: Long): Long {
+        val current = maxObservedClockMs
+        return if (candidateMs > current) {
+            maxObservedClockMs = candidateMs
+            candidateMs
+        } else {
+            current
+        }
+    }
+
     var appliedPromoCode: String
         get() = prefs.getString(KEY_APPLIED_PROMO, "") ?: ""
         set(value) = prefs.edit().putString(KEY_APPLIED_PROMO, value.trim().uppercase()).apply()
@@ -753,6 +779,10 @@ class ConfigStore(context: Context) {
         private const val KEY_DEBUG_LOGS = "debug_logs"
         private const val KEY_FIRST_LAUNCH_MS = "first_launch_ms"
         private const val KEY_PRO_EXPIRES_MS = "pro_expires_ms"
+        private const val KEY_SERVER_BLOCKED = "server_blocked"
+        private const val KEY_SERVER_BLOCK_MSG = "server_block_msg"
+        private const val KEY_LAST_LICENSE_SYNC_MS = "last_license_sync_ms"
+        private const val KEY_MAX_OBSERVED_CLOCK_MS = "max_observed_clock_ms"
         private const val KEY_APPLIED_PROMO = "applied_promo_code"
         private const val KEY_DISCOUNT_PCT = "discount_percent"
         private const val KEY_LAST_UTR = "last_payment_utr"

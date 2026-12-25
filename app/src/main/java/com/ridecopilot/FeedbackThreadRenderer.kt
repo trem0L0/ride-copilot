@@ -2,7 +2,6 @@ package com.ridecopilot
 
 import android.content.Context
 import android.view.Gravity
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -36,13 +35,6 @@ object FeedbackThreadRenderer {
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 )
             }
-            emptyCard.addView(ImageView(context).apply {
-                setImageResource(R.drawable.ic_radar_empty)
-                contentDescription = null
-                layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt()).apply {
-                    bottomMargin = (10 * density).toInt()
-                }
-            })
             emptyCard.addView(TextView(context).apply {
                 text = "No messages yet"
                 textSize = 15f
@@ -52,7 +44,7 @@ object FeedbackThreadRenderer {
             })
             emptyCard.addView(TextView(context).apply {
                 text = "Send a note below to report a bug, ask a question, or share an idea. Replies appear here."
-                textSize = 12.5f
+                textSize = 13f
                 typeface = fontRegular
                 gravity = Gravity.CENTER
                 setLineSpacing(2.5f * density, 1f)
@@ -82,16 +74,20 @@ object FeedbackThreadRenderer {
                 }
             }
 
-            val catTag = when (item.category) {
-                "BUG" -> " · ${AppStrings.feedbackCatBug(lang)}"
-                "QUESTION" -> " · ${AppStrings.feedbackCatQuestion(lang)}"
-                "PARSE_ISSUE" -> " · ${AppStrings.feedbackCatParse(lang)}"
-                "IDEA" -> " · ${AppStrings.feedbackCatIdea(lang)}"
+            val catLabel = when (item.category) {
+                "BUG" -> AppStrings.feedbackCatBug(lang)
+                "QUESTION" -> AppStrings.feedbackCatQuestion(lang)
+                "PARSE_ISSUE" -> AppStrings.feedbackCatParse(lang)
+                "IDEA" -> AppStrings.feedbackCatIdea(lang)
                 else -> ""
             }
-            bubble.addView(TextView(context).apply {
-                text = "${item.author}$catTag"
-                textSize = 12f
+            val metaRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            metaRow.addView(TextView(context).apply {
+                text = item.author
+                textSize = 12.5f
                 typeface = fontBold
                 setTextColor(
                     ContextCompat.getColor(
@@ -100,6 +96,16 @@ object FeedbackThreadRenderer {
                     )
                 )
             })
+            if (catLabel.isNotBlank()) {
+                metaRow.addView(TextView(context).apply {
+                    text = catLabel
+                    textSize = 11.5f
+                    typeface = fontMedium
+                    setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+                    setPadding((8 * density).toInt(), 0, 0, 0)
+                })
+            }
+            bubble.addView(metaRow)
             bubble.addView(TextView(context).apply {
                 text = item.body
                 textSize = 14f

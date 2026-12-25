@@ -17,8 +17,10 @@ class ConfigSyncJobService : JobService() {
     override fun onStartJob(params: JobParameters?): Boolean {
         val appCtx = applicationContext
         RemoteConfigManager.forceRefresh(appCtx, trigger = "background_job") { _, _ ->
-            RemoteLogUploader.flushQueueAsync(appCtx) { _, _ ->
-                runCatching { jobFinished(params, false) }
+            BillingManager.syncLicenseStatusAsync(appCtx, force = true) { _ ->
+                RemoteLogUploader.flushQueueAsync(appCtx) { _, _ ->
+                    runCatching { jobFinished(params, false) }
+                }
             }
         }
         return true

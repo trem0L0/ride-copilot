@@ -40,7 +40,7 @@ class OnboardingActivity : AppCompatActivity() {
     private lateinit var tvOnbAnnouncementTitle: TextView
     private lateinit var tvOnbAnnouncementBody: TextView
     private lateinit var btnOnbAnnouncementCta: Button
-    private lateinit var btnOnbDismissAnnouncement: Button
+    private lateinit var btnOnbDismissAnnouncement: View
 
     private lateinit var step1ConsentContainer: LinearLayout
     private lateinit var step2AccountContainer: LinearLayout
@@ -349,13 +349,13 @@ class OnboardingActivity : AppCompatActivity() {
             }
         }
 
-        findViewById<Button>(R.id.btnGuideSoundGreen).setOnClickListener {
+        findViewById<View>(R.id.btnGuideSoundGreen).setOnClickListener {
             OfferSoundPlayer.playGreen(this)
         }
-        findViewById<Button>(R.id.btnGuideSoundOrange).setOnClickListener {
+        findViewById<View>(R.id.btnGuideSoundOrange).setOnClickListener {
             OfferSoundPlayer.playOrange(this)
         }
-        findViewById<Button>(R.id.btnGuideSoundRed).setOnClickListener {
+        findViewById<View>(R.id.btnGuideSoundRed).setOnClickListener {
             OfferSoundPlayer.playRed(this)
         }
 
@@ -569,6 +569,8 @@ class OnboardingActivity : AppCompatActivity() {
                 renderStep()
             }
             4 -> {
+                etOnbMinNetKm.text.toString().trim().toDoubleOrNull()?.let { if (it >= 0.5) config.minNetPerKm = it }
+                etOnbMinNetHr.text.toString().trim().toDoubleOrNull()?.let { if (it >= 0.0) config.minNetPerHour = it }
                 RemoteLogUploader.sendOnboardingEvent(applicationContext, "StepCompleted", 4)
                 currentStep = 5
                 renderStep()
@@ -690,23 +692,23 @@ class OnboardingActivity : AppCompatActivity() {
         val count = listOf(notifOk, a11yOk, overlayOk, batteryOk).count { it }
 
         tvPermProgressSummary.text = if (count == 4) {
-            "✓ All 4 permissions enabled — ready!"
+            "All 4 permissions enabled"
         } else {
-            "$count / 4 enabled · 100% read-only"
+            "$count of 4 enabled"
         }
 
-        updateBadge(tvPermNotifBadge, btnPermNotif, notifOk)
-        updateBadge(tvPermA11yBadge, btnPermA11y, a11yOk)
-        updateBadge(tvPermOverlayBadge, btnPermOverlay, overlayOk)
-        updateBadge(tvPermBatteryBadge, btnPermBattery, batteryOk)
+        updateBadge(tvPermNotifBadge, btnPermNotif, notifOk, defaultBtnText = "Enable notification access")
+        updateBadge(tvPermA11yBadge, btnPermA11y, a11yOk, defaultBtnText = "Enable offer reader")
+        updateBadge(tvPermOverlayBadge, btnPermOverlay, overlayOk, defaultBtnText = "Allow display over apps")
+        updateBadge(tvPermBatteryBadge, btnPermBattery, batteryOk, optional = true, defaultBtnText = "Allow unrestricted battery")
 
         val lockDone = config.recentAppsLockedDone
         if (lockDone) {
-            btnPermLockRecentDone.text = "Done ✓"
+            btnPermLockRecentDone.text = "Done"
             btnPermLockRecentDone.setBackgroundResource(R.drawable.bg_badge_green)
             btnPermLockRecentDone.setTextColor(ContextCompat.getColor(this, R.color.verdict_green_text))
         } else {
-            btnPermLockRecentDone.text = "Done"
+            btnPermLockRecentDone.text = "Mark done"
             btnPermLockRecentDone.setBackgroundResource(R.drawable.bg_chip_unselected)
             btnPermLockRecentDone.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
         }
@@ -720,19 +722,39 @@ class OnboardingActivity : AppCompatActivity() {
         }
     }
 
-    private fun updateBadge(badge: TextView, button: Button, enabled: Boolean) {
-        if (enabled) {
-            badge.text = "✓ ENABLED"
-            badge.setBackgroundResource(R.drawable.bg_badge_green)
-            badge.setTextColor(ContextCompat.getColor(this, R.color.verdict_green_text))
-            button.text = "Enabled ✓"
-            button.alpha = 0.65f
-        } else {
-            badge.text = "REQUIRED"
-            badge.setBackgroundResource(R.drawable.bg_badge_red)
-            badge.setTextColor(ContextCompat.getColor(this, R.color.verdict_red_text))
-            button.text = "Enable Now"
-            button.alpha = 1.0f
+    private fun updateBadge(
+        badge: TextView,
+        button: Button,
+        enabled: Boolean,
+        optional: Boolean = false,
+        defaultBtnText: String = "Enable"
+    ) {
+        val dp = resources.displayMetrics.density
+        when {
+            enabled -> {
+                badge.text = "Active"
+                badge.background = null
+                badge.setPadding(0, 0, 0, 0)
+                badge.setTextColor(ContextCompat.getColor(this, R.color.text_muted))
+                button.text = "Enabled"
+                button.alpha = 0.6f
+            }
+            optional -> {
+                badge.text = "Recommended"
+                badge.setBackgroundResource(R.drawable.bg_badge_amber)
+                badge.setPadding((10 * dp).roundToInt(), (4 * dp).roundToInt(), (10 * dp).roundToInt(), (4 * dp).roundToInt())
+                badge.setTextColor(ContextCompat.getColor(this, R.color.verdict_amber_text))
+                button.text = defaultBtnText
+                button.alpha = 1.0f
+            }
+            else -> {
+                badge.text = "Required"
+                badge.setBackgroundResource(R.drawable.bg_badge_red)
+                badge.setPadding((10 * dp).roundToInt(), (4 * dp).roundToInt(), (10 * dp).roundToInt(), (4 * dp).roundToInt())
+                badge.setTextColor(ContextCompat.getColor(this, R.color.verdict_red_text))
+                button.text = defaultBtnText
+                button.alpha = 1.0f
+            }
         }
     }
 

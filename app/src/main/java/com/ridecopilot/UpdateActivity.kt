@@ -115,7 +115,10 @@ class UpdateActivity : AppCompatActivity() {
 
         if (available) {
             val newVer = update.latestVersionName.ifBlank { "#${update.latestVersionCode}" }
-            tvUpdateBadge.text = if (update.forceUpdate) "REQUIRED UPDATE" else "BETA UPDATE"
+            tvUpdateBadge.visibility = if (update.forceUpdate) View.VISIBLE else View.GONE
+            tvUpdateBadge.text = "Required update"
+            tvUpdateBadge.setBackgroundResource(R.drawable.bg_badge_amber)
+            tvUpdateBadge.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.verdict_amber_text))
             tvUpdateScreenTitle.text = AppStrings.updateTitle(lang)
             tvUpdateVersions.text = "v${BuildConfig.VERSION_NAME} → v$newVer"
             tvUpdateNotesLabel.text = "What's new"
@@ -131,7 +134,7 @@ class UpdateActivity : AppCompatActivity() {
                 AppStrings.updateDownloadBtn(lang, newVer)
             }
         } else {
-            tvUpdateBadge.text = "UP TO DATE ✓"
+            tvUpdateBadge.visibility = View.GONE
             tvUpdateScreenTitle.text = AppStrings.updateUpToDateTitle(lang)
             tvUpdateVersions.text = "v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})"
             tvUpdateNotesLabel.text = "Status"

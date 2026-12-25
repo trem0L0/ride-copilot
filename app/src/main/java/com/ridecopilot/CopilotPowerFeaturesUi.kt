@@ -1,7 +1,6 @@
 package com.ridecopilot
 
 import android.app.Activity
-import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.text.Editable
@@ -14,9 +13,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
 import com.google.android.material.switchmaterial.SwitchMaterial
 import kotlin.math.roundToInt
@@ -32,6 +29,7 @@ class CopilotPowerFeaturesUi(
     private val config: ConfigStore,
     private val onStateChanged: () -> Unit
 ) {
+    private var dashboardHealthCard: LinearLayout? = null
     private var statusDot: View? = null
     private var tvStatusBadge: TextView? = null
     private var tvToggleDetails: TextView? = null
@@ -43,7 +41,8 @@ class CopilotPowerFeaturesUi(
 
     fun attachToDashboard(sectionDashboard: LinearLayout, anchorCard: View) {
         val idx = sectionDashboard.indexOfChild(anchorCard).let { if (it >= 0) it + 1 else sectionDashboard.childCount }
-        val card = makeCard()
+        val card = makeCard(topDp = 0, bottomDp = 12)
+        dashboardHealthCard = card
 
         // Compact header row: status dot + "Device health" + status pill + "Details ▾"
         val headerRow = makeRow().apply {
@@ -169,6 +168,9 @@ class CopilotPowerFeaturesUi(
         val hasApps = report.installedDriverApps.isNotEmpty()
         val ok = report.batteryUnrestricted && hasApps
 
+        dashboardHealthCard?.visibility = if (ok) View.GONE else View.VISIBLE
+        if (ok) return
+
         tvDiagSummary?.text = report.diagnosticSummary
         tvInstalledApps?.text = if (!hasApps) {
             "Detected apps: none"
@@ -178,26 +180,22 @@ class CopilotPowerFeaturesUi(
 
         statusDot?.background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(color(if (ok) R.color.verdict_green else R.color.verdict_amber))
+            setColor(color(R.color.verdict_amber))
         }
         tvStatusBadge?.apply {
             text = when {
                 !report.batteryUnrestricted -> "Action needed"
-                !hasApps -> "No apps"
-                else -> "Ready"
+                else -> "No apps"
             }
-            setBackgroundResource(if (ok) R.drawable.bg_badge_green else R.drawable.bg_badge_amber)
-            setTextColor(color(if (ok) R.color.verdict_green_text else R.color.verdict_amber_text))
+            setBackgroundResource(R.drawable.bg_badge_amber)
+            setTextColor(color(R.color.verdict_amber_text))
         }
         btnBatteryFix?.visibility = if (report.batteryUnrestricted) View.GONE else View.VISIBLE
     }
 
     fun attachToSettings(sectionSettings: LinearLayout) {
-        val card = makeCard()
-        card.addView(makeTitle("Destination zones & smart filters"))
-        card.addView(makeMuted("Read-only copilot rules — zero auto-clicking, 100% account-safe.").apply {
-            setPadding(0, dp(3), 0, dp(10))
-        })
+        val card = makeCard(topDp = 12, bottomDp = 0)
+        card.addView(makeTitle("Destination zones & filters"))
 
         val swBubble = makeSwitch("Floating status bubble (keeps app alive)", config.floatingBubbleEnabled) { checked ->
             config.floatingBubbleEnabled = checked
@@ -211,35 +209,35 @@ class CopilotPowerFeaturesUi(
         }
         card.addView(swBoost)
 
-        card.addView(makeLabel("Go-To / Heading Home zones (comma-separated)"))
-        card.addView(makeTextInput("e.g. Koramangala, Indiranagar, Airport", config.goToKeywords) {
+        card.addView(makeLabel("Go-To / Heading Home zones"))
+        card.addView(makeTextInput("Koramangala, Indiranagar, Airport", config.goToKeywords) {
             config.goToKeywords = it
             BubbleService.sync(activity)
         })
 
-        card.addView(makeLabel("Go-To long-trip bypass km (0 = off)"))
-        card.addView(makeNumberInput("e.g. 12", config.goToAnyAfterKm) {
+        card.addView(makeLabel("Go-To long-trip bypass (km)"))
+        card.addView(makeNumberInput("Off", config.goToAnyAfterKm) {
             config.goToAnyAfterKm = it
         })
 
-        card.addView(makeLabel("Blocked pickup zones (comma-separated)"))
-        card.addView(makeTextInput("e.g. Silk Board, Old Town", config.blockedPickupWords) {
+        card.addView(makeLabel("Blocked pickup zones"))
+        card.addView(makeTextInput("Silk Board, Old Town", config.blockedPickupWords) {
             config.blockedPickupWords = it
         })
 
-        card.addView(makeLabel("Blocked drop zones (comma-separated)"))
-        card.addView(makeTextInput("e.g. Outskirts, Airport", config.blockedDropWords) {
+        card.addView(makeLabel("Blocked drop zones"))
+        card.addView(makeTextInput("Outskirts, Airport", config.blockedDropWords) {
             config.blockedDropWords = it
         })
 
-        card.addView(makeLabel("Min / max fare (${config.currencySymbol}, 0 = no limit)"))
+        card.addView(makeLabel("Fare limits (${config.currencySymbol})"))
         val fareRow = makeRow()
-        val etMinFare = makeNumberInput("Min fare", config.minFareAmount) { config.minFareAmount = it }.apply {
+        val etMinFare = makeNumberInput("No min", config.minFareAmount) { config.minFareAmount = it }.apply {
             layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                 marginEnd = dp(5)
             }
         }
-        val etMaxFare = makeNumberInput("Max fare", config.maxFareAmount) { config.maxFareAmount = it }.apply {
+        val etMaxFare = makeNumberInput("No max", config.maxFareAmount) { config.maxFareAmount = it }.apply {
             layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                 marginStart = dp(5)
             }
@@ -291,41 +289,70 @@ class CopilotPowerFeaturesUi(
         sectionSettings.addView(card, 1.coerceAtMost(sectionSettings.childCount))
     }
 
-    private fun exportHistoryCsv() {
-        runCatching {
-            val file = RideHistoryStore(activity.applicationContext).exportCsvToFile(activity.applicationContext)
-            val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
-            val share = Intent(Intent.ACTION_SEND).apply {
-                type = "text/csv"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "Tafer Ride History CSV")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            activity.startActivity(Intent.createChooser(share, "Export ride history CSV"))
-        }.onFailure { err ->
-            Toast.makeText(activity, "CSV export failed: ${err.message}", Toast.LENGTH_SHORT).show()
+    fun buildOemTipsCollapsible(): LinearLayout {
+        val wrapper = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(10) }
         }
+        val playbook = OemSetupHelper.getPlaybook()
+        var expanded = false
+        val body = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(0, dp(8), 0, 0)
+        }
+        body.addView(makeMuted("${playbook.brandLabel}:\n${playbook.steps.joinToString("\n")}").apply {
+            setLineSpacing(2f * activity.resources.displayMetrics.density, 1f)
+            setPadding(0, 0, 0, if (playbook.hasAutostartShortcut) dp(10) else 0)
+        })
+        if (playbook.hasAutostartShortcut) {
+            body.addView(makeSecondaryButton("Open autostart settings") {
+                OemSetupHelper.openAutostartSettings(activity)
+            })
+        }
+        val toggle = TextView(activity).apply {
+            text = "Background battery tips (${playbook.brandLabel}) ▸"
+            setTextColor(color(R.color.text_secondary))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            typeface = font(R.font.plus_jakarta_sans_semibold)
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(44)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                expanded = !expanded
+                text = "Background battery tips (${playbook.brandLabel}) ${if (expanded) "▾" else "▸"}"
+                UiMotion.animateSectionToggle(body, expanded)
+            }
+        }
+        wrapper.addView(toggle)
+        wrapper.addView(body)
+        return wrapper
     }
 
-    private fun makeCard(): LinearLayout = LinearLayout(activity).apply {
+    private fun makeCard(topDp: Int = 12, bottomDp: Int = 0): LinearLayout = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(14), dp(16), dp(14))
+        setPadding(dp(16), dp(16), dp(16), dp(16))
         setBackgroundResource(R.drawable.bg_card_white)
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply {
-            topMargin = dp(12)
-            bottomMargin = dp(12)
+            topMargin = dp(topDp)
+            bottomMargin = dp(bottomDp)
         }
     }
 
     private fun makeTitle(text: String): TextView = TextView(activity).apply {
         this.text = text
         setTextColor(color(R.color.text_primary))
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
-        typeface = font(R.font.plus_jakarta_sans_semibold)
-        letterSpacing = -0.01f
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+        typeface = font(R.font.plus_jakarta_sans_bold)
+        letterSpacing = -0.015f
+        setPadding(0, 0, 0, dp(6))
     }
 
     private fun makeBody(text: String): TextView = TextView(activity).apply {

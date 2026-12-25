@@ -98,4 +98,34 @@ describe("tafer-api worker", () => {
     const res = await worker.fetch(req, env);
     assert.equal(res.status, 409);
   });
+
+  it("returns 429 when traffic rate limiter denies request", async () => {
+    const env = makeEnv({
+      TOMTOM_API_KEY: "dummy",
+      TRAFFIC_LIMITER: {
+        limit: async () => ({ success: false }),
+      } as unknown as RateLimit,
+    });
+    const req = new Request("https://api.example/v1/traffic/route", {
+      method: "POST",
+      headers: { "x-tafer-key": "test-app-key", "cf-connecting-ip": "1.2.3.4", "content-type": "application/json" },
+      body: JSON.stringify({ from_lat: 12.9, from_lng: 77.6, to_lat: 12.95, to_lng: 77.65 }),
+    });
+    const res = await worker.fetch(req, env);
+    assert.equal(res.status, 429);
+    assert.equal(res.headers.get("retry-after"), "60");
+  });
+
+  it("returns server_now_ms on /v1/license/status", async () => {
+    const req = new Request("https://api.example/v1/license/status", {
+      method: "POST",
+      headers: { "x-tafer-key": "test-app-key", "content-type": "application/json" },
+      body: JSON.stringify({ install_id: "device-123456" }),
+    });
+    const res = await worker.fetch(req, makeEnv());
+    assert.equal(res.status, 200);
+    const body = (await res.json()) as { server_now_ms?: number };
+    assert.equal(typeof body.server_now_ms, "number");
+    assert.ok((body.server_now_ms ?? 0) > 1_700_000_000_000);
+  });
 });

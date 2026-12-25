@@ -20,4 +20,5 @@
 -dontwarn okhttp3.**
 -dontwarn okio.**
 -dontwarn com.google.mlkit.**
+-dontwarn io.sentry.**
 -keepattributes Signature,InnerClasses,EnclosingMethod

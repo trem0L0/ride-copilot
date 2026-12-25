@@ -49,13 +49,13 @@
         <item name="android:textColor">@color/text_primary</item>
     </style>
 
-    <style name="TextAppearance.Tafer.Eyebrow" parent="TextAppearance.AppCompat">
-        <item name="android:fontFamily">@font/plus_jakarta_sans_semibold</item>
-        <item name="fontFamily">@font/plus_jakarta_sans_semibold</item>
-        <item name="android:textSize">11sp</item>
-        <item name="android:letterSpacing">0.06</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:textColor">@color/text_muted</item>
+    <style name="TextAppearance.Tafer.KpiValue" parent="TextAppearance.AppCompat">
+        <item name="android:fontFamily">@font/plus_jakarta_sans_bold</item>
+        <item name="fontFamily">@font/plus_jakarta_sans_bold</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:letterSpacing">-0.015</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textColor">@color/text_primary</item>
     </style>
 
     <style name="TextAppearance.Tafer.Body" parent="TextAppearance.AppCompat">

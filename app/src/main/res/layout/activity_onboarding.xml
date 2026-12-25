@@ -27,8 +27,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Tafer"
-                android:textAppearance="@style/TextAppearance.Tafer.Brand"
-                android:textSize="19sp" />
+                android:textAppearance="@style/TextAppearance.Tafer.Brand" />
 
             <TextView
                 android:id="@+id/tvOnboardStepCounter"
@@ -109,24 +108,21 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:fontFamily="@font/plus_jakarta_sans_semibold"
+                        android:fontFamily="@font/plus_jakarta_sans_bold"
                         android:text="Update"
                         android:textColor="@color/text_primary"
-                        android:textSize="14.5sp"
-                        android:textStyle="bold" />
+                        android:textSize="14.5sp" />
 
-                    <Button
+                    <ImageButton
                         android:id="@+id/btnOnbDismissAnnouncement"
-                        style="@style/Widget.MaterialComponents.Button.TextButton"
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="0dp"
-                        android:padding="0dp"
-                        android:text="✕"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="14sp" />
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Dismiss announcement"
+                        android:padding="12dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_close"
+                        app:tint="@color/text_secondary" />
                 </LinearLayout>
 
                 <TextView
@@ -173,18 +169,15 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:text="What Tafer does"
-                        android:textColor="@color/text_primary"
-                        android:textSize="15.5sp"
-                        android:textStyle="bold" />
+                        android:textAppearance="@style/TextAppearance.Tafer.SectionTitle" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:lineSpacingExtra="2dp"
-                        android:text="✓  Reads each incoming ride offer in Uber, Ola, or Rapido"
+                        android:text="Reads incoming ride offers in Uber, Ola, or Rapido."
                         android:textColor="@color/text_primary"
                         android:textSize="13.5sp" />
 
@@ -193,7 +186,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="2dp"
-                        android:text="✓  Calculates real net profit after fuel &amp; checks your Google Maps route"
+                        android:text="Estimates net profit after fuel and checks your Maps route."
                         android:textColor="@color/text_primary"
                         android:textSize="13.5sp" />
 
@@ -202,7 +195,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="2dp"
-                        android:text="✓  Shows a live Accept / Maybe / Skip card — 100% read-only, never taps Accept for you"
+                        android:text="Shows an Accept, Maybe, or Skip card without ever tapping for you."
                         android:textColor="@color/text_primary"
                         android:textSize="13.5sp" />
                 </LinearLayout>
@@ -233,11 +226,8 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="10dp"
                             android:layout_weight="1"
-                            android:fontFamily="@font/plus_jakarta_sans_semibold"
-                            android:text="Before you start"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15.5sp"
-                            android:textStyle="bold" />
+                            android:text="Privacy and permissions"
+                            android:textAppearance="@style/TextAppearance.Tafer.CardTitle" />
                     </LinearLayout>
 
                     <TextView
@@ -245,18 +235,18 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:lineSpacingExtra="2dp"
-                        android:text="Tafer uses Android's Accessibility service only to read ride offer cards and your active Google Maps destination. It does not read OTPs, messages, contacts, or other apps. Your ride details stay on your phone."
+                        android:text="Accessibility is used only to read ride offer cards and your active Google Maps destination. Tafer never reads OTPs, messages, or contacts."
                         android:textColor="@color/text_primary"
                         android:textSize="13.5sp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="8dp"
                         android:lineSpacingExtra="2dp"
-                        android:text="Tafer is an independent driver helper and is not affiliated with Uber, Ola, Rapido, or Google. You always remain in full control of accepting or declining rides."
-                        android:textColor="@color/verdict_amber_text"
-                        android:textSize="13sp" />
+                        android:text="Independent tool, not affiliated with Uber, Ola, Rapido, or Google."
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
                 </LinearLayout>
 
                 <!-- TERMS & PRIVACY BUTTONS -->
@@ -331,7 +321,7 @@
                 <Spinner
                     android:id="@+id/spinnerOnbLanguage"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="48dp"
                     android:layout_marginTop="8dp"
                     android:layout_marginBottom="18dp"
                     android:background="@drawable/bg_input_clean"
@@ -349,7 +339,7 @@
                 <EditText
                     android:id="@+id/etOnboardPhone"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="48dp"
                     android:layout_marginTop="8dp"
                     android:background="@drawable/bg_input_clean"
                     android:hint="+91 98765 43210"
@@ -358,7 +348,7 @@
                     android:paddingEnd="16dp"
                     android:textColor="@color/text_primary"
                     android:textColorHint="@color/text_muted"
-                    android:textSize="16sp" />
+                    android:textSize="15sp" />
 
                 <TextView
                     android:layout_width="match_parent"
@@ -372,7 +362,7 @@
                 <EditText
                     android:id="@+id/etOnboardFirstName"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="48dp"
                     android:layout_marginTop="8dp"
                     android:background="@drawable/bg_input_clean"
                     android:hint="Rahul"
@@ -381,42 +371,17 @@
                     android:paddingEnd="16dp"
                     android:textColor="@color/text_primary"
                     android:textColorHint="@color/text_muted"
-                    android:textSize="16sp" />
+                    android:textSize="15sp" />
 
                 <TextView
                     android:id="@+id/tvOnboardError"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
+                    android:fontFamily="@font/plus_jakarta_sans_bold"
                     android:textColor="@color/verdict_red_text"
                     android:textSize="13sp"
-                    android:textStyle="bold"
                     android:visibility="gone" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
-                    android:background="@drawable/bg_card_white"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="14dp">
-
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_shield_check" />
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:text="Stored locally on your device. No OTP, no password, no access to your Uber or Rapido account."
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-                </LinearLayout>
             </LinearLayout>
 
             <!-- STEP 3: VEHICLE & FUEL -->
@@ -600,7 +565,7 @@
                 <Spinner
                     android:id="@+id/spinnerVehicleModel"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="48dp"
                     android:layout_marginTop="8dp"
                     android:background="@drawable/bg_input_clean"
                     android:paddingStart="14dp"
@@ -609,7 +574,7 @@
                 <EditText
                     android:id="@+id/etCustomVehicleModel"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="48dp"
                     android:layout_marginTop="8dp"
                     android:background="@drawable/bg_input_clean"
                     android:hint="Enter your vehicle model"
@@ -639,23 +604,21 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:fontFamily="@font/plus_jakarta_sans_semibold"
+                            android:fontFamily="@font/plus_jakarta_sans_bold"
                             android:text="Fuel cost"
                             android:textColor="@color/text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
+                            android:textSize="15sp" />
 
                         <TextView
                             android:id="@+id/tvPresetFuelVal"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
-                            android:fontFamily="@font/plus_jakarta_sans_semibold"
+                            android:fontFamily="@font/plus_jakarta_sans_bold"
                             android:fontFeatureSettings="tnum"
                             android:text="₹2.10 / km"
                             android:textColor="@color/verdict_green_text"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
+                            android:textSize="16sp" />
                     </LinearLayout>
 
                     <TextView
@@ -936,19 +899,10 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/plus_jakarta_sans_semibold"
+                        android:fontFamily="@font/plus_jakarta_sans_bold"
                         android:text="Minimum profit to recommend Accept"
                         android:textColor="@color/text_primary"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="After subtracting fuel and commission from an offer, Tafer recommends Accept (green) when your real take-home meets both targets:"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12.5sp" />
+                        android:textSize="15sp" />
 
                     <View
                         android:layout_width="match_parent"
@@ -979,26 +933,17 @@
                             <EditText
                                 android:id="@+id/etOnbMinNetKm"
                                 android:layout_width="match_parent"
-                                android:layout_height="44dp"
+                                android:layout_height="48dp"
                                 android:layout_marginTop="4dp"
                                 android:background="@drawable/bg_input_clean"
-                                android:fontFamily="@font/plus_jakarta_sans_semibold"
+                                android:fontFamily="@font/plus_jakarta_sans_bold"
                                 android:fontFeatureSettings="tnum"
                                 android:inputType="numberDecimal"
-                                android:paddingStart="10dp"
-                                android:paddingEnd="10dp"
+                                android:paddingStart="12dp"
+                                android:paddingEnd="12dp"
                                 android:text="5.0"
                                 android:textColor="@color/verdict_green_text"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Real profit per km"
-                                android:textColor="@color/text_muted"
-                                android:textSize="11.5sp" />
+                                android:textSize="16sp" />
                         </LinearLayout>
 
                         <LinearLayout
@@ -1018,26 +963,17 @@
                             <EditText
                                 android:id="@+id/etOnbMinNetHr"
                                 android:layout_width="match_parent"
-                                android:layout_height="44dp"
+                                android:layout_height="48dp"
                                 android:layout_marginTop="4dp"
                                 android:background="@drawable/bg_input_clean"
-                                android:fontFamily="@font/plus_jakarta_sans_semibold"
+                                android:fontFamily="@font/plus_jakarta_sans_bold"
                                 android:fontFeatureSettings="tnum"
                                 android:inputType="numberDecimal"
-                                android:paddingStart="10dp"
-                                android:paddingEnd="10dp"
+                                android:paddingStart="12dp"
+                                android:paddingEnd="12dp"
                                 android:text="120"
                                 android:textColor="@color/verdict_green_text"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Hourly earnings rate"
-                                android:textColor="@color/text_muted"
-                                android:textSize="11.5sp" />
+                                android:textSize="16sp" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
@@ -1210,7 +1146,7 @@
                         android:layout_marginStart="10dp"
                         android:layout_weight="1"
                         android:fontFamily="@font/plus_jakarta_sans_semibold"
-                        android:text="0 of 3 enabled, 100% read-only"
+                        android:text="0 of 4 enabled"
                         android:textColor="@color/text_primary"
                         android:textSize="13.5sp" />
                 </LinearLayout>
@@ -1233,11 +1169,10 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:fontFamily="@font/plus_jakarta_sans_semibold"
-                            android:text="1. Google Maps access"
+                            android:fontFamily="@font/plus_jakarta_sans_bold"
+                            android:text="Google Maps access"
                             android:textColor="@color/text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
+                            android:textSize="15sp" />
 
                         <TextView
                             android:id="@+id/tvPermNotifBadge"
@@ -1300,11 +1235,10 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:fontFamily="@font/plus_jakarta_sans_semibold"
-                            android:text="2. Read-only offer reader"
+                            android:fontFamily="@font/plus_jakarta_sans_bold"
+                            android:text="Offer reader (read-only)"
                             android:textColor="@color/text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
+                            android:textSize="15sp" />
 
                         <TextView
                             android:id="@+id/tvPermA11yBadge"
@@ -1367,11 +1301,10 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:fontFamily="@font/plus_jakarta_sans_semibold"
-                            android:text="3. Floating offer card"
+                            android:fontFamily="@font/plus_jakarta_sans_bold"
+                            android:text="Offer card (overlay)"
                             android:textColor="@color/text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
+                            android:textSize="15sp" />
 
                         <TextView
                             android:id="@+id/tvPermOverlayBadge"
@@ -1434,11 +1367,10 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:fontFamily="@font/plus_jakarta_sans_semibold"
-                            android:text="4. Run in background"
+                            android:fontFamily="@font/plus_jakarta_sans_bold"
+                            android:text="Unrestricted battery"
                             android:textColor="@color/text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
+                            android:textSize="15sp" />
 
                         <TextView
                             android:id="@+id/tvPermBatteryBadge"
@@ -1501,11 +1433,10 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:fontFamily="@font/plus_jakarta_sans_semibold"
-                            android:text="Phone setup: Lock Tafer in recent apps"
+                            android:fontFamily="@font/plus_jakarta_sans_bold"
+                            android:text="Lock Tafer in recent apps"
                             android:textColor="@color/text_primary"
-                            android:textSize="14.5sp"
-                            android:textStyle="bold" />
+                            android:textSize="14.5sp" />
 
                         <Button
                             android:id="@+id/btnPermLockRecentDone"
@@ -1518,9 +1449,9 @@
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minWidth="0dp"
-                            android:minHeight="38dp"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="12dp"
+                            android:minHeight="44dp"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp"
                             android:text="Done"
                             android:textAllCaps="false"
                             android:textColor="@color/text_primary"
@@ -1616,11 +1547,10 @@
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="@font/plus_jakarta_sans_semibold"
-                                android:text="Accept, strong ride"
+                                android:fontFamily="@font/plus_jakarta_sans_bold"
+                                android:text="Accept — strong ride"
                                 android:textColor="@color/text_primary"
-                                android:textSize="14.5sp"
-                                android:textStyle="bold" />
+                                android:textSize="14.5sp" />
 
                             <TextView
                                 android:layout_width="match_parent"
@@ -1631,17 +1561,16 @@
                                 android:textSize="13sp" />
                         </LinearLayout>
 
-                        <Button
+                        <ImageButton
                             android:id="@+id/btnGuideSoundGreen"
-                            style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
+                            android:background="?android:attr/selectableItemBackgroundBorderless"
                             android:contentDescription="Test accept chime"
-                            android:drawableTop="@drawable/ic_volume"
-                            android:minWidth="0dp"
-                            android:paddingTop="14dp"
-                            android:text=""
-                            app:drawableTint="@color/verdict_green" />
+                            android:padding="13dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_volume"
+                            app:tint="@color/verdict_green" />
                     </LinearLayout>
 
                     <View
@@ -1677,11 +1606,10 @@
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="@font/plus_jakarta_sans_semibold"
-                                android:text="Maybe, borderline"
+                                android:fontFamily="@font/plus_jakarta_sans_bold"
+                                android:text="Maybe — borderline"
                                 android:textColor="@color/text_primary"
-                                android:textSize="14.5sp"
-                                android:textStyle="bold" />
+                                android:textSize="14.5sp" />
 
                             <TextView
                                 android:layout_width="match_parent"
@@ -1692,17 +1620,16 @@
                                 android:textSize="13sp" />
                         </LinearLayout>
 
-                        <Button
+                        <ImageButton
                             android:id="@+id/btnGuideSoundOrange"
-                            style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
+                            android:background="?android:attr/selectableItemBackgroundBorderless"
                             android:contentDescription="Test maybe chime"
-                            android:drawableTop="@drawable/ic_volume"
-                            android:minWidth="0dp"
-                            android:paddingTop="14dp"
-                            android:text=""
-                            app:drawableTint="@color/text_primary" />
+                            android:padding="13dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_volume"
+                            app:tint="@color/verdict_amber" />
                     </LinearLayout>
 
                     <View
@@ -1738,11 +1665,10 @@
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="@font/plus_jakarta_sans_semibold"
-                                android:text="Skip, unprofitable"
+                                android:fontFamily="@font/plus_jakarta_sans_bold"
+                                android:text="Skip — low profit or off-route"
                                 android:textColor="@color/text_primary"
-                                android:textSize="14.5sp"
-                                android:textStyle="bold" />
+                                android:textSize="14.5sp" />
 
                             <TextView
                                 android:layout_width="match_parent"
@@ -1753,17 +1679,16 @@
                                 android:textSize="13sp" />
                         </LinearLayout>
 
-                        <Button
+                        <ImageButton
                             android:id="@+id/btnGuideSoundRed"
-                            style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
+                            android:background="?android:attr/selectableItemBackgroundBorderless"
                             android:contentDescription="Test skip chime"
-                            android:drawableTop="@drawable/ic_volume"
-                            android:minWidth="0dp"
-                            android:paddingTop="14dp"
-                            android:text=""
-                            app:drawableTint="@color/verdict_red" />
+                            android:padding="13dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_volume"
+                            app:tint="@color/verdict_red" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -1826,16 +1751,15 @@
             android:layout_height="wrap_content"
             android:layout_weight="1.85"
             android:ellipsize="end"
-            android:fontFamily="@font/plus_jakarta_sans_semibold"
+            android:fontFamily="@font/plus_jakarta_sans_bold"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:maxLines="1"
-            android:minHeight="54dp"
+            android:minHeight="52dp"
             android:text="Continue"
             android:textAllCaps="false"
             android:textColor="@color/on_primary"
             android:textSize="15.5sp"
-            android:textStyle="bold"
             app:backgroundTint="@color/primary"
             app:cornerRadius="10dp"
             app:elevation="0dp" />

@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("io.sentry.android.gradle")
 }
 
 val localProps = Properties().apply {
@@ -27,6 +28,11 @@ val defaultTomTomKey = (System.getenv("TAFER_TOMTOM_API_KEY")
 val defaultAppApiKey = (System.getenv("TAFER_APP_API_KEY")
     ?: (findProperty("tafer.appApiKey") as? String)
     ?: localProps.getProperty("tafer.appApiKey")
+    ?: "").trim()
+
+val defaultSentryDsn = (System.getenv("TAFER_SENTRY_DSN")
+    ?: (findProperty("tafer.sentryDsn") as? String)
+    ?: localProps.getProperty("tafer.sentryDsn")
     ?: "").trim()
 
 val releaseKeystorePath = (System.getenv("TAFER_KEYSTORE_PATH")
@@ -70,6 +76,7 @@ android {
         buildConfigField("String", "DEFAULT_LOG_WEBHOOK", "\"$defaultLogWebhook\"")
         buildConfigField("String", "DEFAULT_REMOTE_CONFIG_URL", "\"$autoRemoteConfigUrl\"")
         buildConfigField("String", "DEFAULT_TOMTOM_API_KEY", "\"$defaultTomTomKey\"")
+        buildConfigField("String", "SENTRY_DSN", "\"$defaultSentryDsn\"")
     }
 
     flavorDimensions += "distribution"
@@ -160,6 +167,21 @@ kotlin {
     }
 }
 
+sentry {
+    autoInstallation {
+        enabled.set(false)
+    }
+    tracingInstrumentation {
+        enabled.set(false)
+    }
+    val hasSentryToken = System.getenv("SENTRY_AUTH_TOKEN")?.isNotBlank() == true
+    includeProguardMapping.set(hasSentryToken)
+    autoUploadProguardMapping.set(hasSentryToken)
+    org.set(System.getenv("SENTRY_ORG") ?: "")
+    projectName.set(System.getenv("SENTRY_PROJECT") ?: "")
+    authToken.set(System.getenv("SENTRY_AUTH_TOKEN") ?: "")
+}
+
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
@@ -167,6 +189,7 @@ dependencies {
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
+    implementation("io.sentry:sentry-android-core:7.22.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

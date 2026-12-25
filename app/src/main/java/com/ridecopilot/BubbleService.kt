@@ -166,7 +166,13 @@ class BubbleService : Service() {
         config.isPausedNow() -> "Paused (${config.pauseRemainingMinutes()} min left)"
         config.goToKeywords.isNotBlank() -> "Go-To: ${config.goToKeywords.take(36)}"
         config.targetDestination.isNotBlank() -> "Dest: ${config.targetDestination.take(36)}"
-        else -> "Mode: ${config.workMode} · Ready"
+        else -> "${formatWorkModeLabel(config.workMode)} mode ready"
+    }
+
+    private fun formatWorkModeLabel(mode: String): String = when (mode) {
+        ConfigStore.WORK_MODE_DELIVERY -> "Delivery"
+        ConfigStore.WORK_MODE_RIDE -> "Rides"
+        else -> "Auto"
     }
 
     private fun buildNotification(destText: String = buildNotificationText()): Notification {
@@ -293,9 +299,9 @@ class BubbleService : Service() {
 
         val themedCtx = ContextThemeWrapper(this, R.style.Theme_RideCopilot)
         val (label, bgColor, textColor) = when {
-            !a11yOk -> Triple("⚠ TAFER", ContextCompat.getColor(themedCtx, R.color.verdict_amber), Color.WHITE)
-            paused -> Triple("⏸ ${pauseMin}m", ContextCompat.getColor(themedCtx, R.color.btn_secondary_bg), ContextCompat.getColor(themedCtx, R.color.btn_secondary_ink))
-            else -> Triple("● ON", ContextCompat.getColor(themedCtx, R.color.verdict_green), Color.WHITE)
+            !a11yOk -> Triple("Check setup", ContextCompat.getColor(themedCtx, R.color.verdict_amber), Color.WHITE)
+            paused -> Triple("Paused ${pauseMin}m", ContextCompat.getColor(themedCtx, R.color.btn_secondary_bg), ContextCompat.getColor(themedCtx, R.color.btn_secondary_ink))
+            else -> Triple("Active", ContextCompat.getColor(themedCtx, R.color.verdict_green), Color.WHITE)
         }
         pill.text = label
         pill.setTextColor(textColor)
@@ -344,7 +350,7 @@ class BubbleService : Service() {
         }
 
         val title = TextView(themedCtx).apply {
-            text = if (!a11yOk) "⚠ Accessibility OFF" else if (paused) "⏸ Paused (${config.pauseRemainingMinutes()}m)" else "● Tafer Copilot Active"
+            text = if (!a11yOk) "Accessibility off" else if (paused) "Paused (${config.pauseRemainingMinutes()}m)" else "Tafer active"
             setTextColor(textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
             typeface = ResourcesCompat.getFont(themedCtx, R.font.plus_jakarta_sans_bold)
@@ -355,10 +361,10 @@ class BubbleService : Service() {
             config.goToKeywords.isNotBlank() -> "Go-To: ${config.goToKeywords}" +
                 if (config.goToAnyAfterKm > 0) " (any ≥${config.goToAnyAfterKm.roundToInt()} km)" else ""
             config.targetDestination.isNotBlank() -> "Maps dest: ${config.targetDestination}"
-            else -> "Destination: not set"
+            else -> "Destination not set"
         }
         val info = TextView(themedCtx).apply {
-            text = "$destLine\nToday: ${config.currencySymbol}${stats.totalNet.roundToInt()} net · ${stats.acceptedCount} logged · ${stats.seenCount} seen\nMode: ${config.workMode}"
+            text = "$destLine\nToday: ${config.currencySymbol}${stats.totalNet.roundToInt()} net, ${stats.acceptedCount} logged\nMode: ${formatWorkModeLabel(config.workMode)}"
             setTextColor(textSecondary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
             fontFeatureSettings = "tnum"
@@ -400,7 +406,7 @@ class BubbleService : Service() {
             ConfigStore.WORK_MODE_RIDE -> ConfigStore.WORK_MODE_DELIVERY
             else -> ConfigStore.WORK_MODE_AUTO
         }
-        row2.addView(quickBtn(themedCtx, "Mode → $nextMode", primaryBg, onPrimaryInk) {
+        row2.addView(quickBtn(themedCtx, "Switch: ${formatWorkModeLabel(nextMode)}", primaryBg, onPrimaryInk) {
             config.workMode = nextMode
             refreshBubbleState()
             removePanel()
@@ -465,8 +471,8 @@ class BubbleService : Service() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
             typeface = ResourcesCompat.getFont(ctx, R.font.plus_jakarta_sans_semibold)
             setPadding(dp(8), dp(8), dp(8), dp(8))
-            minHeight = dp(40)
-            minimumHeight = dp(40)
+            minHeight = dp(44)
+            minimumHeight = dp(44)
             stateListAnimator = null
             elevation = 0f
             background = GradientDrawable().apply {

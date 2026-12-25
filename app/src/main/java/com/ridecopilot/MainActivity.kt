@@ -92,17 +92,16 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnFilterDecline: Button
     private lateinit var btnFilterLogged: Button
     private var activeFeedFilter = "ALL"
+    private var feedExpandedLimit = 10
     private var lastDashboardSignature = ""
     private var lastAppliedLang = ""
     private var lastDebugLogsText = ""
-    private var lastDecisionText = ""
     private var reloadFieldsOnResume = false
     private var isBindingFields = false
 
     private lateinit var switchCopilot: SwitchMaterial
     private lateinit var switchSoundChimes: SwitchMaterial
     private lateinit var switchVoiceAlerts: SwitchMaterial
-    private lateinit var switchDebug: SwitchMaterial
     private lateinit var btnAlertAll: Button
     private lateinit var btnAlertGoodOnly: Button
     private lateinit var btnAlertGreenOnly: Button
@@ -142,7 +141,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvAnnouncementTitle: TextView
     private lateinit var tvAnnouncementBody: TextView
     private lateinit var btnAnnouncementCta: Button
-    private lateinit var btnDismissAnnouncement: Button
+    private lateinit var btnDismissAnnouncement: View
+    private lateinit var btnClearDest: View
     private lateinit var cardLiveStatus: LinearLayout
     private lateinit var tvLiveStatusTitle: TextView
     private lateinit var tvLiveMapsDest: TextView
@@ -195,7 +195,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnPayNow: Button
     private lateinit var etPaymentUtr: EditText
     private lateinit var tvBetaPromoHint: TextView
-    private lateinit var tvLastDecision: TextView
     private lateinit var tvDebugLogs: TextView
     private var selectedPlanYearly = false
 
@@ -341,8 +340,6 @@ class MainActivity : AppCompatActivity() {
         switchCopilot = findViewById(R.id.switchCopilot)
         switchSoundChimes = findViewById(R.id.switchSoundChimes)
         switchVoiceAlerts = findViewById(R.id.switchVoiceAlerts)
-        switchDebug = findViewById(R.id.switchDebug)
-        switchDebug.visibility = View.GONE // Controlled remotely via parser_config.json (telemetry.capture_raw_unparsed)
         btnAlertAll = findViewById(R.id.btnAlertAll)
         btnAlertGoodOnly = findViewById(R.id.btnAlertGoodOnly)
         btnAlertGreenOnly = findViewById(R.id.btnAlertGreenOnly)
@@ -391,6 +388,7 @@ class MainActivity : AppCompatActivity() {
         powerFeaturesUi = CopilotPowerFeaturesUi(this, config) { refreshStatuses() }
         powerFeaturesUi.attachToDashboard(sectionDashboard, cardLiveStatus)
         powerFeaturesUi.attachToSettings(sectionSettings)
+        findViewById<LinearLayout>(R.id.cardPermissions).addView(powerFeaturesUi.buildOemTipsCollapsible())
 
         val sectionAdvancedDev = findViewById<LinearLayout>(R.id.sectionAdvancedDev)
         val btnToggleAdvancedDev = findViewById<Button>(R.id.btnToggleAdvancedDev)
@@ -475,7 +473,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        findViewById<Button>(R.id.btnClearDest).setOnClickListener {
+        btnClearDest = findViewById(R.id.btnClearDest)
+        btnClearDest.setOnClickListener {
             etTargetDest.setText("")
             config.targetDestination = ""
             config.targetLat = null
@@ -486,9 +485,17 @@ class MainActivity : AppCompatActivity() {
             config.lastMapsGeocodeStatus = ""
             MapsDestinationTracker.resetCache()
             RemoteLogUploader.sendUserActionEvent(applicationContext, "DestinationCleared")
+            btnClearDest.visibility = View.GONE
             refreshStatuses()
             Toast.makeText(this, "Target destination cleared", Toast.LENGTH_SHORT).show()
         }
+        etTargetDest.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                btnClearDest.visibility = if (s.isNullOrBlank()) View.GONE else View.VISIBLE
+            }
+        })
 
         btnAlertAll.setOnClickListener { setAlertFilterMode("ALL") }
         btnAlertGoodOnly.setOnClickListener { setAlertFilterMode("GOOD_ONLY") }
@@ -513,7 +520,6 @@ class MainActivity : AppCompatActivity() {
         btnPayNow = findViewById(R.id.btnPayNow)
         etPaymentUtr = findViewById(R.id.etPaymentUtr)
         tvBetaPromoHint = findViewById(R.id.tvBetaPromoHint)
-        tvLastDecision = findViewById(R.id.tvLastDecision)
         tvDebugLogs = findViewById(R.id.tvDebugLogs)
 
         loadFields()
@@ -647,36 +653,33 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnTestGreenSound).setOnClickListener { OfferSoundPlayer.playGreen(this) }
         findViewById<Button>(R.id.btnTestOrangeSound).setOnClickListener { OfferSoundPlayer.playOrange(this) }
         findViewById<Button>(R.id.btnTestRedSound).setOnClickListener { OfferSoundPlayer.playRed(this) }
-        switchDebug.setOnCheckedChangeListener { _, checked ->
-            if (isBindingFields) return@setOnCheckedChangeListener
-            config.debugModeEnabled = checked
-            RemoteLogUploader.sendUserActionEvent(applicationContext, "DebugModeToggled", mapOf("enabled" to checked))
-        }
 
-        findViewById<Button>(R.id.btnNotifSettings).setOnClickListener {
-            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        val openNotifSettings = View.OnClickListener { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+        val openA11ySettings = View.OnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        val openOverlaySettings = View.OnClickListener {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         }
-        findViewById<Button>(R.id.btnA11ySettings).setOnClickListener {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        }
-        findViewById<Button>(R.id.btnOverlaySettings).setOnClickListener {
-            startActivity(
-                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
-            )
-        }
-        findViewById<Button>(R.id.btnLocationPerm).setOnClickListener {
+        val requestLocationPerm = View.OnClickListener {
             locationPermissionLauncher.launch(
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                )
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
             )
         }
-        findViewById<Button>(R.id.btnBatterySettings).setOnClickListener {
+        val openBatterySettings = View.OnClickListener {
             RemoteLogUploader.sendUserActionEvent(applicationContext, "BatterySettingsOpened")
             val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
             runCatching { startActivity(intent) }.onFailure { openAppInfoSettings() }
         }
+
+        findViewById<Button>(R.id.btnNotifSettings).setOnClickListener(openNotifSettings)
+        findViewById<View>(R.id.rowPermNotif).setOnClickListener(openNotifSettings)
+        findViewById<Button>(R.id.btnA11ySettings).setOnClickListener(openA11ySettings)
+        findViewById<View>(R.id.rowPermA11y).setOnClickListener(openA11ySettings)
+        findViewById<Button>(R.id.btnOverlaySettings).setOnClickListener(openOverlaySettings)
+        findViewById<View>(R.id.rowPermOverlay).setOnClickListener(openOverlaySettings)
+        findViewById<Button>(R.id.btnLocationPerm).setOnClickListener(requestLocationPerm)
+        findViewById<View>(R.id.rowPermLocation).setOnClickListener(requestLocationPerm)
+        findViewById<Button>(R.id.btnBatterySettings).setOnClickListener(openBatterySettings)
+        findViewById<View>(R.id.rowPermBattery).setOnClickListener(openBatterySettings)
         findViewById<Button>(R.id.btnAppInfoSettings).setOnClickListener {
             RemoteLogUploader.sendUserActionEvent(applicationContext, "AppInfoOpened")
             openAppInfoSettings()
@@ -695,10 +698,12 @@ class MainActivity : AppCompatActivity() {
         }
         UiMotion.attachPressScale(findViewById(R.id.btnSave))
 
-        findViewById<Button>(R.id.btnSyncRemoteConfig).setOnClickListener {
+        findViewById<Button>(R.id.btnSyncRemoteConfig).setOnClickListener { btn ->
+            btn.isEnabled = false
             saveFields()
             RemoteConfigManager.forceRefresh(applicationContext, trigger = "manual") { ok, msg ->
                 runOnUiThread {
+                    btn.isEnabled = true
                     tvRemoteConfigVersion.text = "v${config.activeConfigVersion}"
                     Toast.makeText(this, if (ok) msg else "Sync failed: $msg", Toast.LENGTH_LONG).show()
                     refreshStatuses()
@@ -706,10 +711,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        findViewById<Button>(R.id.btnTestWebhook).setOnClickListener {
+        findViewById<Button>(R.id.btnTestWebhook).setOnClickListener { btn ->
+            btn.isEnabled = false
             saveFields()
             RemoteLogUploader.sendTestLog(applicationContext) { ok, msg ->
                 runOnUiThread {
+                    btn.isEnabled = true
                     updateTelemetryHealthUi()
                     Toast.makeText(
                         this,
@@ -720,10 +727,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        findViewById<Button>(R.id.btnSendDiagnostics).setOnClickListener {
+        findViewById<Button>(R.id.btnSendDiagnostics).setOnClickListener { btn ->
+            btn.isEnabled = false
             saveFields()
             RemoteLogUploader.sendDiagnosticsBundle(applicationContext, trigger = "settings_button") { ok, msg ->
                 runOnUiThread {
+                    btn.isEnabled = true
                     updateTelemetryHealthUi()
                     Toast.makeText(
                         this,
@@ -783,6 +792,12 @@ class MainActivity : AppCompatActivity() {
             reloadFieldsOnResume = false
         }
         RemoteConfigManager.getActiveConfig(applicationContext, foreground = true)
+        BillingManager.syncLicenseStatusAsync(applicationContext) { changed ->
+            if (changed && !isFinishing && !isDestroyed) {
+                refreshBillingUi()
+                refreshStatuses()
+            }
+        }
         RemoteLogUploader.flushQueueAsync(applicationContext)
         BubbleService.sync(applicationContext)
         refreshStatuses()
@@ -938,11 +953,11 @@ class MainActivity : AppCompatActivity() {
             switchCopilot.isChecked = config.copilotEnabled
             switchSoundChimes.isChecked = config.soundChimesEnabled
             switchVoiceAlerts.isChecked = config.voiceAlertsEnabled
-            switchDebug.isChecked = config.debugModeEnabled
             etTesterAlias.setText(config.testerAlias)
             etLogWebhook.setText(config.resolveEffectiveWebhookUrl(activeCfg))
             etRemoteConfigUrl.setText(config.remoteConfigUrl)
             etTargetDest.setText(config.targetDestination)
+            btnClearDest.visibility = if (config.targetDestination.isBlank()) View.GONE else View.VISIBLE
             etCurrency.setText(config.currencySymbol)
             val fuelType = FuelType.fromName(config.vehicleFuelType)
             tvFuelPriceLabel.text = when (fuelType) {
@@ -971,14 +986,13 @@ class MainActivity : AppCompatActivity() {
             updateWorkModeUi()
             updateProfitExamplePreview()
             updateTelemetryHealthUi()
-            tvLastDecision.text = config.lastDecisionSummary
             tvDebugLogs.text = config.debugLogs
             tvRemoteConfigVersion.text = "v${config.activeConfigVersion}"
             val namePart = config.driverFirstName.ifBlank { "Driver" }
             val modelPart = config.vehicleModelName.ifBlank { VehicleCategory.fromName(config.vehicleCategory).label }
             val fuelPart = FuelType.fromName(config.vehicleFuelType).label
-            tvDriverProfileBanner.text = "Hi $namePart · $modelPart ($fuelPart)"
-            tvSettingsProfileSummary.text = "$namePart (${config.driverPhone.ifBlank { "No phone" }}) · $modelPart ($fuelPart)"
+            tvDriverProfileBanner.text = "$namePart — $modelPart"
+            tvSettingsProfileSummary.text = "$namePart, ${config.driverPhone.ifBlank { "no phone" }} — $modelPart ($fuelPart)"
         } finally {
             isBindingFields = false
         }
@@ -1124,6 +1138,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun setFeedFilter(filter: String) {
         activeFeedFilter = filter
+        feedExpandedLimit = 10
         val pills = listOf(
             btnFilterAll to "ALL",
             btnFilterAccept to "ACCEPT",
@@ -1150,27 +1165,35 @@ class MainActivity : AppCompatActivity() {
             config = config,
             historyStore = historyStore,
             scenario = scenario,
-            onDecisionUpdated = { tvLastDecision.text = it },
+            onDecisionUpdated = {},
             onDashboardChanged = { refreshDashboardUi(force = true) }
         )
     }
 
-    private fun setPermBadge(pill: TextView, ok: Boolean, optional: Boolean = false) {
+    private fun setPermRowState(pill: TextView, actionBtn: View, ok: Boolean, optional: Boolean = false) {
         when {
             ok -> {
-                pill.text = "✓ ON"
-                pill.setBackgroundResource(R.drawable.bg_badge_green)
-                pill.setTextColor(ContextCompat.getColor(this, R.color.verdict_green_text))
+                pill.text = "Active"
+                pill.background = null
+                pill.setPadding(0, 0, 0, 0)
+                pill.setTextColor(ContextCompat.getColor(this, R.color.text_muted))
+                actionBtn.visibility = View.GONE
             }
             optional -> {
-                pill.text = "OPT"
+                val dp = resources.displayMetrics.density
+                pill.text = "Optional"
                 pill.setBackgroundResource(R.drawable.bg_badge_amber)
+                pill.setPadding((10 * dp).roundToInt(), (3 * dp).roundToInt(), (10 * dp).roundToInt(), (3 * dp).roundToInt())
                 pill.setTextColor(ContextCompat.getColor(this, R.color.verdict_amber_text))
+                actionBtn.visibility = View.VISIBLE
             }
             else -> {
-                pill.text = "OFF"
+                val dp = resources.displayMetrics.density
+                pill.text = "Required"
                 pill.setBackgroundResource(R.drawable.bg_badge_red)
+                pill.setPadding((10 * dp).roundToInt(), (3 * dp).roundToInt(), (10 * dp).roundToInt(), (3 * dp).roundToInt())
                 pill.setTextColor(ContextCompat.getColor(this, R.color.verdict_red_text))
+                actionBtn.visibility = View.VISIBLE
             }
         }
     }
@@ -1178,34 +1201,34 @@ class MainActivity : AppCompatActivity() {
     private fun updateTelemetryHealthUi() {
         val queued = RemoteLogUploader.pendingQueueCount(applicationContext)
         val sent = config.totalLogsSentCount
-        tvTelemetryHealth.text = "Telemetry: Sent $sent · Queued $queued · ${config.lastLogSyncStatus}"
+        tvTelemetryHealth.text = "Telemetry: Sent $sent, Queued $queued, ${config.lastLogSyncStatus}"
     }
 
     private fun refreshStatuses() {
         val lang = config.appLanguage
         val notifOk = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
-        tvNotifStatus.text = "Notifications (Maps + offers)"
-        setPermBadge(tvNotifPill, notifOk)
+        tvNotifStatus.text = "Notifications (Maps & offers)"
+        setPermRowState(tvNotifPill, findViewById(R.id.btnNotifSettings), notifOk)
 
         val a11yOk = isAccessibilityEnabled()
         tvA11yStatus.text = "Offer reader (read-only)"
-        setPermBadge(tvA11yPill, a11yOk)
+        setPermRowState(tvA11yPill, findViewById(R.id.btnA11ySettings), a11yOk)
 
         val overlayOk = Settings.canDrawOverlays(this)
-        tvOverlayStatus.text = "Floating banner (Overlay)"
-        setPermBadge(tvOverlayPill, overlayOk)
+        tvOverlayStatus.text = "Offer card (overlay)"
+        setPermRowState(tvOverlayPill, findViewById(R.id.btnOverlaySettings), overlayOk)
 
         val locOk = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         tvLocationStatus.text = "Location (GPS accuracy)"
-        setPermBadge(tvLocationPill, locOk, optional = true)
+        setPermRowState(tvLocationPill, findViewById(R.id.btnLocationPerm), locOk, optional = true)
 
         val batteryOk = RemoteLogUploader.isIgnoringBatteryOpt(applicationContext)
-        tvBatteryStatus.text = "Battery unrestricted (background)"
+        tvBatteryStatus.text = "Unrestricted battery"
         if (::powerFeaturesUi.isInitialized) {
             powerFeaturesUi.refreshDashboardCard()
         }
-        setPermBadge(tvBatteryPill, batteryOk, optional = true)
+        setPermRowState(tvBatteryPill, findViewById(R.id.btnBatterySettings), batteryOk, optional = true)
 
         if (switchHeroToggle.isChecked != config.copilotEnabled) {
             isBindingFields = true
@@ -1287,7 +1310,6 @@ class MainActivity : AppCompatActivity() {
             btnFilterMaybe.text = AppStrings.simMaybe(lang)
             btnFilterDecline.text = AppStrings.simSkip(lang)
             btnFilterLogged.text = AppStrings.chipLogged(lang)
-            findViewById<TextView>(R.id.tvLastDecisionTitle).text = AppStrings.lastDecisionTitle(lang)
             findViewById<TextView>(R.id.tvSettingsQuickTitle).text = AppStrings.settingsQuickTitle(lang)
             findViewById<TextView>(R.id.tvSettingsProfileTitle).text = AppStrings.settingsProfileTitle(lang)
             findViewById<TextView>(R.id.tvSettingsProfitTitle).text = AppStrings.settingsProfitTitle(lang)
@@ -1347,21 +1369,21 @@ class MainActivity : AppCompatActivity() {
             tvLiveStatusTitle.text = if (installedApps.isNotEmpty()) {
                 val shown = installedApps.take(2).joinToString(", ")
                 val extra = if (installedApps.size > 2) " +${installedApps.size - 2}" else ""
-                "TAFER ACTIVE · Watching $shown$extra & Maps"
+                "Active — watching $shown$extra & Maps"
             } else {
-                "TAFER ACTIVE · Watching Maps"
+                "Active — watching Maps"
             }
             tvLiveMapsDest.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
             val hasDest = config.targetDestination.isNotBlank()
             val hasGps = config.targetLat != null && config.targetLng != null
             val etaPart = config.currentEta.takeIf { it.isNotBlank() }?.let { " (ETA $it)" } ?: ""
             tvLiveMapsDest.text = if (hasDest) {
-                val gpsTag = when {
-                    hasGps -> AppStrings.gpsLocked(lang)
-                    config.lastMapsGeocodeStatus == "failed" -> "GPS not found"
-                    else -> "Geocoding..."
+                val gpsWarning = when {
+                    hasGps -> ""
+                    config.lastMapsGeocodeStatus == "failed" -> " (location unavailable)"
+                    else -> " (location pending)"
                 }
-                "Maps: ${config.targetDestination}$etaPart · $gpsTag"
+                "Maps: ${config.targetDestination}$etaPart$gpsWarning"
             } else {
                 AppStrings.mapsWaiting(lang)
             }
@@ -1372,22 +1394,12 @@ class MainActivity : AppCompatActivity() {
             }
             tvLiveFilterRule.visibility = View.VISIBLE
             tvLiveFilterRule.setTextColor(ContextCompat.getColor(this, R.color.verdict_green_sub))
-            val modeTag = when (config.workMode) {
-                ConfigStore.WORK_MODE_DELIVERY -> "Mode: Delivery"
-                ConfigStore.WORK_MODE_RIDE -> "Mode: Rides"
-                else -> "Mode: Auto (Rides + Delivery)"
-            }
-            tvLiveFilterRule.text = "$modeTag · ${AppStrings.filterPrefix(lang, filterLabel, config.maxDetourKm, config.maxExtraTargetMin)}"
+            tvLiveFilterRule.text = AppStrings.filterPrefix(lang, filterLabel, config.maxDetourKm, config.maxExtraTargetMin)
             btnFixSetup.visibility = View.GONE
         }
 
         tvRemoteConfigVersion.text = "v${config.activeConfigVersion}"
         updateTelemetryHealthUi()
-        val decisionText = config.lastDecisionSummary
-        if (decisionText != lastDecisionText) {
-            lastDecisionText = decisionText
-            tvLastDecision.text = decisionText
-        }
         val logsText = config.debugLogs
         if (logsText != lastDebugLogsText) {
             lastDebugLogsText = logsText
@@ -1460,6 +1472,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         val includeLogs = switchFeedbackAttachLogs.isChecked
+        btnSendFeedback.isEnabled = false
+        btnSendFeedback.text = "Sending..."
         val saved = feedbackStore.addSentMessage(
             category = selectedFeedbackCategory,
             body = text,
@@ -1481,6 +1495,8 @@ class MainActivity : AppCompatActivity() {
                 feedbackStore.markDelivered(saved.id)
             }
             runOnUiThread {
+                btnSendFeedback.isEnabled = true
+                btnSendFeedback.text = AppStrings.feedbackSendBtn(lang)
                 refreshFeedbackUi(force = true)
                 val feedbackToast = if (ok) {
                     AppStrings.feedbackSentToast(lang)
@@ -1555,7 +1571,7 @@ class MainActivity : AppCompatActivity() {
         val entries = historyStore.getAll()
         val lang = config.appLanguage
         val cur = config.currencySymbol
-        val sig = "$lang|$cur|$activeFeedFilter|${entries.size}|${entries.joinToString(",") { "${it.id}:${it.accepted}:${it.verdict}:${it.bannerShown}:${it.filterNote.hashCode()}" }}"
+        val sig = "$lang|$cur|$activeFeedFilter|$feedExpandedLimit|${entries.size}|${entries.joinToString(",") { "${it.id}:${it.accepted}:${it.verdict}:${it.bannerShown}:${it.filterNote.hashCode()}" }}"
         if (!force && sig == lastDashboardSignature) return
         lastDashboardSignature = sig
 
@@ -1564,18 +1580,24 @@ class MainActivity : AppCompatActivity() {
         val avgRounded = (stats.avgNetPerKm * 10.0).roundToInt() / 10.0
         tvKpiAvgNetKm.text = "$cur$avgRounded/km"
         val kmRounded = (stats.totalKm * 10.0).roundToInt() / 10.0
-        tvKpiAcceptedRides.text = "${stats.acceptedCount} rides · $kmRounded km"
-        tvKpiOffersSeen.text = "${stats.seenCount} checked · ${stats.shownCount} shown · ${stats.filteredOutCount} filtered"
+        tvKpiAcceptedRides.text = "${stats.acceptedCount} rides ($kmRounded km)"
+        tvKpiOffersSeen.text = "${stats.seenCount} checked, ${stats.shownCount} shown"
 
         val costs = (stats.totalGross - stats.totalNet).coerceAtLeast(0.0)
         val allStats = RideHistoryStore.computeStats(entries, 0L)
-        tvRevenueBreakdown.text = "Gross today: $cur${stats.totalGross.roundToInt()}  ·  Comm & fuel: -$cur${costs.roundToInt()}  ·  All-time net: $cur${allStats.totalNet.roundToInt()}"
+        tvRevenueBreakdown.text = buildString {
+            append("Gross $cur${stats.totalGross.roundToInt()}, costs -$cur${costs.roundToInt()}")
+            if (allStats.totalNet > stats.totalNet + 0.5) {
+                append(" (all-time $cur${allStats.totalNet.roundToInt()})")
+            }
+        }
 
-        tvPlatformBreakdown.text = if (stats.byPlatform.isEmpty()) {
-            "No accepted rides logged today yet. Tap '${AppStrings.overlayLogBtn(lang)}' on an offer to track earnings."
+        if (stats.byPlatform.isEmpty()) {
+            tvPlatformBreakdown.visibility = View.GONE
         } else {
-            stats.byPlatform.entries.joinToString("  |  ") { (plat, pair) ->
-                "$plat: ${pair.first} ($cur${pair.second.roundToInt()})"
+            tvPlatformBreakdown.visibility = View.VISIBLE
+            tvPlatformBreakdown.text = stats.byPlatform.entries.joinToString(", ") { (plat, pair) ->
+                "$plat ${pair.first} ($cur${pair.second.roundToInt()})"
             }
         }
 
@@ -1594,6 +1616,11 @@ class MainActivity : AppCompatActivity() {
             filteredEntries = filteredEntries,
             lang = lang,
             historyStore = historyStore,
+            expandedLimit = feedExpandedLimit,
+            onShowMore = {
+                feedExpandedLimit += 15
+                refreshDashboardUi(force = true)
+            },
             onRefresh = { refreshDashboardUi(force = true) }
         )
     }

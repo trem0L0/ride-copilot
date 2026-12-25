@@ -21,8 +21,8 @@ Bundled locally in `app/src/main/res/font/` (`400`, `500`, `600`, `700`, `800`).
 | `Body` | `14sp` | Regular (400) | `0` | `lineSpacingExtra="3dp"` |
 | `Label` | `12.5sp` | Medium (500) | `0` | Input labels & metadata |
 | `Caption` | `12sp` | Regular (400) | `0` | Helper text & timestamps |
-| `Badge` | `11.5sp` | Bold (700) | `0.01` | Semantic status pills |
-| `Eyebrow` | `11sp` | SemiBold (600) | `+0.06` | All-caps section eyebrows |
+| `Badge` | `11.5sp` | Bold (700) | `0.01` | Exception-only semantic status pills |
+| `KpiValue` | `17sp` | Bold (700) | `-0.015` | `fontFeatureSettings="tnum"` |
 
 ## 3. Color System (Light & Dark Mode)
 
@@ -55,16 +55,18 @@ Bundled locally in `app/src/main/res/font/` (`400`, `500`, `600`, `700`, `800`).
 ## 4. Layout & Spacing Rhythm
 - **Grid**: 4dp / 8dp base scale.
 - **Outer horizontal padding**: `16dp` (`20dp` on onboarding/update screens).
-- **Card padding**: `16dp–18dp`, vertical gap `12dp–14dp`.
+- **Card padding**: `16dp–18dp`, vertical gap `12dp`.
+- **Standard control height**: `48dp` for inputs, spinners, and standard buttons; `44dp` minimum for segmented controls and chips; `52dp` for full-width primary CTAs.
 - **Corner radii**:
   - Overlay HUD: `18dp`
   - Primary cards: `16dp`
-  - Status banners / offer cards / bubbles: `14dp`
-  - Callouts & segmented tracks: `12dp`
-  - Buttons & inputs: `10dp`
+  - Status banners / chat bubbles: `14dp`
+  - Segmented tracks: `12dp`
+  - Buttons, inputs & unbordered inset callouts (`bg_inset_surface`): `10dp`
   - Active segment pill: `9dp`
   - Chips, badges, nav pills: `999dp`
-- **Hairline borders**: `1dp` `@color/border_subtle` on cards and neutral controls; `1.5dp` semantic stroke on floating overlay HUD + `4dp` top semantic accent stripe.
+- **Hairline borders**: `1dp` `@color/border_subtle` on primary cards and neutral controls; zero nested borders inside cards (use unbordered `bg_inset_surface`); `1.5dp` semantic stroke on floating overlay HUD + `4dp` top semantic accent stripe.
+- **Exception-only badges**: Reserve colored status badges for states requiring attention (`Required`, `Recommended`, `Action needed`, `Filtered`, offer verdicts). Granted/healthy defaults use muted text (`Active`) or hide the card completely.
 - **Empty states**: Dedicated centered `40dp–44dp` vector icon (`ic_radar_empty`), bold title, and muted guidance copy with `32dp` vertical breathing room.
 
 ## 5. Icons

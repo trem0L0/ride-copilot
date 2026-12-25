@@ -24,6 +24,8 @@ object DashboardFeedRenderer {
         filteredEntries: List<RideLogEntry>,
         lang: String,
         historyStore: RideHistoryStore,
+        expandedLimit: Int = 10,
+        onShowMore: () -> Unit = {},
         onRefresh: () -> Unit
     ) {
         container.removeAllViews()
@@ -75,19 +77,21 @@ object DashboardFeedRenderer {
 
         val appCtx = context.applicationContext
         val cardGap = (8 * density).toInt()
+        val shownEntries = filteredEntries.take(expandedLimit)
+        val remaining = filteredEntries.size - shownEntries.size
 
-        for (entry in filteredEntries.take(25)) {
-            val (bgRes, badgeBgRes, accentColorRes) = when (entry.verdict) {
-                "ACCEPT" -> Triple(R.drawable.bg_offer_accent_green, R.drawable.bg_badge_green, R.color.verdict_green_text)
-                "MAYBE" -> Triple(R.drawable.bg_offer_accent_amber, R.drawable.bg_badge_amber, R.color.verdict_amber_text)
-                else -> Triple(R.drawable.bg_offer_accent_red, R.drawable.bg_badge_red, R.color.verdict_red_text)
+        for (entry in shownEntries) {
+            val (badgeBgRes, accentColorRes) = when (entry.verdict) {
+                "ACCEPT" -> R.drawable.bg_badge_green to R.color.verdict_green_text
+                "MAYBE" -> R.drawable.bg_badge_amber to R.color.verdict_amber_text
+                else -> R.drawable.bg_badge_red to R.color.verdict_red_text
             }
             val accentColor = ContextCompat.getColor(context, accentColorRes)
 
             val card = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(padH, padV, padH, padV)
-                setBackgroundResource(bgRes)
+                setBackgroundResource(R.drawable.bg_card_white)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -114,7 +118,7 @@ object DashboardFeedRenderer {
             }
             pillRow.addView(TextView(context).apply {
                 text = verdictBadge
-                textSize = 11f
+                textSize = 11.5f
                 typeface = fontBold
                 setTextColor(accentColor)
                 setBackgroundResource(badgeBgRes)
@@ -128,14 +132,15 @@ object DashboardFeedRenderer {
                 setPadding((8 * density).toInt(), 0, 0, 0)
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
             pillRow.addView(TextView(context).apply {
-                text = "· $timeStr"
+                text = timeStr
                 textSize = 12f
                 typeface = fontRegular
                 fontFeatureSettings = "tnum"
                 setTextColor(ContextCompat.getColor(context, R.color.text_muted))
-                setPadding((6 * density).toInt(), 0, 0, 0)
+                setPadding((8 * density).toInt(), 0, 0, 0)
             })
 
             val netKmR = (entry.netPerKm * 10.0).roundToInt() / 10.0
@@ -148,18 +153,27 @@ object DashboardFeedRenderer {
             }
             metricRow.addView(TextView(context).apply {
                 text = "Net ${entry.currencySymbol}${entry.netProfit.roundToInt()}"
-                textSize = 18f
-                letterSpacing = -0.02f
+                textSize = 17f
+                letterSpacing = -0.015f
                 fontFeatureSettings = "tnum"
-                typeface = fontExtraBold
+                typeface = fontBold
                 setTextColor(accentColor)
             })
             metricRow.addView(TextView(context).apply {
-                text = "  ·  ${entry.currencySymbol}$netKmR/km  ·  $kmR km"
+                text = "${entry.currencySymbol}$netKmR/km"
                 textSize = 12.5f
                 fontFeatureSettings = "tnum"
                 typeface = fontSemiBold
                 setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+                setPadding((10 * density).toInt(), 0, 0, 0)
+            })
+            metricRow.addView(TextView(context).apply {
+                text = "$kmR km"
+                textSize = 12.5f
+                fontFeatureSettings = "tnum"
+                typeface = fontRegular
+                setTextColor(ContextCompat.getColor(context, R.color.text_muted))
+                setPadding((10 * density).toInt(), 0, 0, 0)
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             })
@@ -171,7 +185,7 @@ object DashboardFeedRenderer {
                 text = AppStrings.loggedBtnLabel(lang, entry.accepted)
                 isAllCaps = false
                 textSize = 12f
-                typeface = fontBold
+                typeface = fontSemiBold
                 setPadding((14 * density).toInt(), (8 * density).toInt(), (14 * density).toInt(), (8 * density).toInt())
                 minWidth = 0
                 minimumWidth = 0
@@ -219,8 +233,16 @@ object DashboardFeedRenderer {
                 val distPart = entry.destToPickupKm?.let { " (${(it * 10.0).roundToInt() / 10.0} km away)" } ?: ""
                 "Maps: ${entry.mapsDestination}$distPart"
             } else ""
+            val grossLine = buildString {
+                append("Gross ${entry.currencySymbol}${entry.grossFare.roundToInt()}")
+                if (!entry.bannerShown) {
+                    append("  (")
+                    append(AppStrings.alertBadge(lang, false))
+                    append(")")
+                }
+            }
             val footerParts = buildList {
-                add("Gross ${entry.currencySymbol}${entry.grossFare.roundToInt()}  ·  ${AppStrings.alertBadge(lang, entry.bannerShown)}")
+                add(grossLine)
                 if (routeSummary.isNotBlank()) add(routeSummary)
                 if (mapsLine.isNotBlank()) add(mapsLine)
                 entry.filterNote.takeIf { it.isNotBlank() }?.let { add(it) }
@@ -237,6 +259,29 @@ object DashboardFeedRenderer {
                 setPadding(0, (10 * density).toInt(), 0, 0)
             })
             container.addView(card)
+        }
+
+        if (remaining > 0) {
+            container.addView(Button(context).apply {
+                text = "Show more ($remaining remaining)"
+                isAllCaps = false
+                textSize = 13f
+                typeface = fontSemiBold
+                minHeight = (44 * density).toInt()
+                minimumHeight = (44 * density).toInt()
+                stateListAnimator = null
+                elevation = 0f
+                setBackgroundResource(R.drawable.bg_chip_unselected)
+                setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    (44 * density).toInt()
+                ).apply {
+                    topMargin = (4 * density).toInt()
+                }
+                UiMotion.attachPressScale(this)
+                setOnClickListener { onShowMore() }
+            })
         }
     }
 }

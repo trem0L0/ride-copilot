@@ -160,7 +160,7 @@ object AnnouncementNotifier {
         titleTv: TextView,
         bodyTv: TextView,
         ctaBtn: Button,
-        dismissBtn: Button,
+        dismissBtn: View,
         allowModal: Boolean = true,
         onChanged: (() -> Unit)? = null
     ) {

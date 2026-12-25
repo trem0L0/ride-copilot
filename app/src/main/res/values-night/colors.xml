@@ -50,11 +50,4 @@
     <color name="overlay_text">#F5F7FA</color>
     <color name="overlay_subtext">#9FA6B8</color>
     <color name="overlay_progress_bg">#252B38</color>
-
-    <!-- Legacy aliases kept for resource safety -->
-    <color name="plate_bg">#13161C</color>
-    <color name="plate_ink">#F5F7FA</color>
-    <color name="plate_muted">#9FA6B8</color>
-    <color name="plate_rule">#232834</color>
-    <color name="plate_figure">#F5F7FA</color>
 </resources>

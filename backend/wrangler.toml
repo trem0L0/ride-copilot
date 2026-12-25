@@ -11,6 +11,30 @@ enabled = true
 [triggers]
 crons = ["0 3 * * *"]
 
+[[ratelimits]]
+name = "TRAFFIC_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
+
+[[ratelimits]]
+name = "TELEMETRY_LIMITER"
+namespace_id = "1002"
+
+  [ratelimits.simple]
+  limit = 60
+  period = 60
+
+[[ratelimits]]
+name = "AUTH_LIMITER"
+namespace_id = "1003"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
 # Create with: npx wrangler d1 create tafer-db
 # Then replace database_id below with the ID returned by Wrangler.
 [[d1_databases]]

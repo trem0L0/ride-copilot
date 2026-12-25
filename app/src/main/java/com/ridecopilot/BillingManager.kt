@@ -43,6 +43,7 @@ data class LicenseResult(
 object BillingManager {
 
     private const val DAY_MS = 24L * 60L * 60L * 1000L
+    private const val LICENSE_SYNC_INTERVAL_MS = 15L * 60L * 1000L
     private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
     private val executor by lazy { Executors.newSingleThreadExecutor() }
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
@@ -71,12 +72,37 @@ object BillingManager {
         }
     }
 
-    fun getAccessStatus(
-        config: ConfigStore,
+    internal fun effectiveNowMs(nowMs: Long, maxObservedClockMs: Long): Long =
+        if (maxObservedClockMs > 0L) max(nowMs, maxObservedClockMs) else nowMs
+
+    internal fun evaluateAccessStatus(
+        serverBlocked: Boolean,
+        serverBlockMessage: String,
+        driverPhone: String,
+        lastPaymentUtr: String,
+        firstLaunchMs: Long,
+        proExpiresAtMs: Long,
+        appliedPromoCode: String,
+        maxObservedClockMs: Long,
         billingConfig: BillingConfig,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long
     ): AccessStatus {
-        if (isPhoneBlocked(config.driverPhone, billingConfig.blockedPhones)) {
+        if (serverBlocked) {
+            val msg = serverBlockMessage.ifBlank {
+                billingConfig.killMessage.ifBlank {
+                    "ACCESS PAUSED · Contact support"
+                }
+            }
+            return AccessStatus(
+                state = SubscriptionState.EXPIRED,
+                daysRemaining = 0,
+                label = msg
+            )
+        }
+
+        val currentMs = effectiveNowMs(nowMs, maxObservedClockMs)
+
+        if (isPhoneBlocked(driverPhone, billingConfig.blockedPhones)) {
             val msg = billingConfig.killMessage.ifBlank {
                 "ACCESS PAUSED · Free trial ended — upgrade to continue"
             }
@@ -87,9 +113,9 @@ object BillingManager {
             )
         }
 
-        val activePaidKey = config.lastPaymentUtr.trim().uppercase()
+        val activePaidKey = lastPaymentUtr.trim().uppercase()
         val hasVerifiedPaidKey = activePaidKey.isNotEmpty() &&
-            (activePaidKey in billingConfig.validLicenseKeys || config.proExpiresAtMs > nowMs)
+            (activePaidKey in billingConfig.validLicenseKeys || proExpiresAtMs > currentMs)
         if (!billingConfig.betaEnabled && !hasVerifiedPaidKey) {
             val msg = billingConfig.killMessage.ifBlank {
                 "FREE BETA ENDED · Upgrade to Pro to continue"
@@ -101,10 +127,9 @@ object BillingManager {
             )
         }
 
-        val proExp = config.proExpiresAtMs
-        if (proExp > nowMs) {
-            val days = ceil((proExp - nowMs).toDouble() / DAY_MS).toInt().coerceAtLeast(1)
-            val promoTag = config.appliedPromoCode.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""
+        if (proExpiresAtMs > currentMs) {
+            val days = ceil((proExpiresAtMs - currentMs).toDouble() / DAY_MS).toInt().coerceAtLeast(1)
+            val promoTag = appliedPromoCode.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""
             return AccessStatus(
                 state = SubscriptionState.PRO,
                 daysRemaining = days,
@@ -112,9 +137,9 @@ object BillingManager {
             )
         }
 
-        val trialEnd = config.firstLaunchMs + billingConfig.trialDays * DAY_MS
-        if (trialEnd > nowMs) {
-            val days = ceil((trialEnd - nowMs).toDouble() / DAY_MS).toInt().coerceAtLeast(1)
+        val trialEnd = firstLaunchMs + billingConfig.trialDays * DAY_MS
+        if (trialEnd > currentMs) {
+            val days = ceil((trialEnd - currentMs).toDouble() / DAY_MS).toInt().coerceAtLeast(1)
             return AccessStatus(
                 state = SubscriptionState.TRIAL,
                 daysRemaining = days,
@@ -126,6 +151,29 @@ object BillingManager {
             state = SubscriptionState.EXPIRED,
             daysRemaining = 0,
             label = "TRIAL EXPIRED · Upgrade or enter promo code"
+        )
+    }
+
+    fun getAccessStatus(
+        config: ConfigStore,
+        billingConfig: BillingConfig,
+        nowMs: Long = System.currentTimeMillis()
+    ): AccessStatus {
+        val highWater = config.maxObservedClockMs
+        if (highWater > 0L && nowMs > highWater) {
+            config.maxObservedClockMs = nowMs
+        }
+        return evaluateAccessStatus(
+            serverBlocked = config.serverBlocked,
+            serverBlockMessage = config.serverBlockMessage,
+            driverPhone = config.driverPhone,
+            lastPaymentUtr = config.lastPaymentUtr,
+            firstLaunchMs = config.firstLaunchMs,
+            proExpiresAtMs = config.proExpiresAtMs,
+            appliedPromoCode = config.appliedPromoCode,
+            maxObservedClockMs = highWater,
+            billingConfig = billingConfig,
+            nowMs = nowMs
         )
     }
 
@@ -278,10 +326,14 @@ object BillingManager {
                     val ok = resp.isSuccessful && (json?.optBoolean("ok", false) == true)
                     val msg = json?.optString("message").orEmpty()
                         .ifBlank { if (ok) "License activated!" else "License key not recognized (HTTP ${resp.code})." }
+                    val serverNowMs = json?.optLong("server_now_ms", 0L) ?: 0L
+                    if (serverNowMs > 0L) config.advanceClockHighWaterMark(serverNowMs)
                     if (ok) {
                         val expiresAt = json?.optLong("expires_at_ms", 0L) ?: 0L
                         if (expiresAt > 0L) config.proExpiresAtMs = expiresAt
                         config.lastPaymentUtr = key
+                        config.serverBlocked = false
+                        config.serverBlockMessage = ""
                         RemoteLogUploader.sendBillingEvent(appCtx, "LicenseActivated", mapOf("source" to "server"))
                     }
                     LicenseResult(ok, msg)
@@ -323,6 +375,8 @@ object BillingManager {
                     }
                     httpClient.newCall(reqBuilder.build()).execute().use { resp ->
                         val json = runCatching { JSONObject(resp.body?.string().orEmpty()) }.getOrNull()
+                        val serverNowMs = json?.optLong("server_now_ms", 0L) ?: 0L
+                        if (serverNowMs > 0L) config.advanceClockHighWaterMark(serverNowMs)
                         if (resp.isSuccessful && json?.optBoolean("ok", false) == true) {
                             val unlocked = json.optBoolean("unlocked_pro", false)
                             val pct = json.optInt("discount_percent", 0)
@@ -347,6 +401,71 @@ object BillingManager {
             // shortcut: falls back to local parser_config promoCodes until all promos are seeded in D1
             val finalResult = serverResult ?: applyPromoCode(appCtx, code, config, billingConfig)
             mainHandler.post { onDone(finalResult) }
+        }
+    }
+
+    fun syncLicenseStatusAsync(
+        context: Context,
+        force: Boolean = false,
+        onDone: ((Boolean) -> Unit)? = null
+    ) {
+        val base = BuildConfig.DEFAULT_API_BASE_URL.trim().trimEnd('/')
+        if (!base.startsWith("https://")) {
+            onDone?.let { cb -> mainHandler.post { cb(false) } }
+            return
+        }
+        val appCtx = context.applicationContext
+        val config = ConfigStore(appCtx)
+        val now = System.currentTimeMillis()
+        if (!force && (now - config.lastLicenseSyncMs) in 0 until LICENSE_SYNC_INTERVAL_MS) {
+            onDone?.let { cb -> mainHandler.post { cb(false) } }
+            return
+        }
+        executor.execute {
+            val changed = runCatching {
+                val payload = JSONObject().apply {
+                    put("install_id", config.installId)
+                }.toString()
+                val reqBuilder = Request.Builder()
+                    .url("$base/v1/license/status")
+                    .header("User-Agent", "Tafer-Android/${BuildConfig.VERSION_NAME}")
+                    .post(payload.toRequestBody(JSON_MEDIA))
+                if (BuildConfig.DEFAULT_APP_API_KEY.isNotBlank()) {
+                    reqBuilder.header("X-Tafer-Key", BuildConfig.DEFAULT_APP_API_KEY)
+                }
+                httpClient.newCall(reqBuilder.build()).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use false
+                    val json = runCatching { JSONObject(resp.body?.string().orEmpty()) }.getOrNull()
+                        ?: return@use false
+                    if (!json.optBoolean("ok", false)) return@use false
+
+                    config.lastLicenseSyncMs = System.currentTimeMillis()
+                    val serverNowMs = json.optLong("server_now_ms", 0L)
+                    if (serverNowMs > 0L) config.advanceClockHighWaterMark(serverNowMs)
+
+                    val prevBlocked = config.serverBlocked
+                    val prevMsg = config.serverBlockMessage
+                    val prevExp = config.proExpiresAtMs
+
+                    val blocked = json.optBoolean("blocked", false)
+                    val blockMsg = if (blocked) json.optString("message", "") else ""
+                    config.serverBlocked = blocked
+                    config.serverBlockMessage = blockMsg
+
+                    val state = json.optString("state", "")
+                    val expiresAt = json.optLong("expires_at_ms", 0L)
+                    if (state == "PRO" && expiresAt > 0L) {
+                        config.proExpiresAtMs = expiresAt
+                    } else if ((state == "EXPIRED" || blocked) && config.lastPaymentUtr.isNotBlank()) {
+                        config.proExpiresAtMs = 0L
+                    }
+
+                    prevBlocked != config.serverBlocked ||
+                        prevMsg != config.serverBlockMessage ||
+                        prevExp != config.proExpiresAtMs
+                }
+            }.getOrDefault(false)
+            onDone?.let { cb -> mainHandler.post { cb(changed) } }
         }
     }
 

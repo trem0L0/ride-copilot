@@ -1185,4 +1185,46 @@ class RideOfferAndCalculatorTest {
         assertEquals(2.1, VehicleCatalog.computeFuelCostPerKm(mileage = 50.0, fuelPrice = 105.0, fallback = 3.5), 0.001)
         assertEquals(3.5, VehicleCatalog.computeFuelCostPerKm(mileage = 0.0, fuelPrice = 105.0, fallback = 3.5), 0.001)
     }
+
+    @Test
+    fun enforcesAntiClockRollbackAndServerBlockOnAccessStatus() {
+        val dayMs = 24L * 60L * 60L * 1000L
+        val firstLaunch = 1_700_000_000_000L
+        val proExp = firstLaunch + 30 * dayMs
+        val billingCfg = BillingConfig.DEFAULT.copy(trialDays = 7, betaEnabled = true)
+
+        // Device clock rolled back by 20 days cannot reopen expired Pro when server high-water mark is past expiry
+        val afterRollback = BillingManager.evaluateAccessStatus(
+            serverBlocked = false,
+            serverBlockMessage = "",
+            driverPhone = "",
+            lastPaymentUtr = "TAFER-PRO-1",
+            firstLaunchMs = firstLaunch,
+            proExpiresAtMs = proExp,
+            appliedPromoCode = "",
+            maxObservedClockMs = proExp + dayMs,
+            billingConfig = billingCfg,
+            nowMs = firstLaunch + 10 * dayMs
+        )
+        assertEquals(SubscriptionState.EXPIRED, afterRollback.state)
+
+        // Server-side block immediately forces EXPIRED with server message
+        val blocked = BillingManager.evaluateAccessStatus(
+            serverBlocked = true,
+            serverBlockMessage = "Account suspended",
+            driverPhone = "",
+            lastPaymentUtr = "TAFER-PRO-1",
+            firstLaunchMs = firstLaunch,
+            proExpiresAtMs = proExp + 365 * dayMs,
+            appliedPromoCode = "",
+            maxObservedClockMs = firstLaunch + dayMs,
+            billingConfig = billingCfg,
+            nowMs = firstLaunch + dayMs
+        )
+        assertEquals(SubscriptionState.EXPIRED, blocked.state)
+        assertEquals("Account suspended", blocked.label)
+
+        // High-water mark unset (0L) uses supplied nowMs directly
+        assertEquals(firstLaunch + dayMs, BillingManager.effectiveNowMs(firstLaunch + dayMs, 0L))
+    }
 }
